@@ -1,0 +1,53 @@
+# TomGuia — sistema de gestão musical para louvor
+
+**Nome sugerido:** TomGuia. O nome do repositório é `Sistema_guia_louvor`; a marca ainda pode ser revista.
+
+Um lugar para organizar o repertório, preparar as músicas de cada culto, lembrar o tom de cada cantor e consultar anotações práticas de execução, inclusive em graus.
+
+**Estado: definição documental, sem aplicação implementada.** O conteúdo consolida as necessidades relatadas por Rodrigo e acrescenta propostas identificadas como tais. A publicação destes documentos não significa aprovação do escopo, da arquitetura ou das specs para implementação.
+
+## O problema em uma situação
+
+Hoje, as anotações em graus ficam em um Google Docs. A cada culto, é criado outro documento e as músicas são copiadas. A equipe começou a usar o Moisés para ensaiar. Falta centralizar o repertório e guardar a relação entre música, versão, cantor, tom e execução no culto.
+
+O resultado esperado é cadastrar uma referência uma vez, reaproveitar suas anotações nos cultos seguintes e recuperar o tom adequado à pessoa, preservando o que foi usado em cada ocasião.
+
+## Leia nesta ordem
+
+| Documento | Para que serve |
+| --- | --- |
+| [Estado](docs/00-estado.md) | Saber o que existe e o que falta decidir. |
+| [Visão](docs/01-visao.md) | Entender público, dores e objetivo. |
+| [PRD](docs/02-prd.md) | Avaliar a proposta de primeira entrega. |
+| [Regras de negócio](docs/06-regras-de-negocio.md) | Conferir comportamentos e exceções. |
+| [Modelo conceitual](docs/07-modelo-de-dados.md) | Separar música, versão, anotação e execução. |
+| [Arquitetura](docs/03-arquitetura.md) | Comparar caminhos e identificar decisões técnicas abertas. |
+| [Specs](docs/specs/README.md) | Ler comportamentos com critérios de aceite. |
+| [Roadmap](docs/04-roadmap.md) | Entender a sequência sugerida, sem prazos inventados. |
+| [Handoff](docs/05-handoff.md) | Retomar com outra pessoa ou IA. |
+| [Questões abertas](docs/08-questoes-abertas.md) | Decidir o que muda o produto antes de construir. |
+| [Origem das ideias](docs/09-origem-e-rastreabilidade.md) | Distinguir relato, sugestão e decisão. |
+| [Validação](docs/10-plano-de-validacao.md) | Testar a utilidade com situações reais. |
+
+## Primeira entrega proposta
+
+- Repertório com músicas e referências de versão.
+- Pessoas/cantores e tons preferidos por música e versão.
+- Cultos com lista ordenada, cantor e tom de cada item.
+- Anotações reutilizáveis em texto simples, incluindo graus.
+- Consulta rápida do repertório do culto e histórico preservado.
+- Links opcionais para referências e ferramentas externas.
+
+Escalas, processamento de áudio, catálogo automático de letras/cifras e integrações profundas não são dependências propostas da primeira entrega. Veja o [PRD](docs/02-prd.md).
+
+## Para quem vai desenvolver
+
+Leia [AGENTS.md](AGENTS.md). O [CLAUDE.md](CLAUDE.md) aponta para as mesmas instruções, sem criar regras paralelas. Comece pelas questões abertas; não instale dependências nem gere um aplicativo apenas porque há specs.
+
+Ainda não há comandos de instalação, testes ou deploy. Não foram escolhidos framework, banco, hospedagem ou provedor de autenticação. O modelo de dados é conceitual, não uma migração pronta.
+
+## Origem e colaboração
+
+Documentação consolidada em 2026-12-03 a partir da conversa sobre o sistema musical. A consulta ao [repositório de ideias](https://github.com/Rodrigo-D-Santos/projeto-ideas) encontrou modelos documentais, mas nenhuma pasta musical na branch consultada. Esta é a primeira consolidação identificada.
+
+Para propor mudanças, siga [CONTRIBUTING.md](CONTRIBUTING.md). Não foi escolhida uma licença de distribuição; nenhum arquivo LICENSE foi incluído. Os exemplos são fictícios e não contêm letras de músicas.
