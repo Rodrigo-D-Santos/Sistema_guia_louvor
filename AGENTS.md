@@ -1,0 +1,46 @@
+# Orientações para agentes — TomGuia
+
+## Contexto e leitura obrigatória
+
+Este repositório está na fase de definição. Ele contém planejamento de um sistema musical para equipes de louvor; ainda não contém uma aplicação.
+
+Antes de editar, leia:
+1. README.md e docs/00-estado.md.
+2. docs/05-handoff.md e docs/08-questoes-abertas.md.
+3. O PRD, a regra e a spec relacionados à tarefa.
+4. As ADRs pertinentes em docs/decisoes/.
+
+## Fonte de verdade e maturidade
+
+- Use os documentos versionados e a instrução mais recente do responsável.
+- Distinga necessidade relatada, proposta do assistente, hipótese e decisão aprovada.
+- As specs iniciais são rascunhos. Não afirme que Rodrigo aprovou perfis de acesso, stack, offline ou regras detalhadas.
+- Não transforme um pedido de documentação em implementação.
+- Antes da primeira implementação, resolva as perguntas bloqueadoras e registre as decisões necessárias.
+- Não prometa APIs, embeds, licenças, preços ou integrações sem verificar fontes oficiais na ocasião.
+- O nome TomGuia é uma sugestão; Sistema_guia_louvor é o nome efetivo do repositório.
+
+## Regras que protegem o domínio
+
+- Separe composição, versão/arranjo, anotação, preferência vocal e execução no culto.
+- Não confunda tom original, preferido, planejado e efetivamente executado.
+- Não altere retroativamente cultos encerrados ao mudar cadastros.
+- Não converta automaticamente graus nem infira tonalidade sem uma futura spec validada.
+- Preserve a escrita original das anotações; use exemplos sintéticos em fixtures.
+- Não implemente coleta de letras, cifras ou áudio de terceiros por suposição.
+- Controle acesso no servidor se houver uso compartilhado; ocultar botões não é autorização.
+
+## Trabalho e verificação
+
+- Faça mudanças pequenas, com critérios observáveis.
+- Acrescente testes de comportamento na implementação, sobretudo para histórico, tons, permissões e perda de edições. Não declare testes executados que não rodaram.
+- Mantenha links relativos válidos, IDs consistentes e termos do glossário.
+- Atualize docs/00-estado.md e docs/05-handoff.md ao concluir uma etapa.
+- Registre mudanças importantes em uma ADR com status explícito. Não substitua decisões antigas sem rastrear a mudança.
+- Ao encerrar, informe mudanças, verificações reais, pendências e próximo passo.
+
+## Segurança e escopo
+
+Não publique credenciais, dados pessoais de integrantes, documentos internos ou conteúdo musical protegido nos exemplos. O repositório está público na consulta de 2026-12-03; isso não define a visibilidade futura da aplicação nem dos dados.
+
+Não adicione integrações, custos, convites a colaboradores, infraestrutura ou licenças de distribuição sem um pedido que cubra a ação. A publicação documental autorizada não autoriza iniciar o produto.
