@@ -4,7 +4,7 @@ Destino: https://tomguia.rodrigo10ieq.workers.dev. O banco do projeto TomGuia, e
 
 ## 1. Conexão ao banco
 
-1. No projeto TomGuia, confirme a senha do papel `tomguia_app`. Para defini-la pela primeira vez, use `ALTER ROLE tomguia_app WITH LOGIN PASSWORD '<senha definida por Rodrigo>';` numa sessão PostgreSQL administrativa. Guarde a senha no gerenciador.
+1. No projeto TomGuia, defina a senha do papel `tomguia_app` numa sessão administrativa de `psql` com `\password tomguia_app`. O comando pede a senha sem exibi-la. Depois habilite a conexão do papel com `ALTER ROLE tomguia_app LOGIN;`. Guarde a senha no gerenciador.
 2. Em **Connect → Direct connection**, obtenha o host do PostgreSQL. Use esse host com porta `5432`, banco `postgres` e usuário `tomguia_app`. A conexão direta deixa o Hyperdrive fazer o pooling, conforme o [guia da Cloudflare para Supabase](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-database-providers/supabase/).
 3. Autentique o CLI local com `npx cf auth login` na conta dona do subdomínio `rodrigo10ieq.workers.dev`. O plano Workers Free inclui Worker e Hyperdrive com [limites de uso](https://developers.cloudflare.com/workers/platform/pricing/).
 4. Crie a configuração de Hyperdrive `tomguia-db` com a conexão acima e o cache de consultas **desativado**. Insira a senha diretamente no formulário da Cloudflare ou use entrada segura no terminal. O cache fica desligado porque as políticas RLS dependem de parâmetros definidos a cada transação.
