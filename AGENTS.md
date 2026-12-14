@@ -2,7 +2,7 @@
 
 ## Contexto e leitura obrigatória
 
-Este repositório está na fase de definição. Ele contém planejamento de um sistema musical para equipes de louvor; ainda não contém uma aplicação.
+Este repositório contém o planejamento e o código do TomGuia, sistema musical para equipes de louvor. A Entrega 0 (fundação: login, igrejas, papéis, isolamento, primeira tela) foi implementada em 2026-12-14. Stack na ADR-0003; como rodar em docs/15-configuracao-e-deploy.md.
 
 Antes de editar, leia:
 1. README.md, docs/00-estado.md e docs/11-diagnostico-2026-12-14.md.
@@ -31,6 +31,14 @@ Antes de editar, leia:
 - Controle acesso no servidor se houver uso compartilhado; ocultar botões não é autorização.
 - Uso compartilhado com contas individuais foi confirmado em 2026-12-14. A ADR-0004 (aceita) define isolamento por igreja desde o início: `igreja_id`, filtro central obrigatório na camada de dados e RLS como reforço. Stack na ADR-0003 (aceita).
 - O relato de 2026-12-14 ([requisitos ampliados](docs/12-requisitos-2026-12.md)) prevalece sobre documentos anteriores onde divergirem.
+
+## Código
+
+- Toda tabela de domínio nova: `igreja_id`, política RLS na migração, acesso só por funções em `lib/db/` que usam `naIgreja`, e teste de isolamento.
+- Permissões por ação em `lib/dominio/permissoes.ts`; nunca checar o nome do papel nas telas.
+- Regras puras em `lib/dominio/`, sem importar Next.js ou banco.
+- Migrações: `npm run db:gerar`, revisar o SQL, `npm run db:migrar`. Nunca editar migração já aplicada.
+- Antes de entregar: `npm run typecheck`, `npm test`, `npm run build`.
 
 ## Trabalho e verificação
 

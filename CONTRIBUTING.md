@@ -25,7 +25,7 @@ Use PRs pequenos para revisão entre os colaboradores. Discussões e sugestões 
 
 ## Código futuro
 
-Quando a implementação for autorizada, documente os comandos realmente disponíveis, configure o ambiente de desenvolvimento e implemente em pequenas entregas verificáveis. Não há comandos de execução nesta fase.
+Comandos e ambiente em [configuração e deploy](docs/15-configuracao-e-deploy.md). Implemente em pequenas entregas verificáveis, com `npm run typecheck`, `npm test` e `npm run build` passando.
 
 ## Licença
 

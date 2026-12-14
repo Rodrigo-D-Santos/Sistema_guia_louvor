@@ -1,0 +1,32 @@
+import { bindings, defineConfig, defineWorker } from "cf/config";
+
+// Configuração do Worker na Cloudflare (substitui o wrangler.jsonc).
+// Valores que mudam por máquina ficam em variáveis de ambiente / .env.local,
+// nunca no Git. Passo a passo em docs/15-configuracao-e-deploy.md.
+
+export default defineConfig({
+  worker: defineWorker({
+    name: "tomguia",
+    entrypoint: "vinext/server/fetch-handler",
+    compatibilityDate: "2026-12-14",
+    // postgres.js e Better Auth usam APIs do Node (net, crypto).
+    compatibilityFlags: ["nodejs_compat"],
+    assets: {
+      htmlHandling: "none",
+      notFoundHandling: "none",
+      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*"],
+    },
+    env: {
+      ASSETS: bindings.assets(),
+      // Pool de conexões da Cloudflare até o Postgres (Supabase).
+      HYPERDRIVE: bindings.hyperdrive({
+        id: process.env.HYPERDRIVE_ID ?? "00000000000000000000000000000000",
+        // Em desenvolvimento, conecta direto no Postgres local ou de teste.
+        dev: { connectionString: process.env.DATABASE_URL_APP },
+      }),
+      BETTER_AUTH_SECRET: bindings.secret(),
+      BETTER_AUTH_URL: bindings.text(process.env.BETTER_AUTH_URL ?? "http://localhost:5173"),
+      EMAIL_MODO: bindings.text(process.env.EMAIL_MODO ?? "console"),
+    },
+  }),
+});

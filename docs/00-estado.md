@@ -5,7 +5,7 @@
 - **Responsável:** Rodrigo.
 - **Repositório:** [Sistema_guia_louvor](https://github.com/Rodrigo-D-Santos/Sistema_guia_louvor).
 - **Produto:** TomGuia, nome sugerido.
-- **Implementação:** não iniciada.
+- **Implementação:** Entrega 0 (fundação) concluída em 2026-12-14; não publicada (depende de Supabase e Cloudflare do Rodrigo).
 - **Validação:** documentação inicial; sem testes com usuários, pesquisa jurídica ou provas de integração.
 
 ## Confirmado pelo relato
@@ -45,7 +45,8 @@ Primeira entrega com repertório, tons por cantor/versão, listas de culto, anot
 
 ## Perguntas prioritárias (2026-12-14)
 
-1. Stack e papéis decididos (ADR-0003 e ADR-0004). Falta o ok para iniciar a Entrega 0.
+1. Configurar Supabase e Hyperdrive e publicar ([guia](15-configuracao-e-deploy.md)).
+2. Escolher o provedor de e-mail do login (proposta: Cloudflare Email Service).
 2. Aprovar o recorte da Entrega 1 do [roadmap](04-roadmap.md)?
 3. Anotações reais em graus (Q-05): estão no Google Docs "Músicas" e em documentos por culto; a migração está sendo tratada em frente própria.
 4. Offline no culto (Q-02): cache de leitura basta?
@@ -53,9 +54,17 @@ Primeira entrega com repertório, tons por cantor/versão, listas de culto, anot
 
 Veja os impactos em [questões abertas](08-questoes-abertas.md).
 
+## Entrega 0 (2026-12-14)
+
+- Next.js 16 via vinext na Cloudflare; Postgres via Hyperdrive; Drizzle; Better Auth (link mágico, cadastro fechado).
+- Tabelas: login, `igrejas`, `membros` (papel), `musicas`. RLS em todas.
+- Tela de músicas da igreja (listar e adicionar com tom e BPM), tela de entrada e lista de igrejas do usuário.
+- 17 testes: regras de tom, música e permissões, e isolamento entre duas igrejas num Postgres real. Fluxo de login e cadastro verificado no navegador em ambiente local.
+- CI no GitHub Actions (tipos, testes com Postgres, build).
+
 ## Próxima ação
 
-Rodrigo revisar o diagnóstico, os requisitos ampliados e as ADRs 0003 a 0005. Com a aprovação, criar o esqueleto Next.js + vinext + Hyperdrive/Postgres + Drizzle + Better Auth (uma tabela e uma tela ponta a ponta, com login e isolamento por igreja testado) antes das funcionalidades.
+Publicar a fundação (Supabase + Hyperdrive + deploy, seguindo o [guia](15-configuracao-e-deploy.md)), escolher o provedor de e-mail e iniciar a Entrega 1 pela importação das músicas do Google Doc "Músicas".
 
 ## Entrega de 2026-12-14
 
