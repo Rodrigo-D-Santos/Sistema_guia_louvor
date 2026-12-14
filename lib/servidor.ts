@@ -21,6 +21,20 @@ type Variaveis = {
 
 const vars = env as unknown as Variaveis;
 
+const vinculoGoogle = () =>
+  vars.GOOGLE_CLIENT_ID && vars.GOOGLE_CLIENT_SECRET
+    ? { clientId: vars.GOOGLE_CLIENT_ID, clientSecret: vars.GOOGLE_CLIENT_SECRET }
+    : undefined;
+
+const linkMagicoLocal = () =>
+  process.env.NODE_ENV === "development" &&
+  vars.EMAIL_MODO === "console" &&
+  ["localhost", "127.0.0.1", "[::1]"].includes(new URL(vars.BETTER_AUTH_URL).hostname);
+
+export function metodosDeEntrada() {
+  return { google: Boolean(vinculoGoogle()), linkMagico: linkMagicoLocal() };
+}
+
 /** Um cliente de banco por requisição (o Hyperdrive mantém o pool de verdade). */
 export const obterDb = cache(() => criarDb(vars.HYPERDRIVE.connectionString));
 
@@ -28,11 +42,8 @@ export const obterAuth = cache(() =>
   criarAuth(obterDb(), {
     secret: vars.BETTER_AUTH_SECRET,
     baseURL: vars.BETTER_AUTH_URL,
-    modoEmail: vars.EMAIL_MODO ?? "console",
-    google:
-      vars.GOOGLE_CLIENT_ID && vars.GOOGLE_CLIENT_SECRET
-        ? { clientId: vars.GOOGLE_CLIENT_ID, clientSecret: vars.GOOGLE_CLIENT_SECRET }
-        : undefined,
+    linkMagicoLocal: linkMagicoLocal(),
+    google: vinculoGoogle(),
   }),
 );
 

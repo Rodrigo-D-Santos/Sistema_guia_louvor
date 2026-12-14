@@ -5,7 +5,7 @@
 - **Responsável:** Rodrigo.
 - **Repositório:** [Sistema_guia_louvor](https://github.com/Rodrigo-D-Santos/Sistema_guia_louvor).
 - **Produto:** TomGuia, nome sugerido.
-- **Implementação:** Entrega 0 (fundação) concluída em 2026-12-14. Banco de produção criado no Supabase (São Paulo) com migrações e seed; faltam senha do app, Hyperdrive, deploy e login de produção ([passos](16-publicacao-passos.md)).
+- **Implementação:** fundação pronta. O banco de produção no Supabase (São Paulo) recebeu as migrações e o cadastro inicial. O código do login Google foi preparado com cadastro fechado. Faltam a senha do papel da aplicação, o Hyperdrive, as credenciais OAuth e a validação do deploy ([passos](16-publicacao-passos.md)).
 - **Validação:** documentação inicial; sem testes com usuários, pesquisa jurídica ou provas de integração.
 
 ## Confirmado pelo relato
@@ -35,6 +35,7 @@ Detalhes em [requisitos ampliados](12-requisitos-2026-12.md) e [diagnóstico](11
 
 - 2026-12-14: **ADR-0003 aceita**: Next.js na Cloudflare (vinext), PostgreSQL no Supabase só como banco (via Hyperdrive), Drizzle, Better Auth, tempo real adiado.
 - 2026-12-14: **ADR-0004 aceita**: multi-igreja com `igreja_id`, filtro central obrigatório e RLS como reforço; papéis administrador, líder, músico e cantor (leitor previsto, sem prioridade).
+- 2026-12-14: Rodrigo aprovou Google OAuth via Better Auth para o piloto. O link mágico fica disponível no desenvolvimento local enquanto o envio de e-mails em produção estiver pendente.
 
 ## Propostas documentadas, ainda não aprovadas
 
@@ -46,11 +47,11 @@ Primeira entrega com repertório, tons por cantor/versão, listas de culto, anot
 ## Perguntas prioritárias (2026-12-14)
 
 1. Concluir a publicação: senha do app, Hyperdrive e deploy ([passos](16-publicacao-passos.md)).
-2. Escolher o provedor de e-mail do login (proposta: Cloudflare Email Service).
-2. Aprovar o recorte da Entrega 1 do [roadmap](04-roadmap.md)?
-3. Anotações reais em graus (Q-05): estão no Google Docs "Músicas" e em documentos por culto; a migração está sendo tratada em frente própria.
-4. Offline no culto (Q-02): cache de leitura basta?
-5. Notas pessoais além das da equipe (Q-03)?
+2. Configurar o cliente OAuth Google, o segredo do Worker e verificar o login em produção.
+3. Aprovar o recorte da Entrega 1 do [roadmap](04-roadmap.md)?
+4. Anotações reais em graus (Q-05): estão no Google Docs "Músicas" e em documentos por culto; a migração está sendo tratada em frente própria.
+5. Offline no culto (Q-02): cache de leitura basta?
+6. Notas pessoais além das da equipe (Q-03)?
 
 Veja os impactos em [questões abertas](08-questoes-abertas.md).
 
@@ -64,7 +65,7 @@ Veja os impactos em [questões abertas](08-questoes-abertas.md).
 
 ## Próxima ação
 
-Publicar a fundação (Supabase + Hyperdrive + deploy, seguindo o [guia](15-configuracao-e-deploy.md)), escolher o provedor de e-mail e iniciar a Entrega 1 pela importação das músicas do Google Doc "Músicas".
+Concluir a [publicação da fundação](16-publicacao-passos.md) e validar o login Google. A Entrega 1 começa pela importação do inventário de músicas e do histórico de cultos.
 
 ## Entrega de 2026-12-14
 

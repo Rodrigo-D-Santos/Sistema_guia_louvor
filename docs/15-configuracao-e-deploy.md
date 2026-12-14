@@ -23,7 +23,7 @@ Dois usuários de banco, de propósito:
 
 ## 1. Rodar no seu PC
 
-Requisitos: Node.js 22+, Git e um Postgres (Docker é o caminho mais simples).
+Requisitos: uma versão do Node.js com suporte pelo CLI `cf` (22.23+, 24.22+ ou 26.12+ nas respectivas linhas), Git e um Postgres local.
 
 ```bash
 git clone https://github.com/Rodrigo-D-Santos/Sistema_guia_louvor.git
@@ -92,23 +92,10 @@ alter role tomguia_app with login password 'SENHA-FORTE-DA-APLICACAO';
 
 ## 3. Cloudflare (uma vez)
 
-1. Login no CLI: `npx cf auth login` (abre o navegador).
-2. Crie o Hyperdrive apontando para o Supabase **com o usuário `tomguia_app`** e **cache desligado** (o cache de consultas do Hyperdrive não conhece o contexto de igreja/usuário, por isso fica desligado):
-
-```bash
-npx wrangler hyperdrive create tomguia-db --caching-disabled \
-  --connection-string="postgres://tomguia_app:SENHA-FORTE-DA-APLICACAO@db.SEU-PROJETO.supabase.co:5432/postgres"
-```
-
-3. Guarde o `id` que aparece e defina `HYPERDRIVE_ID` (no `.env.local` para deploy pelo PC, ou nas variáveis do Workers Builds).
-4. Defina as variáveis de produção:
-   - `BETTER_AUTH_URL` = endereço público (ex.: `https://tomguia.rodrigo10ieq.workers.dev` ou o domínio próprio).
-   - Segredo: `npx wrangler secret put BETTER_AUTH_SECRET --name tomguia` (valor novo, diferente do de desenvolvimento).
-5. Publique: `npm run deploy`.
-
-Valores reais da primeira publicação e o que falta: [publicação](16-publicacao-passos.md). No Supabase gratuito use o **Session pooler** (o host direto é só IPv6) e o usuário `tomguia_app.REF-DO-PROJETO`.
-
-**Atenção antes de abrir para a equipe:** `EMAIL_MODO=console` não envia e-mail em produção, então o login por link ainda não funciona lá. Falta escolher o provedor de e-mail (proposta: Cloudflare Email Service, para manter tudo na Cloudflare). Até isso, o deploy serve para validar que o Worker, o Hyperdrive e o banco conversam.
+1. Autentique o CLI local com `npx cf auth login`.
+2. Crie o Hyperdrive com a **conexão direta** do Supabase, o usuário `tomguia_app` e o **cache de consultas desativado**, pois o RLS usa o contexto da transação. Para migrações a partir de um computador que só tem IPv4, o Session pooler continua disponível.
+3. Configure a URL pública do Better Auth, o ID do Hyperdrive e os segredos do Worker seguindo o [roteiro de publicação](16-publicacao-passos.md).
+4. Publique com `npm run deploy` e valide o login com a conta Google cadastrada. O envio de link mágico em produção aguarda um provedor de e-mail. No desenvolvimento local, `EMAIL_MODO=console` continua disponível.
 
 ## 4. Como o isolamento entre igrejas funciona (para quem mexer no código)
 

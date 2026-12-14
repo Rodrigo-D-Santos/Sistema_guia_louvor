@@ -16,9 +16,22 @@ import { enviarEmail } from "./email";
 export type ConfigAuth = {
   secret: string;
   baseURL: string;
-  modoEmail: string;
+  linkMagicoLocal: boolean;
   google?: { clientId: string; clientSecret: string };
 };
+
+export function googleVerificaEndereco(
+  email: string | undefined,
+  verificado: boolean | undefined,
+  dominio: unknown,
+) {
+  if (!email || !verificado) return false;
+  const dominioDoEmail = email.slice(email.lastIndexOf("@") + 1).toLowerCase();
+  return email.includes("@") && (
+    dominioDoEmail === "gmail.com" ||
+    (typeof dominio === "string" && dominioDoEmail === dominio.toLowerCase())
+  );
+}
 
 export function criarAuth(db: Db, config: ConfigAuth) {
   return betterAuth({
@@ -30,21 +43,32 @@ export function criarAuth(db: Db, config: ConfigAuth) {
       schema: { user, session, account, verification },
     }),
     emailAndPassword: { enabled: false },
+    onAPIError: { errorURL: new URL("/entrar", config.baseURL).toString() },
+    user: {
+      validateUserInfo: ({ user, source }) => {
+        if (source.oauth?.providerId !== "google") return;
+        if (!googleVerificaEndereco(user.email, user.emailVerified, source.oauth.profile?.hd)) {
+          return { error: "google_email_invalido" };
+        }
+      },
+    },
     socialProviders: config.google
       ? { google: { ...config.google, disableSignUp: true } }
       : undefined,
     plugins: [
-      magicLink({
-        disableSignUp: true,
-        expiresIn: 60 * 15,
-        sendMagicLink: async ({ email, url }) => {
-          await enviarEmail(config.modoEmail, {
-            para: email,
-            assunto: "Seu link de acesso ao TomGuia",
-            texto: `Olá! Use este link para entrar no TomGuia (vale por 15 minutos):\n\n${url}\n\nSe não foi você que pediu, ignore este e-mail.`,
-          });
-        },
-      }),
+      ...(config.linkMagicoLocal
+        ? [magicLink({
+            disableSignUp: true,
+            expiresIn: 60 * 15,
+            sendMagicLink: async ({ email, url }) => {
+              await enviarEmail("console", {
+                para: email,
+                assunto: "Seu link de acesso ao TomGuia",
+                texto: `Olá! Use este link para entrar no TomGuia (vale por 15 minutos):\n\n${url}\n\nSe não foi você que pediu, ignore este e-mail.`,
+              });
+            },
+          })]
+        : []),
       // Precisa ser o último: grava os cookies de sessão em Server Actions.
       nextCookies(),
     ],

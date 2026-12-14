@@ -3,6 +3,38 @@
 import { useState } from "react";
 import { authCliente } from "@/lib/auth/cliente";
 
+export function BotaoGoogle() {
+  const [estado, setEstado] = useState<"livre" | "enviando" | "erro">("livre");
+
+  async function entrar() {
+    setEstado("enviando");
+    try {
+      const { error } = await authCliente.signIn.social({ provider: "google", callbackURL: "/" });
+      if (error) setEstado("erro");
+    } catch {
+      setEstado("erro");
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <button
+        type="button"
+        disabled={estado === "enviando"}
+        onClick={entrar}
+        className="rounded-md bg-slate-900 px-4 py-2 text-white disabled:opacity-60"
+      >
+        {estado === "enviando" ? "Abrindo o Google…" : "Entrar com Google"}
+      </button>
+      {estado === "erro" && (
+        <p role="alert" className="text-sm text-red-700">
+          Não foi possível abrir o login com Google. Tente novamente.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function FormularioEntrar() {
   const [email, setEmail] = useState("");
   const [estado, setEstado] = useState<"livre" | "enviando" | "enviado" | "erro">("livre");
