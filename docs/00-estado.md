@@ -31,6 +31,10 @@
 
 Detalhes em [requisitos ampliados](12-requisitos-2026-12.md) e [diagnóstico](11-diagnostico-2026-12-14.md).
 
+## Decisões aprovadas
+
+- 2026-12-14: **ADR-0003 aceita**: Next.js na Cloudflare (vinext) + Supabase (Postgres, Auth, RLS, Realtime).
+
 ## Propostas documentadas, ainda não aprovadas
 
 - 2026-12-14: stack Next.js na Cloudflare com Supabase ou D1 ([ADR-0003](decisoes/ADR-0003-stack.md), [comparativo](14-comparativo-arquitetura.md)), multi-igreja e papéis ([ADR-0004](decisoes/ADR-0004-multi-igreja-e-acesso.md)), cifra em graus com marcação leve ([ADR-0005](decisoes/ADR-0005-cifra-em-graus.md)), roadmap em quatro entregas.
@@ -40,7 +44,7 @@ Primeira entrega com repertório, tons por cantor/versão, listas de culto, anot
 
 ## Perguntas prioritárias (2026-12-14)
 
-1. Escolher a opção 1 (tudo na Cloudflare) ou 2 (Cloudflare + Supabase) do [comparativo](14-comparativo-arquitetura.md) e aprovar a ADR-0004?
+1. Aprovar a ADR-0004 (multi-igreja e papéis). A stack já foi decidida: Cloudflare + Supabase (ADR-0003 aceita).
 2. Aprovar o recorte da Entrega 1 do [roadmap](04-roadmap.md)?
 3. Duas ou três anotações reais em graus (Q-05) para fechar a ADR-0005.
 4. Offline no culto (Q-02): cache de leitura basta?

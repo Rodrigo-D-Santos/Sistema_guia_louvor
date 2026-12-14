@@ -11,7 +11,7 @@
 | Q-04 | Organizador monta o culto; tom pode ser preenchido por organizador, músico ou cantor; níveis de acesso desejados. | Parcial: papéis propostos na ADR-0004. |
 | Q-06 | Escopo ampliado (escala, links, letras, estatísticas, VS, tempo real). | Recorte proposto no roadmap, a aprovar. |
 | Q-12 | Uma igreja no início, arquitetura pronta para várias. | Respondida; ver ADR-0004. |
-| Q-13 | Inclinação por Next.js + banco + autenticação. | Proposta na ADR-0003, a aprovar. |
+| Q-13 | Next.js na Cloudflare + Supabase. | Respondida (ADR-0003 aceita). |
 
 Novas questões:
 
@@ -20,7 +20,7 @@ Novas questões:
 | Q-16 | Letras e graus ficam na mesma anotação ou separados (visão do cantor x do músico)? |
 | Q-17 | Cantor pode mudar tom de item que não canta? |
 | Q-18 | Escala: funções fixas do sistema ou definidas por igreja? Confirmação de presença obrigatória? |
-| Q-19 | Hospedagem: Cloudflare (preferência do Rodrigo em 2026-12-14). Falta escolher banco/login/tempo real: D1 + Better Auth + Durable Objects ou Supabase. |
+| Q-19 | Respondida em 2026-12-14: Cloudflare para a aplicação + Supabase para banco, login e tempo real (ADR-0003). |
 | Q-20 | Nome do produto para venda (TomGuia segue como sugestão). |
 
 ## Resolver antes da primeira implementação

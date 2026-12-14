@@ -1,6 +1,6 @@
 # TomGuia — comparativo de arquitetura: Cloudflare x Supabase x Vercel
 
-**Status:** material de decisão, 2026-12-14. Rodrigo decide depois de ler. Complementa a [arquitetura proposta](13-arquitetura-proposta.md) e a [ADR-0003](decisoes/ADR-0003-stack.md).
+**Status:** decidido em 2026-12-14: Rodrigo escolheu a **opção 2 (Cloudflare + Supabase)**. Complementa a [arquitetura proposta](13-arquitetura-proposta.md) e a [ADR-0003](decisoes/ADR-0003-stack.md).
 
 ## Ponto de partida
 

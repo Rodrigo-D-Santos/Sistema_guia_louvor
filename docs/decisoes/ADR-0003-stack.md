@@ -1,7 +1,7 @@
 # ADR-0003 — stack: Next.js na Cloudflare + banco, login e tempo real
 
 - **Data:** 2026-12-14 (revisada no mesmo dia).
-- **Status:** proposta; Rodrigo escolhe entre as opções 1 e 2 do [comparativo](../14-comparativo-arquitetura.md).
+- **Status:** **aceita em 2026-12-14** por Rodrigo: opção 2 do [comparativo](../14-comparativo-arquitetura.md), Cloudflare + Supabase.
 - **Autor da proposta:** assistente, a partir da inclinação de Rodrigo por Next.js e da preferência por concentrar os projetos na Cloudflare.
 - **Substitui em parte:** ADR-0001 (que deixava a stack em aberto).
 
@@ -35,6 +35,10 @@ A escolher:
 - Opção 2: dois painéis (Cloudflare e Supabase); RLS exige testes por tabela; projeto grátis pode pausar após 7 dias sem uso (resolvido com cron diário).
 - Opção 1: um painel só; isolamento entre igrejas depende da camada de acesso no código e de testes; tempo real e permissões são código nosso.
 
-## Condição para adotar
+## Decisão de Rodrigo (2026-12-14)
 
-Rodrigo escolher a opção e aprovar a [ADR-0004](ADR-0004-multi-igreja-e-acesso.md). Depois, a Entrega 0 prova login, isolamento entre duas igrejas de teste, tamanho do Worker e um aviso em tempo real, antes das funcionalidades.
+Opção 2: Next.js na Cloudflare Workers (vinext), com Supabase para Postgres, Auth, RLS e Realtime. A opção 1 fica registrada como alternativa caso o Supabase deixe de servir.
+
+## Próximo passo
+
+Aprovar a [ADR-0004](ADR-0004-multi-igreja-e-acesso.md) (papéis). Depois, a Entrega 0 prova login, isolamento entre duas igrejas de teste, tamanho do Worker e um aviso em tempo real, antes das funcionalidades.
