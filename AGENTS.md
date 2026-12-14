@@ -5,7 +5,7 @@
 Este repositório está na fase de definição. Ele contém planejamento de um sistema musical para equipes de louvor; ainda não contém uma aplicação.
 
 Antes de editar, leia:
-1. README.md e docs/00-estado.md.
+1. README.md, docs/00-estado.md e docs/11-diagnostico-2026-12-14.md.
 2. docs/05-handoff.md e docs/08-questoes-abertas.md.
 3. O PRD, a regra e a spec relacionados à tarefa.
 4. As ADRs pertinentes em docs/decisoes/.
@@ -25,10 +25,12 @@ Antes de editar, leia:
 - Separe composição, versão/arranjo, anotação, preferência vocal e execução no culto.
 - Não confunda tom original, preferido, planejado e efetivamente executado.
 - Não altere retroativamente cultos encerrados ao mudar cadastros.
-- Não converta automaticamente graus nem infira tonalidade sem uma futura spec validada.
+- Não converta automaticamente graus nem infira tonalidade sem uma futura spec validada. A [ADR-0005](docs/decisoes/ADR-0005-cifra-em-graus.md) propõe conversão só de trechos marcados e só na exibição; enquanto não for aprovada, vale a regra acima.
 - Preserve a escrita original das anotações; use exemplos sintéticos em fixtures.
 - Não implemente coleta de letras, cifras ou áudio de terceiros por suposição.
 - Controle acesso no servidor se houver uso compartilhado; ocultar botões não é autorização.
+- Uso compartilhado com contas individuais foi confirmado em 2026-12-14. A proposta (ADR-0004) é isolamento por igreja (`igreja_id` + RLS) desde o início.
+- O relato de 2026-12-14 ([requisitos ampliados](docs/12-requisitos-2026-12.md)) prevalece sobre documentos anteriores onde divergirem.
 
 ## Trabalho e verificação
 

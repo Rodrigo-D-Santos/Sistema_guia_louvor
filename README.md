@@ -4,7 +4,7 @@
 
 Um lugar para organizar o repertório, preparar as músicas de cada culto, lembrar o tom de cada cantor e consultar anotações práticas de execução, inclusive em graus.
 
-**Estado: definição documental, sem aplicação implementada.** O conteúdo consolida as necessidades relatadas por Rodrigo e acrescenta propostas identificadas como tais. A publicação destes documentos não significa aprovação do escopo, da arquitetura ou das specs para implementação.
+**Estado: definição documental, sem aplicação implementada.** Em 2026-12-14 o escopo foi ampliado (ver [requisitos ampliados](docs/12-requisitos-2026-12.md)) e foi proposta a stack Next.js + Supabase com multi-igreja ([ADR-0003](docs/decisoes/ADR-0003-stack.md), [ADR-0004](docs/decisoes/ADR-0004-multi-igreja-e-acesso.md)), ainda aguardando aprovação. O conteúdo consolida as necessidades relatadas por Rodrigo e acrescenta propostas identificadas como tais. A publicação destes documentos não significa aprovação do escopo, da arquitetura ou das specs para implementação.
 
 ## O problema em uma situação
 
@@ -28,6 +28,9 @@ O resultado esperado é cadastrar uma referência uma vez, reaproveitar suas ano
 | [Questões abertas](docs/08-questoes-abertas.md) | Decidir o que muda o produto antes de construir. |
 | [Origem das ideias](docs/09-origem-e-rastreabilidade.md) | Distinguir relato, sugestão e decisão. |
 | [Validação](docs/10-plano-de-validacao.md) | Testar a utilidade com situações reais. |
+| [Diagnóstico 2026-12-14](docs/11-diagnostico-2026-12-14.md) | Resumo do que existe, decisões herdadas e caminhos. |
+| [Requisitos ampliados](docs/12-requisitos-2026-12.md) | Relato mais recente: tirar em graus, BPM, VS, links, escala, estatísticas, multi-igreja. |
+| [Arquitetura proposta](docs/13-arquitetura-proposta.md) | Next.js + Supabase, multi-igreja, papéis e custos. |
 
 ## Primeira entrega proposta
 
@@ -44,7 +47,7 @@ Escalas, processamento de áudio, catálogo automático de letras/cifras e integ
 
 Leia [AGENTS.md](AGENTS.md). O [CLAUDE.md](CLAUDE.md) aponta para as mesmas instruções, sem criar regras paralelas. Comece pelas questões abertas; não instale dependências nem gere um aplicativo apenas porque há specs.
 
-Ainda não há comandos de instalação, testes ou deploy. Não foram escolhidos framework, banco, hospedagem ou provedor de autenticação. O modelo de dados é conceitual, não uma migração pronta.
+Ainda não há comandos de instalação, testes ou deploy. Framework, banco, hospedagem e autenticação têm proposta (ADR-0003), sem aprovação formal. O modelo de dados é conceitual, não uma migração pronta.
 
 ## Origem e colaboração
 

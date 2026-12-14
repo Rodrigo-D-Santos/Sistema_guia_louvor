@@ -2,6 +2,8 @@
 
 **Status:** proposta, sem stack escolhida e sem prova técnica.
 
+> **Atualização 2026-12-14:** com os requisitos ampliados (contas, multi-igreja, tempo real, escala), a proposta concreta passou para [arquitetura proposta](13-arquitetura-proposta.md) e [ADR-0003](decisoes/ADR-0003-stack.md). A frase "não modelar isolamento multiempresa por antecipação", abaixo, é revista pela [ADR-0004](decisoes/ADR-0004-multi-igreja-e-acesso.md). Este documento fica como registro do raciocínio inicial.
+
 ## Restrições conhecidas
 
 Consulta rápida durante o louvor, anotações reutilizáveis, histórico consistente e possibilidade de uso por equipe. O funcionamento sem internet é uma questão aberta e pode mudar o desenho.

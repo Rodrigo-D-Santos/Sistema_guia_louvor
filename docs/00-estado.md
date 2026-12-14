@@ -1,6 +1,6 @@
 # TomGuia — estado
 
-- **Atualização:** 2026-12-03.
+- **Atualização:** 2026-12-14.
 - **Fase:** definição.
 - **Responsável:** Rodrigo.
 - **Repositório:** [Sistema_guia_louvor](https://github.com/Rodrigo-D-Santos/Sistema_guia_louvor).
@@ -20,25 +20,43 @@
 - Em 2026-12-03 foi solicitada documentação em repositório próprio para compartilhar com outra pessoa.
 - O responsável criou e informou o repositório de destino; sua visibilidade consultada é pública.
 
+## Confirmado pelo relato de 2026-12-14
+
+- Rodrigo tira músicas em graus (de ouvido, com Moisés ou a partir de cifra) e acompanha o tom original.
+- Cada integrante terá **conta própria**; haverá **níveis de acesso**.
+- Começa com uma igreja, mas a arquitetura deve permitir **outras igrejas** (possível venda).
+- Inclinação por **Next.js + banco + autenticação**.
+- Entram no escopo do produto: BPM, apoio ao VS, letras para cantores, links YouTube/Spotify fáceis, ouvir no sistema, histórico e estatísticas, busca por estilo/tema, escala mensal com disponibilidade, visualização em tempo real.
+- O tom de um item pode ser preenchido por organizador, músico ou cantor.
+
+Detalhes em [requisitos ampliados](12-requisitos-2026-12.md) e [diagnóstico](11-diagnostico-2026-12-14.md).
+
 ## Propostas documentadas, ainda não aprovadas
+
+- 2026-12-14: stack Next.js + Supabase ([ADR-0003](decisoes/ADR-0003-stack.md)), multi-igreja e papéis ([ADR-0004](decisoes/ADR-0004-multi-igreja-e-acesso.md)), cifra em graus com marcação leve ([ADR-0005](decisoes/ADR-0005-cifra-em-graus.md)), roadmap em quatro entregas.
+- 2026-12-03:
 
 Primeira entrega com repertório, tons por cantor/versão, listas de culto, anotações livres e histórico. Arquitetura web modular com armazenamento relacional é um caminho candidato. Snapshots de cultos encerrados e separação de arranjo/anotação também são propostas.
 
-## Perguntas prioritárias
+## Perguntas prioritárias (2026-12-14)
 
-1. Uso pessoal com compartilhamento ou contas individuais da equipe?
-2. A consulta durante o culto deve funcionar sem internet desde a primeira entrega?
-3. Quais anotações são pessoais e quais são comuns à equipe?
-4. Como representar as anotações reais de Rodrigo sem perder sua praticidade?
-5. Qual o escopo aprovado da primeira entrega?
+1. Aprovar ADR-0003 (stack) e ADR-0004 (multi-igreja e papéis)?
+2. Aprovar o recorte da Entrega 1 do [roadmap](04-roadmap.md)?
+3. Duas ou três anotações reais em graus (Q-05) para fechar a ADR-0005.
+4. Offline no culto (Q-02): cache de leitura basta?
+5. Notas pessoais além das da equipe (Q-03)?
 
 Veja os impactos em [questões abertas](08-questoes-abertas.md).
 
 ## Próxima ação
 
-Revisar com Rodrigo e o colaborador as cinco perguntas acima e uma amostra de anotações autorizada. Depois, aprovar o recorte do produto e escolher a arquitetura antes de criar o código.
+Rodrigo revisar o diagnóstico, os requisitos ampliados e as ADRs 0003 a 0005. Com a aprovação, criar o esqueleto Next.js + Supabase (uma tabela e uma tela ponta a ponta, com login e isolamento por igreja testado) antes das funcionalidades.
 
-## Entrega desta sessão
+## Entrega de 2026-12-14
+
+Diagnóstico, requisitos ampliados, arquitetura proposta, ADRs 0003 a 0005, roadmap refeito e questões atualizadas. Nenhum código criado.
+
+## Entrega de 2026-12-03
 
 Documentação com visão, PRD, regras, modelo conceitual, quatro specs, ADRs propostas, roadmap, validação e instruções para IA. Nenhuma integração foi testada ou prometida.
 

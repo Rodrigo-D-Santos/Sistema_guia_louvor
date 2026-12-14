@@ -2,6 +2,27 @@
 
 **Status:** nenhuma resposta inferida foi tratada como aprovação.
 
+## Respostas do relato de 2026-12-14
+
+| ID | Resposta | Situação |
+| --- | --- | --- |
+| Q-01 | Contas individuais para os integrantes. | Respondida. |
+| Q-03 | Anotações servem à equipe ("os músicos podem ir vendo e se ajudando"). Notas pessoais não foram pedidas. | Parcial: confirmar se também haverá notas pessoais. |
+| Q-04 | Organizador monta o culto; tom pode ser preenchido por organizador, músico ou cantor; níveis de acesso desejados. | Parcial: papéis propostos na ADR-0004. |
+| Q-06 | Escopo ampliado (escala, links, letras, estatísticas, VS, tempo real). | Recorte proposto no roadmap, a aprovar. |
+| Q-12 | Uma igreja no início, arquitetura pronta para várias. | Respondida; ver ADR-0004. |
+| Q-13 | Inclinação por Next.js + banco + autenticação. | Proposta na ADR-0003, a aprovar. |
+
+Novas questões:
+
+| ID | Pergunta |
+| --- | --- |
+| Q-16 | Letras e graus ficam na mesma anotação ou separados (visão do cantor x do músico)? |
+| Q-17 | Cantor pode mudar tom de item que não canta? |
+| Q-18 | Escala: funções fixas do sistema ou definidas por igreja? Confirmação de presença obrigatória? |
+| Q-19 | Hospedagem inicial: Vercel ou Cloudflare (o site da igreja já está na Cloudflare)? |
+| Q-20 | Nome do produto para venda (TomGuia segue como sugestão). |
+
 ## Resolver antes da primeira implementação
 
 | ID | Pergunta | Por que muda o produto |
