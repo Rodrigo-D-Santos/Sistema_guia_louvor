@@ -2,6 +2,8 @@
 
 Destino: https://tomguia.rodrigo10ieq.workers.dev. O banco do projeto TomGuia, em São Paulo, já recebeu as migrations e o cadastro inicial da Décima IEQ. A Data API do Supabase está desativada. Estes são os passos para configurar o acesso a esse banco e publicar o Worker.
 
+**Situação em 14/12/2026:** Worker publicado, senha do papel configurada, Hyperdrive validado e segredo de sessão instalado na Cloudflare. Para continuar em outro computador, comece pela seção 2. A seção 1 registra o provisionamento já concluído.
+
 ## 1. Conexão ao banco
 
 1. No projeto TomGuia, defina a senha do papel `tomguia_app` numa sessão administrativa de `psql` com `\password tomguia_app`. O comando pede a senha sem exibi-la. Depois habilite a conexão do papel com `ALTER ROLE tomguia_app LOGIN;`. Guarde a senha no gerenciador.
@@ -19,7 +21,7 @@ Destino: https://tomguia.rodrigo10ieq.workers.dev. O banco do projeto TomGuia, e
 ## 3. Deploy e verificação
 
 1. Execute `npm run deploy` com as variáveis do ambiente de produção. Para instalar os segredos junto com a primeira versão, use `npm run build` e `npx cf deploy --prebuilt --secrets-file <arquivo-local-ignorado>`. O comando vinext usado por `npm run deploy` ainda não expõe essa opção do cf. Guarde somente os segredos do Worker nesse arquivo e mantenha-o fora do Git. Use uma versão de Node compatível com `cf`, como Node 22.23+ ou 24.22+.
-2. Em uma sessão sem login, verifique o redirecionamento para `/entrar`. Entre com a conta Google cadastrada, abra a Décima IEQ e confira a lista de músicas. Esse fluxo verifica a sessão e a conexão Hyperdrive contra o banco real.
+2. Em uma sessão sem login, abra a página inicial e siga o link **Entrar** até `/entrar`. Entre com a conta Google cadastrada, abra a Décima IEQ e confira a lista de músicas. Esse fluxo verifica a sessão e a conexão Hyperdrive contra o banco real.
 3. Teste a recusa para uma conta Google sem cadastro. Com uma conta cadastrada, confira também a resposta 404 ao acessar o endereço de uma igreja da qual não participa.
 4. Confirme a versão publicada e registre os resultados em [estado](00-estado.md) e [handoff](05-handoff.md).
 

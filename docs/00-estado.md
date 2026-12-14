@@ -5,7 +5,7 @@
 - **Responsável:** Rodrigo.
 - **Repositório:** [Sistema_guia_louvor](https://github.com/Rodrigo-D-Santos/Sistema_guia_louvor).
 - **Produto:** TomGuia, nome sugerido.
-- **Implementação:** fundação pronta. O banco de produção no Supabase (São Paulo) recebeu as migrações e o cadastro inicial. O código do login Google foi preparado com cadastro fechado. Faltam a senha do papel da aplicação, o Hyperdrive, as credenciais OAuth e a validação do deploy ([passos](16-publicacao-passos.md)).
+- **Implementação:** fundação pronta. O banco de produção no Supabase (São Paulo) recebeu as migrações e o cadastro inicial. O código do login Google foi preparado com cadastro fechado. Worker publicado com Hyperdrive e cache desligado. Faltam as credenciais OAuth e a validação do acesso autenticado ([passos](16-publicacao-passos.md)).
 - **Validação:** documentação inicial; sem testes com usuários, pesquisa jurídica ou provas de integração.
 
 ## Confirmado pelo relato
@@ -46,7 +46,7 @@ Primeira entrega com repertório, tons por cantor/versão, listas de culto, anot
 
 ## Perguntas prioritárias (2026-12-14)
 
-1. Concluir a publicação: senha do app, Hyperdrive e deploy ([passos](16-publicacao-passos.md)).
+1. Validar o acesso autenticado no Worker publicado ([passos](16-publicacao-passos.md)).
 2. Configurar o cliente OAuth Google, o segredo do Worker e verificar o login em produção.
 3. Aprovar o recorte da Entrega 1 do [roadmap](04-roadmap.md)?
 4. Anotações reais em graus (Q-05): estão no Google Docs "Músicas" e em documentos por culto; a migração está sendo tratada em frente própria.
@@ -65,7 +65,7 @@ Veja os impactos em [questões abertas](08-questoes-abertas.md).
 
 ## Próxima ação
 
-Concluir a [publicação da fundação](16-publicacao-passos.md) e validar o login Google. A Entrega 1 começa pela importação do inventário de músicas e do histórico de cultos.
+Configurar e verificar o login Google na [fundação publicada](16-publicacao-passos.md). A Entrega 1 começa pela importação do inventário de músicas e do histórico de cultos.
 
 ## Entrega de 2026-12-14
 
