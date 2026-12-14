@@ -33,6 +33,7 @@ O resultado esperado é cadastrar uma referência uma vez, reaproveitar suas ano
 | [Arquitetura proposta](docs/13-arquitetura-proposta.md) | Next.js, multi-igreja, papéis e custos. |
 | [Comparativo de arquitetura](docs/14-comparativo-arquitetura.md) | Tudo na Cloudflare x Cloudflare + Supabase x Vercel, com recomendação. |
 | [Configuração e deploy](docs/15-configuracao-e-deploy.md) | Rodar no PC, Supabase, Hyperdrive, publicar e como o isolamento funciona. |
+| [Publicação: passos](docs/16-publicacao-passos.md) | O que já está criado em produção e o que falta (senha, Hyperdrive, deploy, login). |
 
 ## Primeira entrega proposta
 

@@ -106,6 +106,8 @@ npx wrangler hyperdrive create tomguia-db --caching-disabled \
    - Segredo: `npx wrangler secret put BETTER_AUTH_SECRET --name tomguia` (valor novo, diferente do de desenvolvimento).
 5. Publique: `npm run deploy`.
 
+Valores reais da primeira publicação e o que falta: [publicação](16-publicacao-passos.md). No Supabase gratuito use o **Session pooler** (o host direto é só IPv6) e o usuário `tomguia_app.REF-DO-PROJETO`.
+
 **Atenção antes de abrir para a equipe:** `EMAIL_MODO=console` não envia e-mail em produção, então o login por link ainda não funciona lá. Falta escolher o provedor de e-mail (proposta: Cloudflare Email Service, para manter tudo na Cloudflare). Até isso, o deploy serve para validar que o Worker, o Hyperdrive e o banco conversam.
 
 ## 4. Como o isolamento entre igrejas funciona (para quem mexer no código)

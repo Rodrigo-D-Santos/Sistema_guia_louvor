@@ -5,7 +5,7 @@
 - **Responsável:** Rodrigo.
 - **Repositório:** [Sistema_guia_louvor](https://github.com/Rodrigo-D-Santos/Sistema_guia_louvor).
 - **Produto:** TomGuia, nome sugerido.
-- **Implementação:** Entrega 0 (fundação) concluída em 2026-12-14; não publicada (depende de Supabase e Cloudflare do Rodrigo).
+- **Implementação:** Entrega 0 (fundação) concluída em 2026-12-14. Banco de produção criado no Supabase (São Paulo) com migrações e seed; faltam senha do app, Hyperdrive, deploy e login de produção ([passos](16-publicacao-passos.md)).
 - **Validação:** documentação inicial; sem testes com usuários, pesquisa jurídica ou provas de integração.
 
 ## Confirmado pelo relato
@@ -45,7 +45,7 @@ Primeira entrega com repertório, tons por cantor/versão, listas de culto, anot
 
 ## Perguntas prioritárias (2026-12-14)
 
-1. Configurar Supabase e Hyperdrive e publicar ([guia](15-configuracao-e-deploy.md)).
+1. Concluir a publicação: senha do app, Hyperdrive e deploy ([passos](16-publicacao-passos.md)).
 2. Escolher o provedor de e-mail do login (proposta: Cloudflare Email Service).
 2. Aprovar o recorte da Entrega 1 do [roadmap](04-roadmap.md)?
 3. Anotações reais em graus (Q-05): estão no Google Docs "Músicas" e em documentos por culto; a migração está sendo tratada em frente própria.

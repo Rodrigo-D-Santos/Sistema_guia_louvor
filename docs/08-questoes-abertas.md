@@ -22,6 +22,7 @@ Novas questões:
 | Q-18 | Escala: funções fixas do sistema ou definidas por igreja? Confirmação de presença obrigatória? |
 | Q-19 | Respondida em 2026-12-14: Cloudflare para a aplicação; Postgres no Supabase só como banco; login com Better Auth; tempo real adiado (ADR-0003). |
 | Q-20 | Nome do produto para venda (TomGuia segue como sugestão). |
+| Q-21 | Como a equipe entra em produção sem domínio próprio: login com Google agora (sem custo, sem domínio) e link por e-mail quando houver domínio? Ver [publicação](16-publicacao-passos.md). |
 
 ## Resolver antes da primeira implementação
 
