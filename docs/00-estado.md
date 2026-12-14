@@ -33,7 +33,8 @@ Detalhes em [requisitos ampliados](12-requisitos-2026-12.md) e [diagnóstico](11
 
 ## Decisões aprovadas
 
-- 2026-12-14: **ADR-0003 aceita**: Next.js na Cloudflare (vinext) + Supabase (Postgres, Auth, RLS, Realtime).
+- 2026-12-14: **ADR-0003 aceita**: Next.js na Cloudflare (vinext), PostgreSQL no Supabase só como banco (via Hyperdrive), Drizzle, Better Auth, tempo real adiado.
+- 2026-12-14: **ADR-0004 aceita**: multi-igreja com `igreja_id`, filtro central obrigatório e RLS como reforço; papéis administrador, líder, músico e cantor (leitor previsto, sem prioridade).
 
 ## Propostas documentadas, ainda não aprovadas
 
@@ -44,9 +45,9 @@ Primeira entrega com repertório, tons por cantor/versão, listas de culto, anot
 
 ## Perguntas prioritárias (2026-12-14)
 
-1. Aprovar a ADR-0004 (multi-igreja e papéis). A stack já foi decidida: Cloudflare + Supabase (ADR-0003 aceita).
+1. Stack e papéis decididos (ADR-0003 e ADR-0004). Falta o ok para iniciar a Entrega 0.
 2. Aprovar o recorte da Entrega 1 do [roadmap](04-roadmap.md)?
-3. Duas ou três anotações reais em graus (Q-05) para fechar a ADR-0005.
+3. Anotações reais em graus (Q-05): estão no Google Docs "Músicas" e em documentos por culto; a migração está sendo tratada em frente própria.
 4. Offline no culto (Q-02): cache de leitura basta?
 5. Notas pessoais além das da equipe (Q-03)?
 
@@ -54,7 +55,7 @@ Veja os impactos em [questões abertas](08-questoes-abertas.md).
 
 ## Próxima ação
 
-Rodrigo revisar o diagnóstico, os requisitos ampliados e as ADRs 0003 a 0005. Com a aprovação, criar o esqueleto Next.js + Supabase (uma tabela e uma tela ponta a ponta, com login e isolamento por igreja testado) antes das funcionalidades.
+Rodrigo revisar o diagnóstico, os requisitos ampliados e as ADRs 0003 a 0005. Com a aprovação, criar o esqueleto Next.js + vinext + Hyperdrive/Postgres + Drizzle + Better Auth (uma tabela e uma tela ponta a ponta, com login e isolamento por igreja testado) antes das funcionalidades.
 
 ## Entrega de 2026-12-14
 

@@ -71,3 +71,5 @@ Pela máquina do Rodrigo há sinais de uso anterior de **Supabase** e **Cloudfla
 | D. Continuar em Google Docs/planilha | Não atende histórico, tons por pessoa, escala e multi-igreja. Descartado como produto, útil só como fonte para importar. |
 
 Detalhes, prós e contras em [arquitetura proposta](13-arquitetura-proposta.md).
+
+> **Decisão final (2026-12-14):** Next.js na Cloudflare, Postgres no Supabase usado só como banco, Drizzle e Better Auth. Ver [ADR-0003](decisoes/ADR-0003-stack.md).

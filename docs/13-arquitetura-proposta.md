@@ -1,6 +1,6 @@
 # TomGuia — arquitetura proposta (Next.js, banco, autenticação, multi-igreja)
 
-**Status:** proposta de 2026-12-14 para aprovação do Rodrigo. **Revisão do mesmo dia:** a hospedagem passou para a Cloudflare (vinext) e o banco ficou entre Supabase e D1; ver o [comparativo](14-comparativo-arquitetura.md), que prevalece sobre este documento onde divergirem. Substitui a avaliação genérica de [03-arquitetura](03-arquitetura.md) quando aprovada. Decisões formais em [ADR-0003](decisoes/ADR-0003-stack.md), [ADR-0004](decisoes/ADR-0004-multi-igreja-e-acesso.md) e [ADR-0005](decisoes/ADR-0005-cifra-em-graus.md).
+**Status:** 2026-12-14, alinhado à [ADR-0003](decisoes/ADR-0003-stack.md) aceita (Next.js na Cloudflare, Postgres no Supabase só como banco, Drizzle, Better Auth, tempo real adiado). O raciocínio da escolha está no [comparativo](14-comparativo-arquitetura.md). Onde divergirem, a ADR-0003 prevalece. Substitui a avaliação genérica de [03-arquitetura](03-arquitetura.md). Decisões formais em [ADR-0003](decisoes/ADR-0003-stack.md), [ADR-0004](decisoes/ADR-0004-multi-igreja-e-acesso.md) e [ADR-0005](decisoes/ADR-0005-cifra-em-graus.md).
 
 ## 1. O que a arquitetura precisa garantir
 
@@ -22,20 +22,20 @@ Derivado dos [requisitos](12-requisitos-2026-12.md):
  │ Next.js (App Router) · React · Tailwind · shadcn/ui        │
  │  Telas: Repertório · Culto · Modo palco · Escala · Dados   │
  │  Cache do culto publicado para leitura sem rede (fase 2)   │
- └──────────────┬───────────────────────────┬────────────────┘
-                │ Server Actions / rotas    │ Realtime (WebSocket)
- ┌──────────────▼──────────────┐   ┌────────▼──────────────────┐
- │ Servidor Next.js (vinext)   │   │ Supabase Realtime         │
- │ Cloudflare Workers          │   │ avisa "culto X mudou"     │
- │ - regras de negócio         │   └────────▲──────────────────┘
- │ - validação (Zod)           │            │
- │ - oEmbed YouTube/Spotify    │            │
- └──────────────┬──────────────┘            │
-                │ SQL (sessão do usuário)   │
- ┌──────────────▼───────────────────────────┴────────────────┐
- │ Supabase: Postgres + Auth + RLS (+ Storage, se precisar)   │
+ └──────────────┬────────────────────────────────────────────┘
+                │ Server Actions / Route Handlers (HTTPS)
+ ┌──────────────▼────────────────────────────────────────────┐
+ │ Servidor Next.js (vinext) · Cloudflare Workers             │
+ │  - Better Auth (login, sessões, papéis)                    │
+ │  - regras de negócio (lib/dominio) e validação (Zod)       │
+ │  - camada de dados: filtro obrigatório por igreja_id       │
+ │  - oEmbed YouTube/Spotify                                  │
+ └──────────────┬────────────────────────────────────────────┘
+                │ Drizzle ORM → Cloudflare Hyperdrive (pool)
+ ┌──────────────▼────────────────────────────────────────────┐
+ │ PostgreSQL (hospedado no Supabase, usado só como banco)    │
  │  toda tabela de domínio tem igreja_id                      │
- │  RLS: "só vejo linhas das igrejas de que sou membro"       │
+ │  RLS como reforço: igreja da requisição via set_config     │
  └───────────────────────────────────────────────────────────┘
 ```
 
@@ -45,13 +45,13 @@ Derivado dos [requisitos](12-requisitos-2026-12.md):
 | --- | --- | --- | --- |
 | Framework | **Next.js 16** (App Router, TypeScript) | Front e back no mesmo projeto; Server Components deixam o modo palco leve; o ecossistema React/shadcn já é usado no site da igreja. Versão estável atual: 16.5 (2026-12-02). | Astro (ótimo para sites, fraco para app com muito estado e login). |
 | UI | **Tailwind v4 + shadcn/ui** | Mesmo padrão do `site-igreja-10ieq`; componentes ficam no repo e são editáveis. | — |
-| Banco | **Postgres (Supabase)** | Relacional, SQL padrão, consultas de estatística simples, portável para qualquer Postgres. | Neon (só banco), Cloudflare D1 (SQLite). |
-| Autenticação | **Supabase Auth** (link mágico por e-mail e Google) | Integra com o RLS: o banco sabe quem é o usuário em cada consulta. Sem senha para o integrante esquecer. | Better Auth / Auth.js (mais código para manter). |
-| Autorização | **RLS do Postgres + checagem nas Server Actions** | Duas camadas: mesmo um bug no código não vaza dados de outra igreja. | Só no código (um esquecimento vaza dados). |
-| Tempo real | **Supabase Realtime** | Avisa as telas quando o culto muda; sem montar servidor de WebSocket. | Recarregar a cada X segundos. |
-| Acesso a dados | **Cliente Supabase tipado** (tipos gerados do schema) + **migrações SQL versionadas** no repo (`supabase/migrations`) | RLS funciona naturalmente com o cliente Supabase; as migrações ficam no Git. | Drizzle ORM (bom, mas exige cuidado extra para RLS). |
+| Banco | **PostgreSQL hospedado no Supabase**, só como banco, acessado via **Cloudflare Hyperdrive** | Relacional, SQL padrão, portável para qualquer Postgres; o navegador nunca acessa o banco. | Neon, RDS (mesmo banco, outro provedor). |
+| Autenticação | **Better Auth**, usuários e sessões no nosso banco (link mágico e Google) | Padrão de mercado, sem depender de serviço de login externo. | Supabase Auth (descartado: acopla à plataforma). |
+| Autorização | **Filtro central obrigatório por igreja + checagem de papel no servidor + RLS como reforço** | Duas camadas: um esquecimento no código ainda é barrado pelo banco. | Só no código. |
+| Tempo real | **Adiado** | Na Entrega 1, atualizar a tela resolve; reavaliar depois (Durable Objects ou outro). | — |
+| Acesso a dados | **Drizzle ORM** + drizzle-kit, migrações SQL versionadas no repo | Schema tipado em TypeScript, SQL legível, sem prender a um fornecedor. | Prisma. |
 | Validação | **Zod** | Mesmo schema valida formulário e servidor. | — |
-| Testes | **Vitest** (regras: tons, graus, histórico) + **Playwright** (fluxos) + testes de RLS no banco | As regras de tom/histórico/isolamento são onde mais dói errar. | — |
+| Testes | **Vitest** (regras: tons, graus, histórico) + **Playwright** (fluxos) + testes de isolamento entre igrejas | As regras de tom/histórico/isolamento são onde mais dói errar. | — |
 | Hospedagem | **Cloudflare Workers com vinext 1.0** (OpenNext como plano B) | Mesmo lugar e fluxo do site da igreja; plano grátis permite uso comercial; vinext roda Next.js em produção. | Vercel (descartada: ver comparativo). |
 | PWA / offline | Manifesto + service worker com cache **somente leitura** do culto publicado (fase 2) | Resolve o "internet caiu no meio do culto" sem sincronização complexa. | App nativo (desnecessário agora). |
 
@@ -59,14 +59,14 @@ Derivado dos [requisitos](12-requisitos-2026-12.md):
 
 ## 4. Multi-igreja (multi-tenant)
 
-**Modelo: banco único, schema único, coluna `igreja_id` em toda tabela de domínio, isolamento por RLS.**
+**Modelo: banco único, schema único, coluna `igreja_id` em toda tabela de domínio, filtro central obrigatório no servidor e RLS como reforço.**
 
 - Por que não um banco por igreja? Para dezenas ou centenas de igrejas pequenas, multiplicaria custo, migrações e backups. Schema único é o padrão para SaaS desse porte.
-- Como funciona: tabela `membros (igreja_id, usuario_id, papel)`. Cada política RLS diz "a linha é visível se `igreja_id` está entre as igrejas de que o usuário é membro" e, para escrita, "se o papel permite".
+- Como funciona: tabela `membros (igreja_id, usuario_id, papel)`. O servidor resolve a igreja e o papel do usuário a cada requisição; a camada de dados (`lib/db`) só expõe funções que exigem esse contexto e sempre filtram por `igreja_id`. Na mesma transação, o servidor informa a igreja ao Postgres (`set_config`), e as políticas RLS recusam qualquer linha de outra igreja, caso o código erre.
 - A URL carrega a igreja: `/[igreja]/repertorio`, `/[igreja]/cultos/...`. Facilita quem participa de duas igrejas e deixa um futuro subdomínio (`decima.tomguia.app`) como simples ajuste.
 - Começa com uma igreja cadastrada manualmente. Cadastro público, planos e cobrança entram só com a decisão de vender, sem mudar o modelo.
 
-Papéis propostos em [ADR-0004](decisoes/ADR-0004-multi-igreja-e-acesso.md).
+Papéis definidos em [ADR-0004](decisoes/ADR-0004-multi-igreja-e-acesso.md).
 
 ## 5. Modelo de dados (esboço físico)
 
@@ -74,7 +74,7 @@ Evolução do [modelo conceitual](07-modelo-de-dados.md). Nomes em português; t
 
 | Grupo | Tabelas |
 | --- | --- |
-| Conta e acesso | `igrejas`, `usuarios` (Supabase Auth), `membros` (papel por igreja), `convites` |
+| Conta e acesso | `igrejas`, tabelas do Better Auth (`user`, `session`, `account`, `verification`), `membros` (papel por igreja), `convites` |
 | Pessoas | `pessoas` (integrante; pode existir sem conta), `pessoa_funcoes` (vocal, teclado…), `indisponibilidades` |
 | Repertório | `musicas`, `versoes` (artista/referência, tom original, BPM, compasso, estado de "tirada", como foi tirada, quem tirou), `links` (youtube/spotify/outro, título, capa), `etiquetas` + `musica_etiquetas` (estilo, tema) |
 | Conteúdo musical | `anotacoes` (cifra em graus) + `anotacao_revisoes`, `letras` + `letra_revisoes`, `estruturas` (mapa: intro, verso…) |
@@ -105,13 +105,14 @@ Sistema_guia_louvor/
 │  └─ [igreja]/repertorio · cultos · palco · escala · dados · config
 ├─ components/ui/           ← shadcn
 ├─ lib/dominio/             ← regras puras e testáveis (tons, graus, snapshots)
-├─ lib/supabase/            ← clientes servidor/navegador, tipos gerados
-├─ supabase/migrations/     ← SQL versionado, incluindo políticas RLS
-├─ supabase/seed.sql        ← dados fictícios para desenvolvimento
-└─ tests/                   ← unidade, RLS e e2e
+├─ lib/db/                  ← schema Drizzle, conexão via Hyperdrive, filtro por igreja
+├─ lib/auth/                ← configuração do Better Auth e papéis
+├─ drizzle/                 ← migrações SQL versionadas, incluindo políticas RLS
+├─ scripts/seed.ts          ← dados fictícios para desenvolvimento
+└─ tests/                   ← unidade, isolamento entre igrejas e e2e
 ```
 
-`lib/dominio/` não conhece Next.js nem Supabase. Isso mantém as regras do louvor testáveis e sobrevivendo a uma troca de framework.
+`lib/dominio/` não conhece Next.js nem o banco. Isso mantém as regras do louvor testáveis e sobrevivendo a uma troca de framework.
 
 ## 8. Custos esperados (a confirmar na hora de contratar)
 

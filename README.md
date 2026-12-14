@@ -4,7 +4,7 @@
 
 Um lugar para organizar o repertório, preparar as músicas de cada culto, lembrar o tom de cada cantor e consultar anotações práticas de execução, inclusive em graus.
 
-**Estado: definição documental, sem aplicação implementada.** Em 2026-12-14 o escopo foi ampliado (ver [requisitos ampliados](docs/12-requisitos-2026-12.md)) e foi proposta a stack Next.js na Cloudflare, com banco entre Supabase e D1 ([comparativo](docs/14-comparativo-arquitetura.md)), e multi-igreja ([ADR-0003](docs/decisoes/ADR-0003-stack.md), [ADR-0004](docs/decisoes/ADR-0004-multi-igreja-e-acesso.md)), ainda aguardando aprovação. O conteúdo consolida as necessidades relatadas por Rodrigo e acrescenta propostas identificadas como tais. A publicação destes documentos não significa aprovação do escopo, da arquitetura ou das specs para implementação.
+**Estado: definição documental, sem aplicação implementada.** Em 2026-12-14 o escopo foi ampliado (ver [requisitos ampliados](docs/12-requisitos-2026-12.md)) e foi decidida a stack: Next.js na Cloudflare, Postgres (Supabase só como banco), Drizzle e Better Auth ([ADR-0003](docs/decisoes/ADR-0003-stack.md)), com multi-igreja ([ADR-0004](docs/decisoes/ADR-0004-multi-igreja-e-acesso.md)). O código ainda não começou. O conteúdo consolida as necessidades relatadas por Rodrigo e acrescenta propostas identificadas como tais. A publicação destes documentos não significa aprovação do escopo, da arquitetura ou das specs para implementação.
 
 ## O problema em uma situação
 
@@ -48,7 +48,7 @@ Escalas, processamento de áudio, catálogo automático de letras/cifras e integ
 
 Leia [AGENTS.md](AGENTS.md). O [CLAUDE.md](CLAUDE.md) aponta para as mesmas instruções, sem criar regras paralelas. Comece pelas questões abertas; não instale dependências nem gere um aplicativo apenas porque há specs.
 
-Ainda não há comandos de instalação, testes ou deploy. Framework, banco, hospedagem e autenticação têm proposta (ADR-0003), sem aprovação formal. O modelo de dados é conceitual, não uma migração pronta.
+Ainda não há comandos de instalação, testes ou deploy. Framework, banco, hospedagem e autenticação foram decididos na ADR-0003. O modelo de dados é conceitual, não uma migração pronta.
 
 ## Origem e colaboração
 

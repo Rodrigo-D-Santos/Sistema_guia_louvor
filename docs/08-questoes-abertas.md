@@ -8,10 +8,10 @@
 | --- | --- | --- |
 | Q-01 | Contas individuais para os integrantes. | Respondida. |
 | Q-03 | Anotações servem à equipe ("os músicos podem ir vendo e se ajudando"). Notas pessoais não foram pedidas. | Parcial: confirmar se também haverá notas pessoais. |
-| Q-04 | Organizador monta o culto; tom pode ser preenchido por organizador, músico ou cantor; níveis de acesso desejados. | Parcial: papéis propostos na ADR-0004. |
+| Q-04 | Organizador monta o culto; tom pode ser preenchido por organizador, músico ou cantor. Papéis: administrador, líder, músico, cantor (leitor sem prioridade). | Respondida (ADR-0004 aceita). |
 | Q-06 | Escopo ampliado (escala, links, letras, estatísticas, VS, tempo real). | Recorte proposto no roadmap, a aprovar. |
 | Q-12 | Uma igreja no início, arquitetura pronta para várias. | Respondida; ver ADR-0004. |
-| Q-13 | Next.js na Cloudflare + Supabase. | Respondida (ADR-0003 aceita). |
+| Q-13 | Next.js na Cloudflare, Postgres (Supabase só como banco), Drizzle, Better Auth. | Respondida (ADR-0003 aceita). |
 
 Novas questões:
 
@@ -20,7 +20,7 @@ Novas questões:
 | Q-16 | Letras e graus ficam na mesma anotação ou separados (visão do cantor x do músico)? |
 | Q-17 | Cantor pode mudar tom de item que não canta? |
 | Q-18 | Escala: funções fixas do sistema ou definidas por igreja? Confirmação de presença obrigatória? |
-| Q-19 | Respondida em 2026-12-14: Cloudflare para a aplicação + Supabase para banco, login e tempo real (ADR-0003). |
+| Q-19 | Respondida em 2026-12-14: Cloudflare para a aplicação; Postgres no Supabase só como banco; login com Better Auth; tempo real adiado (ADR-0003). |
 | Q-20 | Nome do produto para venda (TomGuia segue como sugestão). |
 
 ## Resolver antes da primeira implementação

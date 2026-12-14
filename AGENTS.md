@@ -29,7 +29,7 @@ Antes de editar, leia:
 - Preserve a escrita original das anotações; use exemplos sintéticos em fixtures.
 - Não implemente coleta de letras, cifras ou áudio de terceiros por suposição.
 - Controle acesso no servidor se houver uso compartilhado; ocultar botões não é autorização.
-- Uso compartilhado com contas individuais foi confirmado em 2026-12-14. A proposta (ADR-0004) é isolamento por igreja (`igreja_id` + RLS) desde o início.
+- Uso compartilhado com contas individuais foi confirmado em 2026-12-14. A ADR-0004 (aceita) define isolamento por igreja desde o início: `igreja_id`, filtro central obrigatório na camada de dados e RLS como reforço. Stack na ADR-0003 (aceita).
 - O relato de 2026-12-14 ([requisitos ampliados](docs/12-requisitos-2026-12.md)) prevalece sobre documentos anteriores onde divergirem.
 
 ## Trabalho e verificação

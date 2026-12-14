@@ -1,6 +1,6 @@
 # TomGuia — comparativo de arquitetura: Cloudflare x Supabase x Vercel
 
-**Status:** decidido em 2026-12-14: Rodrigo escolheu a **opção 2 (Cloudflare + Supabase)**. Complementa a [arquitetura proposta](13-arquitetura-proposta.md) e a [ADR-0003](decisoes/ADR-0003-stack.md).
+**Status:** decidido em 2026-12-14. Rodrigo escolheu a opção 2 e depois a refinou para um caminho mais padrão de mercado: **Supabase só como Postgres**, login com **Better Auth**, **Drizzle**, filtro central por igreja + RLS de reforço, tempo real adiado. A decisão final está na [ADR-0003](decisoes/ADR-0003-stack.md); o texto abaixo é o raciocínio que levou a ela. Complementa a [arquitetura proposta](13-arquitetura-proposta.md) e a [ADR-0003](decisoes/ADR-0003-stack.md).
 
 ## Ponto de partida
 
