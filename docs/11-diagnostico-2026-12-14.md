@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | `Sistema_guia_louvor` (este) | Documentação do TomGuia: visão, PRD, regras, modelo conceitual, 4 specs, 2 ADRs. Sem código. | É a base do sistema musical. Toda a definição de produto está aqui. |
 | `site-igreja-10ieq` | Site institucional da Décima IEQ (Astro + React/shadcn em ilhas + Tailwind v4 + GSAP, Cloudflare Workers, Apps Script do Google como fonte de dados, painel Sveltia CMS). | Não tem nada do sistema musical. Serve como **fonte de padrões e decisões de infraestrutura** já testadas pelo Rodrigo. |
-| Projeto "Criação de Sites" (Claude) | Conversa onde foram discutidas decisões de arquitetura. | **Não foi possível acessar** a partir desta sessão. As decisões dele que chegaram ao código estão no `site-igreja-10ieq` (ver seção 4). O que não chegou ao código precisa ser colado pelo Rodrigo. |
+| Projeto "Criação de Sites" (Claude) | Conversa onde foram discutidas decisões de arquitetura. | A conversa não é acessível daqui, mas o artefato "Arquitetura do site: hoje x Next.js" foi lido: Next.js reservado para aplicações com login, publicado na Cloudflare com vinext; Hono + D1 como back-end nativo. Ver [comparativo](14-comparativo-arquitetura.md). |
 
 ## 2. O que já existe neste repositório (consolidado em 2026-12-03)
 
@@ -65,9 +65,9 @@ Pela máquina do Rodrigo há sinais de uso anterior de **Supabase** e **Cloudfla
 
 | Caminho | Quando faz sentido |
 | --- | --- |
-| A. Next.js + Supabase (Postgres, Auth, RLS, Realtime) | **Recomendado.** Menos peças para montar; isolamento por igreja garantido no banco; tempo real pronto. |
+| A. Next.js na Cloudflare + Supabase (Postgres, Auth, RLS, Realtime) | **Recomendado** (ver [comparativo](14-comparativo-arquitetura.md)). Menos peças para montar; isolamento por igreja garantido no banco; tempo real pronto. |
 | B. Next.js + Postgres gerenciado (Neon) + Drizzle + Better Auth | Mais controle e portabilidade; mais coisas para montar e manter sozinho. |
-| C. Next.js + Cloudflare D1 (SQLite) | Barato e alinhado ao site, mas permissões, tempo real e relatórios ficam por conta do código. |
+| C. Tudo na Cloudflare: Next.js + D1 + Better Auth + Durable Objects | Viável e alinhado ao site; permissões, isolamento e tempo real ficam por conta do código. Segunda opção. |
 | D. Continuar em Google Docs/planilha | Não atende histórico, tons por pessoa, escala e multi-igreja. Descartado como produto, útil só como fonte para importar. |
 
 Detalhes, prós e contras em [arquitetura proposta](13-arquitetura-proposta.md).

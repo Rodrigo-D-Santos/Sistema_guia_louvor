@@ -20,7 +20,7 @@ Novas questões:
 | Q-16 | Letras e graus ficam na mesma anotação ou separados (visão do cantor x do músico)? |
 | Q-17 | Cantor pode mudar tom de item que não canta? |
 | Q-18 | Escala: funções fixas do sistema ou definidas por igreja? Confirmação de presença obrigatória? |
-| Q-19 | Hospedagem inicial: Vercel ou Cloudflare (o site da igreja já está na Cloudflare)? |
+| Q-19 | Hospedagem: Cloudflare (preferência do Rodrigo em 2026-12-14). Falta escolher banco/login/tempo real: D1 + Better Auth + Durable Objects ou Supabase. |
 | Q-20 | Nome do produto para venda (TomGuia segue como sugestão). |
 
 ## Resolver antes da primeira implementação

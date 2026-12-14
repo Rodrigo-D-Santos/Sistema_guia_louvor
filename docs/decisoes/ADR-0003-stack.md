@@ -1,37 +1,40 @@
-# ADR-0003 — stack: Next.js + Supabase
+# ADR-0003 — stack: Next.js na Cloudflare + banco, login e tempo real
 
-- **Data:** 2026-12-14.
-- **Status:** proposta; aguardando aprovação do Rodrigo.
-- **Autor da proposta:** assistente, a partir da inclinação de Rodrigo por Next.js.
+- **Data:** 2026-12-14 (revisada no mesmo dia).
+- **Status:** proposta; Rodrigo escolhe entre as opções 1 e 2 do [comparativo](../14-comparativo-arquitetura.md).
+- **Autor da proposta:** assistente, a partir da inclinação de Rodrigo por Next.js e da preferência por concentrar os projetos na Cloudflare.
 - **Substitui em parte:** ADR-0001 (que deixava a stack em aberto).
 
 ## Contexto
 
-O relato de 2026-12-14 confirmou contas individuais, níveis de acesso, múltiplas igrejas na arquitetura, visualização em tempo real, escala e estatísticas. Isso exige banco relacional, autenticação, autorização no servidor e algum mecanismo de tempo real. Rodrigo aprende construindo e mantém sozinho; menos peças é uma vantagem real.
+O relato de 2026-12-14 confirmou contas individuais, níveis de acesso, múltiplas igrejas na arquitetura, visualização em tempo real, escala e estatísticas. Rodrigo prefere manter os projetos na Cloudflare, onde o site da igreja já está. O estudo "Arquitetura do site: hoje x Next.js" (projeto Criação de Sites) reservou o Next.js para aplicações com login e dados por usuário, publicadas na Cloudflare com vinext.
 
 ## Decisão proposta
 
+Comum às duas opções:
 - **Next.js 16** (App Router, TypeScript), **Tailwind v4**, **shadcn/ui**.
-- **Supabase**: Postgres, Auth (link mágico + Google), Row Level Security, Realtime.
-- Migrações SQL versionadas no repositório; tipos TypeScript gerados do schema.
-- Regras de domínio puras em `lib/dominio/`, independentes de framework.
-- Hospedagem inicial na **Vercel**; manter o código sem APIs exclusivas da Vercel para permitir **Cloudflare** depois.
+- Publicado na **Cloudflare Workers com vinext 1.0** (OpenNext como plano B).
+- Regras de domínio puras em `lib/dominio/`, independentes de framework e de banco.
+- Migrações SQL versionadas no repositório.
 
-## Alternativas
+A escolher:
+- **Opção 2 (recomendada):** Supabase para Postgres, Auth, RLS e Realtime.
+- **Opção 1:** tudo na Cloudflare: D1, Better Auth (plugin de organizações) e Durable Objects para tempo real.
 
-| Opção | Por que não agora |
+## Alternativas descartadas
+
+| Opção | Por quê |
 | --- | --- |
-| Neon + Drizzle + Better Auth | Bom e portável, mas exige montar autenticação, autorização e tempo real à mão. |
-| Cloudflare D1 + Workers | Alinhado ao site e barato, mas SQLite sem RLS; isolamento entre igrejas depende só do código. |
+| Vercel + Supabase | Tira a aplicação da Cloudflare; plano grátis da Vercel não permite uso comercial. |
+| Next.js + NestJS separado | Dois back-ends; NestJS só se justifica com uma API grande consumida por vários clientes. |
 | Firebase | Banco de documentos; histórico, estatísticas e relações ficam mais difíceis. |
 | Google Docs/planilhas + Apps Script | Não sustenta permissões, multi-igreja nem histórico consistente. |
 
 ## Consequências
 
-- Dependência do Supabase como plataforma; mitigada porque o banco é Postgres padrão (dá para exportar e rodar em outro lugar) e as regras de negócio ficam fora dele.
-- RLS precisa de testes próprios: cada tabela nova nasce com política e teste.
-- Projeto gratuito pode pausar após 7 dias de inatividade.
+- Opção 2: dois painéis (Cloudflare e Supabase); RLS exige testes por tabela; projeto grátis pode pausar após 7 dias sem uso (resolvido com cron diário).
+- Opção 1: um painel só; isolamento entre igrejas depende da camada de acesso no código e de testes; tempo real e permissões são código nosso.
 
 ## Condição para adotar
 
-Rodrigo aprovar esta ADR e a [ADR-0004](ADR-0004-multi-igreja-e-acesso.md). Depois, criar o esqueleto do projeto com uma tela e uma tabela, ponta a ponta, antes de construir funcionalidades.
+Rodrigo escolher a opção e aprovar a [ADR-0004](ADR-0004-multi-igreja-e-acesso.md). Depois, a Entrega 0 prova login, isolamento entre duas igrejas de teste, tamanho do Worker e um aviso em tempo real, antes das funcionalidades.

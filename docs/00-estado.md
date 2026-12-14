@@ -25,7 +25,7 @@
 - Rodrigo tira músicas em graus (de ouvido, com Moisés ou a partir de cifra) e acompanha o tom original.
 - Cada integrante terá **conta própria**; haverá **níveis de acesso**.
 - Começa com uma igreja, mas a arquitetura deve permitir **outras igrejas** (possível venda).
-- Inclinação por **Next.js + banco + autenticação**.
+- Inclinação por **Next.js + banco + autenticação**, mantendo os projetos na **Cloudflare** sempre que possível.
 - Entram no escopo do produto: BPM, apoio ao VS, letras para cantores, links YouTube/Spotify fáceis, ouvir no sistema, histórico e estatísticas, busca por estilo/tema, escala mensal com disponibilidade, visualização em tempo real.
 - O tom de um item pode ser preenchido por organizador, músico ou cantor.
 
@@ -33,14 +33,14 @@ Detalhes em [requisitos ampliados](12-requisitos-2026-12.md) e [diagnóstico](11
 
 ## Propostas documentadas, ainda não aprovadas
 
-- 2026-12-14: stack Next.js + Supabase ([ADR-0003](decisoes/ADR-0003-stack.md)), multi-igreja e papéis ([ADR-0004](decisoes/ADR-0004-multi-igreja-e-acesso.md)), cifra em graus com marcação leve ([ADR-0005](decisoes/ADR-0005-cifra-em-graus.md)), roadmap em quatro entregas.
+- 2026-12-14: stack Next.js na Cloudflare com Supabase ou D1 ([ADR-0003](decisoes/ADR-0003-stack.md), [comparativo](14-comparativo-arquitetura.md)), multi-igreja e papéis ([ADR-0004](decisoes/ADR-0004-multi-igreja-e-acesso.md)), cifra em graus com marcação leve ([ADR-0005](decisoes/ADR-0005-cifra-em-graus.md)), roadmap em quatro entregas.
 - 2026-12-03:
 
 Primeira entrega com repertório, tons por cantor/versão, listas de culto, anotações livres e histórico. Arquitetura web modular com armazenamento relacional é um caminho candidato. Snapshots de cultos encerrados e separação de arranjo/anotação também são propostas.
 
 ## Perguntas prioritárias (2026-12-14)
 
-1. Aprovar ADR-0003 (stack) e ADR-0004 (multi-igreja e papéis)?
+1. Escolher a opção 1 (tudo na Cloudflare) ou 2 (Cloudflare + Supabase) do [comparativo](14-comparativo-arquitetura.md) e aprovar a ADR-0004?
 2. Aprovar o recorte da Entrega 1 do [roadmap](04-roadmap.md)?
 3. Duas ou três anotações reais em graus (Q-05) para fechar a ADR-0005.
 4. Offline no culto (Q-02): cache de leitura basta?

@@ -1,6 +1,6 @@
 # TomGuia — arquitetura proposta (Next.js, banco, autenticação, multi-igreja)
 
-**Status:** proposta de 2026-12-14 para aprovação do Rodrigo. Substitui a avaliação genérica de [03-arquitetura](03-arquitetura.md) quando aprovada. Decisões formais em [ADR-0003](decisoes/ADR-0003-stack.md), [ADR-0004](decisoes/ADR-0004-multi-igreja-e-acesso.md) e [ADR-0005](decisoes/ADR-0005-cifra-em-graus.md).
+**Status:** proposta de 2026-12-14 para aprovação do Rodrigo. **Revisão do mesmo dia:** a hospedagem passou para a Cloudflare (vinext) e o banco ficou entre Supabase e D1; ver o [comparativo](14-comparativo-arquitetura.md), que prevalece sobre este documento onde divergirem. Substitui a avaliação genérica de [03-arquitetura](03-arquitetura.md) quando aprovada. Decisões formais em [ADR-0003](decisoes/ADR-0003-stack.md), [ADR-0004](decisoes/ADR-0004-multi-igreja-e-acesso.md) e [ADR-0005](decisoes/ADR-0005-cifra-em-graus.md).
 
 ## 1. O que a arquitetura precisa garantir
 
@@ -25,8 +25,8 @@ Derivado dos [requisitos](12-requisitos-2026-12.md):
  └──────────────┬───────────────────────────┬────────────────┘
                 │ Server Actions / rotas    │ Realtime (WebSocket)
  ┌──────────────▼──────────────┐   ┌────────▼──────────────────┐
- │ Servidor Next.js            │   │ Supabase Realtime         │
- │ (Vercel ou Cloudflare)      │   │ avisa "culto X mudou"     │
+ │ Servidor Next.js (vinext)   │   │ Supabase Realtime         │
+ │ Cloudflare Workers          │   │ avisa "culto X mudou"     │
  │ - regras de negócio         │   └────────▲──────────────────┘
  │ - validação (Zod)           │            │
  │ - oEmbed YouTube/Spotify    │            │
@@ -52,7 +52,7 @@ Derivado dos [requisitos](12-requisitos-2026-12.md):
 | Acesso a dados | **Cliente Supabase tipado** (tipos gerados do schema) + **migrações SQL versionadas** no repo (`supabase/migrations`) | RLS funciona naturalmente com o cliente Supabase; as migrações ficam no Git. | Drizzle ORM (bom, mas exige cuidado extra para RLS). |
 | Validação | **Zod** | Mesmo schema valida formulário e servidor. | — |
 | Testes | **Vitest** (regras: tons, graus, histórico) + **Playwright** (fluxos) + testes de RLS no banco | As regras de tom/histórico/isolamento são onde mais dói errar. | — |
-| Hospedagem | **Vercel** no início; código portátil para **Cloudflare** | Suporte mais direto a Next.js, prévias por PR. O site da igreja já usa Cloudflare, então a migração é um caminho conhecido se custo ou preferência pedirem. | Cloudflare Workers (adaptador OpenNext). |
+| Hospedagem | **Cloudflare Workers com vinext 1.0** (OpenNext como plano B) | Mesmo lugar e fluxo do site da igreja; plano grátis permite uso comercial; vinext roda Next.js em produção. | Vercel (descartada: ver comparativo). |
 | PWA / offline | Manifesto + service worker com cache **somente leitura** do culto publicado (fase 2) | Resolve o "internet caiu no meio do culto" sem sincronização complexa. | App nativo (desnecessário agora). |
 
 **Por que não ficar no Astro do site?** O site é conteúdo público e quase estático. O TomGuia é um aplicativo com login, permissões, formulários e dados que mudam toda semana. Misturar os dois prejudicaria os dois. São produtos diferentes, que podem compartilhar o visual (tokens/shadcn) e, no futuro, uma página pública "Louvor" do site pode ler dados do TomGuia.
@@ -117,8 +117,8 @@ Sistema_guia_louvor/
 
 | Fase | Custo |
 | --- | --- |
-| Uma igreja, piloto | R$ 0: Supabase Free + Vercel Hobby (ou Cloudflare Free). Atenção: projeto Supabase gratuito pode ser **pausado após 7 dias de baixa atividade** ([fonte](https://supabase.com/docs/guides/platform/free-project-pausing)); com uso semanal isso não deve ocorrer, e um agendamento de "ping" resolve. |
-| Vender | Supabase Pro e Vercel Pro (ou Cloudflare Workers Paid). Uso comercial exige plano pago na Vercel. Valores a conferir na página oficial no momento. |
+| Uma igreja, piloto | R$ 0: Supabase Free + Cloudflare Workers Free. Atenção: projeto Supabase gratuito pode ser **pausado após 7 dias de baixa atividade** ([fonte](https://supabase.com/docs/guides/platform/free-project-pausing)); com uso semanal isso não deve ocorrer, e um agendamento de "ping" resolve. |
+| Vender | Supabase Pro e Cloudflare Workers Paid (US$ 5/mês). Valores a conferir na página oficial no momento. |
 | Domínio | ~R$ 40/ano (.com.br) ou outro TLD. |
 
 ## 9. O que fica fora desta proposta

@@ -2,7 +2,7 @@
 
 **Última atualização:** 2026-12-14.
 
-> **Retomar a partir de 2026-12-14:** leia [diagnóstico](11-diagnostico-2026-12-14.md), [requisitos ampliados](12-requisitos-2026-12.md) e [arquitetura proposta](13-arquitetura-proposta.md). Rodrigo detalhou o processo completo (tirar em graus, tons por cantor, BPM, VS, links, escala, estatísticas, multi-igreja) e inclinou-se por Next.js. A stack Next.js + Supabase foi proposta (ADR-0003 a 0005), ainda sem aprovação. O projeto "Criação de Sites" citado por ele não estava acessível; as decisões de infraestrutura dele foram lidas no repositório `site-igreja-10ieq`. Próxima tarefa: aprovação das ADRs e amostra real de anotações em graus; depois, Entrega 0 do roadmap.
+> **Retomar a partir de 2026-12-14:** leia [diagnóstico](11-diagnostico-2026-12-14.md), [requisitos ampliados](12-requisitos-2026-12.md) e [arquitetura proposta](13-arquitetura-proposta.md). Rodrigo detalhou o processo completo (tirar em graus, tons por cantor, BPM, VS, links, escala, estatísticas, multi-igreja) e inclinou-se por Next.js. A stack proposta é Next.js na Cloudflare (vinext) com Supabase ou D1 (ADR-0003 e [comparativo](14-comparativo-arquitetura.md)), ainda sem escolha. O estudo "Arquitetura do site: hoje x Next.js" do projeto Criação de Sites foi lido como artefato. As decisões de infraestrutura do site foram lidas no repositório `site-igreja-10ieq`. Próxima tarefa: aprovação das ADRs e amostra real de anotações em graus; depois, Entrega 0 do roadmap.
 
 ## Para retomar em cinco minutos
 

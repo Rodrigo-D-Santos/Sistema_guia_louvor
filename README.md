@@ -4,7 +4,7 @@
 
 Um lugar para organizar o repertório, preparar as músicas de cada culto, lembrar o tom de cada cantor e consultar anotações práticas de execução, inclusive em graus.
 
-**Estado: definição documental, sem aplicação implementada.** Em 2026-12-14 o escopo foi ampliado (ver [requisitos ampliados](docs/12-requisitos-2026-12.md)) e foi proposta a stack Next.js + Supabase com multi-igreja ([ADR-0003](docs/decisoes/ADR-0003-stack.md), [ADR-0004](docs/decisoes/ADR-0004-multi-igreja-e-acesso.md)), ainda aguardando aprovação. O conteúdo consolida as necessidades relatadas por Rodrigo e acrescenta propostas identificadas como tais. A publicação destes documentos não significa aprovação do escopo, da arquitetura ou das specs para implementação.
+**Estado: definição documental, sem aplicação implementada.** Em 2026-12-14 o escopo foi ampliado (ver [requisitos ampliados](docs/12-requisitos-2026-12.md)) e foi proposta a stack Next.js na Cloudflare, com banco entre Supabase e D1 ([comparativo](docs/14-comparativo-arquitetura.md)), e multi-igreja ([ADR-0003](docs/decisoes/ADR-0003-stack.md), [ADR-0004](docs/decisoes/ADR-0004-multi-igreja-e-acesso.md)), ainda aguardando aprovação. O conteúdo consolida as necessidades relatadas por Rodrigo e acrescenta propostas identificadas como tais. A publicação destes documentos não significa aprovação do escopo, da arquitetura ou das specs para implementação.
 
 ## O problema em uma situação
 
@@ -30,7 +30,8 @@ O resultado esperado é cadastrar uma referência uma vez, reaproveitar suas ano
 | [Validação](docs/10-plano-de-validacao.md) | Testar a utilidade com situações reais. |
 | [Diagnóstico 2026-12-14](docs/11-diagnostico-2026-12-14.md) | Resumo do que existe, decisões herdadas e caminhos. |
 | [Requisitos ampliados](docs/12-requisitos-2026-12.md) | Relato mais recente: tirar em graus, BPM, VS, links, escala, estatísticas, multi-igreja. |
-| [Arquitetura proposta](docs/13-arquitetura-proposta.md) | Next.js + Supabase, multi-igreja, papéis e custos. |
+| [Arquitetura proposta](docs/13-arquitetura-proposta.md) | Next.js, multi-igreja, papéis e custos. |
+| [Comparativo de arquitetura](docs/14-comparativo-arquitetura.md) | Tudo na Cloudflare x Cloudflare + Supabase x Vercel, com recomendação. |
 
 ## Primeira entrega proposta
 
