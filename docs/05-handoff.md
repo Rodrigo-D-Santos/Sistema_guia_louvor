@@ -6,7 +6,7 @@
 
 - Senha de `tomguia_app` definida. A Cloudflare validou a conexão ao criar o Hyperdrive `tomguia-db`. O ID está fixado no binding em `cloudflare.config.ts`. A conexão de produção usa o Hyperdrive com cache desativado, pois as políticas RLS dependem do contexto de cada transação.
 - O login Google foi aprovado e implementado para contas existentes com e-mail verificado. O Better Auth guarda os usuários e as sessões no Postgres. A tela oferece link mágico de console apenas no desenvolvimento local. Veja a [ADR de autenticação](decisoes/ADR-0006-google-oauth.md).
-- O [Worker de produção](https://tomguia.rodrigo10ieq.workers.dev) está publicado. A página inicial, `/entrar` e a consulta de sessão anônima responderam HTTP 200. A versão inicial é `360927f1-8fbe-447a-ba71-6e11514fff29`. Falta configurar o cliente Google OAuth e validar uma sessão real da Décima IEQ. O [roteiro da primeira publicação](16-publicacao-passos.md) detalha o cadastro do cliente OAuth, os segredos, o binding e as verificações do piloto.
+- O [Worker de produção](https://tomguia.rodrigo10ieq.workers.dev) está publicado. O login Google foi configurado no piloto em 2026-12-15. O [roteiro da primeira publicação](16-publicacao-passos.md) detalha o cadastro do cliente OAuth, os segredos, o binding e as verificações.
 
 ## Importação dos dados (2026-12-15)
 
@@ -47,7 +47,7 @@ Estado em 2026-12-15 (tudo publicado em https://tomguia.rodrigo10ieq.workers.dev
 
 Ordem combinada com o Rodrigo para continuar:
 
-1. **Modo palco implementado na branch, aguardando aval para deploy.** Na tela de um culto com repertório, use **Abrir modo palco**. A ordem segue o setlist, com as cifras do documento como alternativa. A tela ocupa a área visível, tem letra grande, botões fixos e setas do teclado. A cifra usa a transposição existente quando o tom de origem é conhecido. Para músicas que só têm partes em graus, a escrita fica como cadastrada. A consulta exige acesso à igreja, com teste de isolamento e leitura pelo papel leitor. Esta etapa não cria migração.
+1. **Modo palco publicado**, commit `0fd33d7`, versão do Worker `e422cfc0-1e6c-4c5b-8ea8-cc1e9a06be31`. Na tela de um culto com repertório, use **Abrir modo palco**. A ordem segue o setlist, com as cifras do documento como alternativa. A tela ocupa a área visível, tem letra grande, botões fixos e setas do teclado. A cifra usa a transposição existente quando o tom de origem é conhecido. Nas músicas que só têm partes em graus, a escrita fica como cadastrada. O teste de isolamento inclui o papel leitor. Em produção, a rota sem sessão redirecionou para `/entrar` (HTTP 307) e a opção Google apareceu. Falta validar o fluxo autenticado em celular. Deploy sem migração.
 2. **Pessoas:** convidar membros (por e-mail Google; o app está em modo de teste no Google Cloud, então cada pessoa também precisa ser adicionada como usuária de teste até a verificação do app), definir papel, e cadastro de cantores com tom preferido por música (SPEC-0002). O campo `culto_itens.cantor` hoje é texto livre; ligar a pessoas sem perder o texto.
 3. **Escalas:** quem toca e quem canta em cada culto, conflito e excesso de escalação (RF-42 a RF-44, `docs/12-requisitos-2026-12.md`).
 4. Depois: duplicar culto, publicar/encerrar com histórico de tons (RF-16), refinar a escrita em graus (regras na ADR-0005).
