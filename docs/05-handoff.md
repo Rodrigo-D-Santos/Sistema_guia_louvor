@@ -50,6 +50,13 @@
 - Verificação: `/entrar` respondeu HTTP 200 e `/decima-ieq/cultos` sem sessão respondeu HTTP 307.
 - Falta testar com sessão iniciada: adicionar uma música pela busca do culto e conferir a letra e o vídeo.
 
+**Pessoas que cantam e tom habitual (2026-12-15, SPEC-0002, migração 0008 aplicada em produção com hash b8bc1518… e when 1797363615039, Worker `c91df9ee-02bb-4ea6-9999-a2bd66c3c9c6`):**
+- Tabelas `pessoas` e `tons_preferidos` com RLS; `culto_itens.pessoa_id`.
+- Quem tem acesso à igreja (menos leitor) entra sozinho na lista, ligado à conta; dá para cadastrar quem não tem acesso.
+- Ao escolher a pessoa no item, vem o habitual (ou o da última vez). Habitual só muda por ação explícita e guarda o anterior. Itens antigos com o mesmo nome em texto contam no histórico.
+- Palco ganhou `error.tsx` que mostra o motivo de falhas no aparelho. A falha do culto de 24/12 no celular do Rodrigo não reproduziu aqui e o servidor não registrou erro (falha no cliente).
+- Atalho de ocasião "Cura e libertação".
+
 **Nova identidade visual (2026-12-15, publicada no Worker `0fb6b9d9-f799-4c97-a5e9-74fc5ea81e9c`, sem migração):**
 - Definida com a skill `ui-ux-pro-max`, instalada em `~/.claude/skills` depois de revisar o código. A skill só faz buscas locais.
 - Cores: roxo como principal (escala `indigo` redefinida em `app/globals.css`), neutros arroxeados (`slate` redefinida) e dourado de destaque (`ouro-*`).
