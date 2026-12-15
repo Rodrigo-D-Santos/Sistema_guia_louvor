@@ -149,8 +149,8 @@ export async function resumoDeUso(db: Db, ctx: ContextoIgreja): Promise<Map<stri
 // ---------------------------------------------------------------- montagem do culto
 
 export class NaoEncontrado extends Error {
-  constructor(oque: "Culto" | "Item" | "Música" | "Pessoa") {
-    super(`${oque} não ${oque === "Música" ? "encontrada" : "encontrado"} nesta igreja.`);
+  constructor(oque: "Culto" | "Item" | "Música" | "Pessoa" | "Escala") {
+    super(`${oque} não ${oque === "Culto" || oque === "Item" ? "encontrado" : "encontrada"} nesta igreja.`);
     this.name = "NaoEncontrado";
   }
 }

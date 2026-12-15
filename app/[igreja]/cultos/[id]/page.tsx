@@ -4,10 +4,12 @@ import { SeloTom } from "@/app/_ui/tom";
 import { buscarNoCatalogo, type FaixaCatalogo } from "@/lib/catalogo/deezer";
 import { obterCulto, resumoDeUso, type ResumoUso } from "@/lib/db/cultos";
 import { listarMusicas } from "@/lib/db/musicas";
+import { escalaDoCulto, vezesNoMes } from "@/lib/db/escalas";
 import { listarPessoas, tonsDasPessoas } from "@/lib/db/pessoas";
 import type { CultoItem, Musica } from "@/lib/db/schema";
 import { combinaComBusca, lerFiltroUso, mesmaMusica, type FiltroUso } from "@/lib/dominio/busca";
 import { formatarData } from "@/lib/dominio/datas";
+import { FUNCOES_DE_VOZ, type Funcao } from "@/lib/dominio/escala";
 import { TODOS_OS_TONS } from "@/lib/dominio/graus";
 import { pode } from "@/lib/dominio/permissoes";
 import { chaveTons, type TonsDaPessoa } from "@/lib/dominio/tons-pessoa";
@@ -23,6 +25,7 @@ import {
   salvarItem,
   tirarItem,
 } from "../acoes";
+import { EscalaDoCulto } from "../../escalas/componentes";
 import { EditorItem } from "./editor-item";
 import { BotaoAdicionar } from "../formularios";
 
@@ -55,7 +58,15 @@ export default async function TelaCulto({
   const setlist = culto.itens.filter((i) => i.fonte === "setlist");
   const cifras = culto.itens.filter((i) => i.fonte === "cifra");
   const base = `/${ctx.igrejaSlug}/cultos/${culto.id}`;
-  const pessoas = editando && ajustar ? await listarPessoas(obterDb(), ctx) : [];
+  const escala = await escalaDoCulto(obterDb(), ctx, culto.id);
+  const montarEscala = editando && !arquivado && pode(ctx.papel, "montar_escala");
+  const pessoas = (editando && ajustar) || montarEscala ? await listarPessoas(obterDb(), ctx) : [];
+  const cargaNoMes = montarEscala ? await vezesNoMes(obterDb(), ctx, culto.data) : new Map<string, number>();
+  // Quem está escalado para cantar aparece primeiro em "Quem canta" (RF-44).
+  const vozes = new Set(
+    escala.filter((e) => FUNCOES_DE_VOZ.includes(e.funcao as Funcao) && e.status !== "recusado").map((e) => e.pessoaId),
+  );
+  const pessoasParaCantar = [...pessoas].sort((a, b) => Number(vozes.has(b.id)) - Number(vozes.has(a.id)));
   const tons =
     editando && ajustar
       ? await tonsDasPessoas(obterDb(), ctx, [...new Set(setlist.flatMap((i) => (i.musicaId ? [i.musicaId] : [])))], culto.id)
@@ -65,7 +76,7 @@ export default async function TelaCulto({
     ajustar: editando && ajustar,
     igreja: ctx.igrejaSlug,
     cultoId: culto.id,
-    pessoas: pessoas.map((p) => ({ id: p.id, nome: p.nome })),
+    pessoas: pessoasParaCantar.map((p) => ({ id: p.id, nome: p.nome })),
     tons,
   };
 
@@ -126,6 +137,22 @@ export default async function TelaCulto({
             O repertório deste culto ainda não foi montado.
           </p>
         ))}
+      {!editando && !arquivado && escala.length === 0 && pode(ctx.papel, "montar_escala") && (
+        <Link href={`${base}?editar=1#escala`} className="rounded-xl border border-dashed border-indigo-300 p-4 text-center text-sm font-medium text-indigo-700">
+          + Montar a escala deste culto
+        </Link>
+      )}
+      {(escala.length > 0 || montarEscala) && (
+        <EscalaDoCulto
+          igreja={ctx.igrejaSlug}
+          cultoId={culto.id}
+          escala={escala}
+          podeResponder={!arquivado}
+          montar={montarEscala}
+          pessoas={pessoas.map((p) => ({ id: p.id, nome: p.nome, funcoes: p.funcoes }))}
+          vezesNoMes={cargaNoMes}
+        />
+      )}
       {editando && montar && (
         <details className="rounded-xl border border-slate-200 bg-white p-4">
           <summary className="cursor-pointer font-medium text-indigo-800">

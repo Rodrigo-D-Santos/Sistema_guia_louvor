@@ -16,7 +16,7 @@ const nomePessoa = z.string().trim().min(1, "Informe o nome.").max(120);
  * Quem tem acesso à igreja (exceto o papel "leitor") entra na lista de quem canta, ligado à
  * própria conta. Um nome já cadastrado à mão é reaproveitado e passa a apontar para a conta.
  */
-async function incluirMembros(tx: Tx, ctx: ContextoIgreja) {
+export async function incluirMembros(tx: Tx, ctx: ContextoIgreja) {
   await tx.execute(sql`
     insert into pessoas (igreja_id, nome, usuario_id)
     select m.igreja_id, trim(u.name), u.id

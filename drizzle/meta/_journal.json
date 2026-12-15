@@ -71,6 +71,13 @@
       "when": 1797364900072,
       "tag": "0009_links_e_clima",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797366043047,
+      "tag": "0010_escalas",
+      "breakpoints": true
     }
   ]
 }

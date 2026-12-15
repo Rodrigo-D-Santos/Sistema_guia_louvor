@@ -8,6 +8,7 @@ import { BotaoSair } from "../botao-sair";
 // e links no topo no computador. A aba ativa vem da URL.
 const ABAS = [
   { caminho: "cultos", rotulo: "Cultos", icone: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" },
+  { caminho: "escalas", rotulo: "Escalas", icone: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" },
   { caminho: "musicas", rotulo: "Músicas", icone: "M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" },
 ];
 
@@ -52,7 +53,7 @@ export function Abas({ igreja, nome }: { igreja: string; nome: string }) {
         aria-label="Navegação principal"
         className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(46,16,101,0.08)] backdrop-blur sm:hidden"
       >
-        <div className="grid grid-cols-2">
+        <div className="grid grid-cols-3">
           {ABAS.map((a) => (
             <Link
               key={a.caminho}

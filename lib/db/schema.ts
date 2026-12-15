@@ -247,6 +247,8 @@ export const pessoas = pgTable(
       .references(() => igrejas.id, { onDelete: "cascade" }),
     nome: text("nome").notNull(),
     usuarioId: text("usuario_id").references(() => user.id, { onDelete: "set null" }),
+    // O que a pessoa faz na equipe (lib/dominio/escala.ts: FUNCOES). A própria pessoa ou o líder edita.
+    funcoes: text("funcoes").array().notNull().default(sql`'{}'::text[]`),
     ativo: boolean("ativo").notNull().default(true),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -325,7 +327,35 @@ export const tonsPreferidos = pgTable(
   ],
 );
 
+// Escala: quem serve em qual função em cada culto. A pessoa escalada confirma ou avisa que não pode.
+export const statusEscala = pgEnum("status_escala", ["pendente", "confirmado", "recusado"]);
+
+export const escalas = pgTable(
+  "escalas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    igrejaId: uuid("igreja_id")
+      .notNull()
+      .default(sql`(current_setting('app.igreja_id', true))::uuid`)
+      .references(() => igrejas.id, { onDelete: "cascade" }),
+    cultoId: uuid("culto_id").notNull(),
+    pessoaId: uuid("pessoa_id").notNull(),
+    funcao: text("funcao").notNull(),
+    status: statusEscala("status").notNull().default("pendente"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    criadoPor: text("criado_por").references(() => user.id, { onDelete: "set null" }),
+    respondidoEm: timestamp("respondido_em", { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({ name: "escalas_culto_fk", columns: [t.igrejaId, t.cultoId], foreignColumns: [cultos.igrejaId, cultos.id] }).onDelete("cascade"),
+    foreignKey({ name: "escalas_pessoa_fk", columns: [t.igrejaId, t.pessoaId], foreignColumns: [pessoas.igrejaId, pessoas.id] }).onDelete("cascade"),
+    uniqueIndex("escalas_culto_pessoa_funcao_uq").on(t.cultoId, t.pessoaId, t.funcao),
+    index("escalas_pessoa_idx").on(t.pessoaId),
+  ],
+);
+
 export type Papel = (typeof papel.enumValues)[number];
+export type Escala = typeof escalas.$inferSelect;
 export type Pessoa = typeof pessoas.$inferSelect;
 export type Musica = typeof musicas.$inferSelect;
 export type MusicaParte = typeof musicaPartes.$inferSelect;
