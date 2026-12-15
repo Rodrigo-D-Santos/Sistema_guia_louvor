@@ -1,6 +1,6 @@
-# TomGuia — sistema de gestão musical para louvor
+# LouvorApp — sistema de gestão musical para louvor
 
-**Nome sugerido:** TomGuia. O nome do repositório é `Sistema_guia_louvor`; a marca ainda pode ser revista.
+**Nome provisório:** LouvorApp (antes TomGuia). O nome do repositório é `Sistema_guia_louvor`; a marca final ainda será definida. URL, Worker e papel do banco mantêm o identificador técnico `tomguia`.
 
 Um lugar para organizar o repertório, preparar as músicas de cada culto, lembrar o tom de cada cantor e consultar anotações práticas de execução, inclusive em graus.
 

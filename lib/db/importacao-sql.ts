@@ -23,7 +23,7 @@ export function gerarSqlImportacao(slugIgreja: string, plano: PlanoImportacao): 
   if (!/^[a-z0-9-]+$/.test(slugIgreja)) throw new Error(`Slug inválido: ${slugIgreja}`);
   const igreja = `(select id from igrejas where slug = '${slugIgreja}')`;
 
-  return `-- Importação TomGuia para a igreja "${slugIgreja}". Pode rodar mais de uma vez.
+  return `-- Importação LouvorApp para a igreja "${slugIgreja}". Pode rodar mais de uma vez.
 begin;
 do $v$ begin
   if ${igreja} is null then raise exception 'Igreja ${slugIgreja} não encontrada'; end if;

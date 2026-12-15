@@ -1,4 +1,4 @@
-# TomGuia — arquitetura candidata
+# LouvorApp — arquitetura candidata
 
 **Status:** proposta, sem stack escolhida e sem prova técnica.
 

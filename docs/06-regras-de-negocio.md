@@ -1,4 +1,4 @@
-# TomGuia — regras de negócio propostas
+# LouvorApp — regras de negócio propostas
 
 **Status:** rascunho. O objetivo é explicitar regras para discussão, não atribuir decisões não tomadas ao responsável.
 

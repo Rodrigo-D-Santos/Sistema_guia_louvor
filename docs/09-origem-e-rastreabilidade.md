@@ -1,4 +1,4 @@
-# TomGuia — origem e rastreabilidade
+# LouvorApp — origem e rastreabilidade
 
 ## Fontes efetivamente usadas
 
@@ -41,7 +41,7 @@ Destino: [requisitos ampliados](12-requisitos-2026-12.md) (RF-11 a RF-63, RNF-07
 
 ## Escolhas editoriais do assistente
 
-Nome sugerido TomGuia; organização dos documentos; IDs de requisitos/regras/specs; primeira entrega candidata; arquitetura candidata; detalhes de snapshots, estados e preferências. Permanecem revisáveis.
+Nome sugerido LouvorApp; organização dos documentos; IDs de requisitos/regras/specs; primeira entrega candidata; arquitetura candidata; detalhes de snapshots, estados e preferências. Permanecem revisáveis.
 
 ## Política de atualização
 

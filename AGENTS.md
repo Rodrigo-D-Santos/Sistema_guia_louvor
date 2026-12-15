@@ -1,8 +1,8 @@
-# Orientações para agentes — TomGuia
+# Orientações para agentes — LouvorApp
 
 ## Contexto e leitura obrigatória
 
-Este repositório contém o planejamento e o código do TomGuia, sistema musical para equipes de louvor. A Entrega 0 (fundação: login, igrejas, papéis, isolamento, primeira tela) foi implementada em 2026-12-14. Stack na ADR-0003; como rodar em docs/15-configuracao-e-deploy.md.
+Este repositório contém o planejamento e o código do LouvorApp, sistema musical para equipes de louvor. A Entrega 0 (fundação: login, igrejas, papéis, isolamento, primeira tela) foi implementada em 2026-12-14. Stack na ADR-0003; como rodar em docs/15-configuracao-e-deploy.md.
 
 Antes de editar, leia:
 1. README.md, docs/00-estado.md e docs/11-diagnostico-2026-12-14.md.
@@ -18,7 +18,7 @@ Antes de editar, leia:
 - Não transforme um pedido de documentação em implementação.
 - Antes da primeira implementação, resolva as perguntas bloqueadoras e registre as decisões necessárias.
 - Não prometa APIs, embeds, licenças, preços ou integrações sem verificar fontes oficiais na ocasião.
-- O nome TomGuia é uma sugestão; Sistema_guia_louvor é o nome efetivo do repositório.
+- LouvorApp é o nome provisório (2026-12-15; antes, TomGuia). Sistema_guia_louvor é o nome do repositório. Identificadores técnicos continuam com o nome antigo para não quebrar a produção: Worker `tomguia` e sua URL, papel `tomguia_app` do Postgres, projeto do Supabase "TomGuia".
 
 ## Regras que protegem o domínio
 

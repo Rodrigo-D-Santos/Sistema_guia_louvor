@@ -1,4 +1,4 @@
-# TomGuia — roadmap proposto
+# LouvorApp — roadmap proposto
 
 ## Atualização 2026-12-14: entregas propostas
 

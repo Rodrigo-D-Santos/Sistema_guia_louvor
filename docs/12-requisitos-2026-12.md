@@ -1,4 +1,4 @@
-# TomGuia — requisitos ampliados (relato de 2026-12-14)
+# LouvorApp — requisitos ampliados (relato de 2026-12-14)
 
 **Status:** necessidades relatadas por Rodrigo em 2026-12-14, organizadas pelo assistente. Os IDs continuam a numeração do [PRD](02-prd.md) (RF-01 a RF-10). Prioridades são **propostas** para aprovação.
 
@@ -74,7 +74,7 @@ Níveis possíveis, do mais simples ao mais complexo:
 
 | Nível | O que é | Proposta |
 | --- | --- | --- |
-| 1. Complementar | Campos de **BPM, mapa da música, observações de VS** (ex.: "VS entra com click 4 tempos", "pad no tom") e a ordem do culto pronta para quem opera o VS. O operador usa o notebook com o software de VS de um lado e o TomGuia do outro (tela dividida). | **Entrar no MVP.** Barato e útil. |
+| 1. Complementar | Campos de **BPM, mapa da música, observações de VS** (ex.: "VS entra com click 4 tempos", "pad no tom") e a ordem do culto pronta para quem opera o VS. O operador usa o notebook com o software de VS de um lado e o LouvorApp do outro (tela dividida). | **Entrar no MVP.** Barato e útil. |
 | 2. Organizar arquivos | Indicar qual arquivo/multitrack de VS corresponde a cada item e em que tom ele foi gerado. Sem guardar o áudio. | Depois do MVP. |
 | 3. Sincronizar | Seguir a posição do VS (ex.: MIDI/OSC) para avançar a música ou a seção sozinho. | **Fora por enquanto.** Exige integração com software específico e testes no palco. |
 

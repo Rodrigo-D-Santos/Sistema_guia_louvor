@@ -1,4 +1,4 @@
-# TomGuia — configuração, desenvolvimento e publicação
+# LouvorApp — configuração, desenvolvimento e publicação
 
 **Atualização:** 2026-12-14 (Entrega 0). Stack da [ADR-0003](decisoes/ADR-0003-stack.md).
 
@@ -74,7 +74,7 @@ npm run build
 ## 2. Banco no Supabase (uma vez)
 
 1. Crie um projeto em [supabase.com](https://supabase.com) na região **South America (São Paulo)**. Guarde a senha do banco.
-2. **Desligue a Data API** (Project Settings → Data API): o TomGuia não usa a API automática do Supabase; todo acesso passa pelo nosso servidor. As tabelas também estão protegidas por RLS caso ela fique ligada.
+2. **Desligue a Data API** (Project Settings → Data API): o LouvorApp não usa a API automática do Supabase; todo acesso passa pelo nosso servidor. As tabelas também estão protegidas por RLS caso ela fique ligada.
 3. Copie a **connection string direta** (Connect → Direct connection, porta 5432). Se sua rede não tiver IPv6, use a **Session pooler** só para rodar migrações do seu PC.
 4. No `.env.local`, troque `DATABASE_URL_ADMIN` por essa string (usuário `postgres`) e rode:
 

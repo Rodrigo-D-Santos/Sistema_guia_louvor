@@ -1,4 +1,4 @@
-# TomGuia — PRD
+# LouvorApp — PRD
 
 **Status:** rascunho para revisão. As prioridades abaixo são propostas, não aprovação de implementação.
 

@@ -1,4 +1,4 @@
-# TomGuia — handoff
+# LouvorApp — handoff
 
 **Atualização de 2026-12-15.** A fundação está na branch `claude/project-thread-a33sjx`, no PR #1. O Supabase em São Paulo recebeu as migrations e o cadastro inicial da Décima IEQ. A Data API está fechada.
 

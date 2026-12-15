@@ -1,4 +1,4 @@
-# TomGuia — diagnóstico de 2026-12-14
+# LouvorApp — diagnóstico de 2026-12-14
 
 **Status:** leitura do que existe, feita antes de decidir a stack. Nada aqui é implementação.
 
@@ -6,7 +6,7 @@
 
 | Repositório | O que é | Relação com o sistema musical |
 | --- | --- | --- |
-| `Sistema_guia_louvor` (este) | Documentação do TomGuia: visão, PRD, regras, modelo conceitual, 4 specs, 2 ADRs. Sem código. | É a base do sistema musical. Toda a definição de produto está aqui. |
+| `Sistema_guia_louvor` (este) | Documentação do LouvorApp: visão, PRD, regras, modelo conceitual, 4 specs, 2 ADRs. Sem código. | É a base do sistema musical. Toda a definição de produto está aqui. |
 | `site-igreja-10ieq` | Site institucional da Décima IEQ (Astro + React/shadcn em ilhas + Tailwind v4 + GSAP, Cloudflare Workers, Apps Script do Google como fonte de dados, painel Sveltia CMS). | Não tem nada do sistema musical. Serve como **fonte de padrões e decisões de infraestrutura** já testadas pelo Rodrigo. |
 | Projeto "Criação de Sites" (Claude) | Conversa onde foram discutidas decisões de arquitetura. | A conversa não é acessível daqui, mas o artefato "Arquitetura do site: hoje x Next.js" foi lido: Next.js reservado para aplicações com login, publicado na Cloudflare com vinext; Hono + D1 como back-end nativo. Ver [comparativo](14-comparativo-arquitetura.md). |
 

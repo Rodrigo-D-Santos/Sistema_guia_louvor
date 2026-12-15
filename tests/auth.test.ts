@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { criarAuth, googleVerificaEndereco } from "../lib/auth";
 import { criarDb } from "../lib/db/conexao";
 
-describe("login do TomGuia", () => {
+describe("login do LouvorApp", () => {
   it.each([
     ["ana@gmail.com", true, undefined, true],
     ["ana@igreja.example", true, "igreja.example", true],

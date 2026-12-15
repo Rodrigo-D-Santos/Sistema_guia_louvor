@@ -1,4 +1,4 @@
-# TomGuia — arquitetura proposta (Next.js, banco, autenticação, multi-igreja)
+# LouvorApp — arquitetura proposta (Next.js, banco, autenticação, multi-igreja)
 
 **Status:** 2026-12-14, alinhado à [ADR-0003](decisoes/ADR-0003-stack.md) aceita (Next.js na Cloudflare, Postgres no Supabase só como banco, Drizzle, Better Auth, tempo real adiado). O raciocínio da escolha está no [comparativo](14-comparativo-arquitetura.md). Onde divergirem, a ADR-0003 prevalece. Substitui a avaliação genérica de [03-arquitetura](03-arquitetura.md). Decisões formais em [ADR-0003](decisoes/ADR-0003-stack.md), [ADR-0004](decisoes/ADR-0004-multi-igreja-e-acesso.md) e [ADR-0005](decisoes/ADR-0005-cifra-em-graus.md).
 
@@ -55,7 +55,7 @@ Derivado dos [requisitos](12-requisitos-2026-12.md):
 | Hospedagem | **Cloudflare Workers com vinext 1.0** (OpenNext como plano B) | Mesmo lugar e fluxo do site da igreja; plano grátis permite uso comercial; vinext roda Next.js em produção. | Vercel (descartada: ver comparativo). |
 | PWA / offline | Manifesto + service worker com cache **somente leitura** do culto publicado (fase 2) | Resolve o "internet caiu no meio do culto" sem sincronização complexa. | App nativo (desnecessário agora). |
 
-**Por que não ficar no Astro do site?** O site é conteúdo público e quase estático. O TomGuia é um aplicativo com login, permissões, formulários e dados que mudam toda semana. Misturar os dois prejudicaria os dois. São produtos diferentes, que podem compartilhar o visual (tokens/shadcn) e, no futuro, uma página pública "Louvor" do site pode ler dados do TomGuia.
+**Por que não ficar no Astro do site?** O site é conteúdo público e quase estático. O LouvorApp é um aplicativo com login, permissões, formulários e dados que mudam toda semana. Misturar os dois prejudicaria os dois. São produtos diferentes, que podem compartilhar o visual (tokens/shadcn) e, no futuro, uma página pública "Louvor" do site pode ler dados do LouvorApp.
 
 ## 4. Multi-igreja (multi-tenant)
 

@@ -11,7 +11,7 @@ export default async function Inicio() {
   if (!sessao) {
     return (
       <main className="mx-auto flex max-w-xl flex-col gap-6 px-6 py-16">
-        <h1 className="text-3xl font-semibold">TomGuia</h1>
+        <h1 className="text-3xl font-semibold">LouvorApp</h1>
         <p className="text-slate-600">Repertório, tons por cantor e cultos do ministério de louvor.</p>
         <Link href="/entrar" className="w-fit rounded-md bg-slate-900 px-4 py-2 text-white">
           Entrar

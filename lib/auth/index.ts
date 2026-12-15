@@ -35,7 +35,7 @@ export function googleVerificaEndereco(
 
 export function criarAuth(db: Db, config: ConfigAuth) {
   return betterAuth({
-    appName: "TomGuia",
+    appName: "LouvorApp",
     secret: config.secret,
     baseURL: config.baseURL,
     database: drizzleAdapter(db, {
@@ -63,8 +63,8 @@ export function criarAuth(db: Db, config: ConfigAuth) {
             sendMagicLink: async ({ email, url }) => {
               await enviarEmail("console", {
                 para: email,
-                assunto: "Seu link de acesso ao TomGuia",
-                texto: `Olá! Use este link para entrar no TomGuia (vale por 15 minutos):\n\n${url}\n\nSe não foi você que pediu, ignore este e-mail.`,
+                assunto: "Seu link de acesso ao LouvorApp",
+                texto: `Olá! Use este link para entrar no LouvorApp (vale por 15 minutos):\n\n${url}\n\nSe não foi você que pediu, ignore este e-mail.`,
               });
             },
           })]

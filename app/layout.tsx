@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "TomGuia", template: "%s · TomGuia" },
+  title: { default: "LouvorApp", template: "%s · LouvorApp" },
   description: "Repertório, tons e cultos do ministério de louvor.",
 };
 
