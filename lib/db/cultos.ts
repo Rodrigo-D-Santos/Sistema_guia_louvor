@@ -176,6 +176,33 @@ export async function definirArquivoCulto(db: Db, ctx: ContextoIgreja, id: strin
   });
 }
 
+export class CultoImportado extends Error {
+  constructor() {
+    super("Culto importado dos documentos não pode ser apagado; use Arquivar (a importação o recriaria).");
+    this.name = "CultoImportado";
+  }
+}
+
+/**
+ * Apaga de vez um culto criado no app (e seus itens, por cascata). Para corrigir criação errada.
+ * Cultos importados só podem ser arquivados: o histórico vem do documento e a importação,
+ * que é idempotente pela chave, os recriaria.
+ */
+export async function apagarCulto(db: Db, ctx: ContextoIgreja, id: string): Promise<void> {
+  exigirPermissao(ctx.papel, "montar_culto");
+  if (!UUID.test(id)) throw new NaoEncontrado("Culto");
+  await naIgreja(db, ctx, async (tx) => {
+    const [culto] = await tx
+      .select({ chave: cultos.chaveImportacao })
+      .from(cultos)
+      .where(and(eq(cultos.igrejaId, ctx.igrejaId), eq(cultos.id, id)))
+      .for("update");
+    if (!culto) throw new NaoEncontrado("Culto");
+    if (culto.chave) throw new CultoImportado();
+    await tx.delete(cultos).where(and(eq(cultos.igrejaId, ctx.igrejaId), eq(cultos.id, id)));
+  });
+}
+
 /** Acrescenta uma música do repertório ao fim da ordem do culto. */
 export async function adicionarItem(db: Db, ctx: ContextoIgreja, cultoId: string, entrada: NovoItem): Promise<CultoItem> {
   exigirPermissao(ctx.papel, "montar_culto");

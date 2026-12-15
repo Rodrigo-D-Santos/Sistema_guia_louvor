@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ZodError } from "zod";
-import { adicionarDoCatalogo, adicionarItem, ajustarItem, criarCulto, definirArquivoCulto, moverItem, NaoEncontrado, removerItem } from "@/lib/db/cultos";
+import { adicionarDoCatalogo, adicionarItem, ajustarItem, apagarCulto, criarCulto, definirArquivoCulto, moverItem, NaoEncontrado, removerItem } from "@/lib/db/cultos";
 import { obterFaixa } from "@/lib/catalogo/deezer";
 import { enriquecerFaixa } from "@/lib/catalogo/enriquecer";
 import { SemPermissao } from "@/lib/dominio/permissoes";
@@ -23,6 +23,14 @@ export async function arquivarCulto(igreja: string, cultoId: string, arquivar: b
   revalidatePath(`${base}/${cultoId}`);
   revalidatePath(`/${ctx.igrejaSlug}/musicas`);
   redirect(arquivar ? base : `${base}/${cultoId}`);
+}
+
+export async function apagarCultoDeVez(igreja: string, cultoId: string): Promise<void> {
+  const ctx = await exigirContexto(igreja);
+  await apagarCulto(obterDb(), ctx, cultoId);
+  revalidatePath(`/${ctx.igrejaSlug}/cultos`);
+  revalidatePath(`/${ctx.igrejaSlug}/musicas`);
+  redirect(`/${ctx.igrejaSlug}/cultos`);
 }
 
 function mensagem(e: unknown): string | null {

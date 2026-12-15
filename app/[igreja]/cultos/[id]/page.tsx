@@ -10,7 +10,7 @@ import { formatarData } from "@/lib/dominio/datas";
 import { TODOS_OS_TONS } from "@/lib/dominio/graus";
 import { pode } from "@/lib/dominio/permissoes";
 import { exigirContexto, obterDb } from "@/lib/servidor";
-import { adicionarDoRepertorio, adicionarFaixaAoCulto, arquivarCulto, mudarOrdem, salvarItem, tirarItem } from "../acoes";
+import { adicionarDoRepertorio, adicionarFaixaAoCulto, apagarCultoDeVez, arquivarCulto, mudarOrdem, salvarItem, tirarItem } from "../acoes";
 import { BotaoAdicionar } from "../formularios";
 
 export const dynamic = "force-dynamic";
@@ -136,6 +136,17 @@ export default async function TelaCulto({
             : "O culto sai da lista e do histórico de músicas. É possível restaurá-lo em Cultos → Arquivados."}</p>
           <form action={arquivarCulto.bind(null, ctx.igrejaSlug, culto.id, !arquivado)}>
             <button className={botao}>{arquivado ? "Confirmar restauração" : "Confirmar arquivamento"}</button>
+          </form>
+        </details>
+      )}
+      {podeMontar && (arquivado || editando) && !culto.chaveImportacao && (
+        <details className="rounded-xl border border-red-200 bg-white p-4">
+          <summary className="cursor-pointer font-medium text-red-700">Apagar culto</summary>
+          <p className="my-3 text-sm text-slate-600">
+            Apaga de vez este culto e a ordem das músicas. Não dá para desfazer. As músicas continuam no repertório.
+          </p>
+          <form action={apagarCultoDeVez.bind(null, ctx.igrejaSlug, culto.id)}>
+            <button className={`${botao} border-red-300 text-red-700`}>Apagar definitivamente</button>
           </form>
         </details>
       )}

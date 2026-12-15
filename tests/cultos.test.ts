@@ -10,6 +10,8 @@ import {
   adicionarDoCatalogo,
   adicionarItem,
   ajustarItem,
+  apagarCulto,
+  CultoImportado,
   criarCulto,
   definirArquivoCulto,
   historicoDaMusica,
@@ -255,5 +257,28 @@ describe.skipIf(!seguro)("cultos (Postgres real)", () => {
       .from(musicas)
       .where(eq(musicas.titulo, "Nova"));
     expect(novas).toBe(0);
+  });
+
+  it("apaga de vez culto criado no app; protege importado, outra igreja e papéis", async () => {
+    const culto = await criarCulto(app, ctxA, { data: "2027-02-07" });
+    await adicionarItem(app, ctxA, culto.id, { musicaId: musicaA1 });
+    await expect(apagarCulto(app, ctxB, culto.id)).rejects.toThrow(/não encontrad/);
+    await expect(apagarCulto(app, ctxCantorA, culto.id)).rejects.toBeInstanceOf(SemPermissao);
+    await expect(apagarCulto(app, ctxLeitorA, culto.id)).rejects.toBeInstanceOf(SemPermissao);
+    expect(await obterCulto(app, ctxA, culto.id)).not.toBeNull();
+
+    await apagarCulto(app, ctxA, culto.id);
+    expect(await obterCulto(app, ctxA, culto.id)).toBeNull();
+    const [{ itens }] = await admin
+      .select({ itens: sql<number>`count(*)::int` })
+      .from(cultoItens)
+      .where(eq(cultoItens.cultoId, culto.id));
+    expect(itens).toBe(0);
+    const [{ fichas }] = await admin.select({ fichas: sql<number>`count(*)::int` }).from(musicas).where(eq(musicas.id, musicaA1));
+    expect(fichas).toBe(1);
+
+    const importado = await criarCulto(app, ctxA, { data: "2027-02-14" });
+    await admin.update(cultos).set({ chaveImportacao: "doc-sintetico" }).where(eq(cultos.id, importado.id));
+    await expect(apagarCulto(app, ctxA, importado.id)).rejects.toBeInstanceOf(CultoImportado);
   });
 });
