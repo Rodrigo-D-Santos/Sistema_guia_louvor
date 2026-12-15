@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SeloTom } from "@/app/_ui/tom";
-import { obterCulto } from "@/lib/db/cultos";
+import { buscarNoCatalogo, type FaixaCatalogo } from "@/lib/catalogo/deezer";
+import { obterCulto, resumoDeUso, type ResumoUso } from "@/lib/db/cultos";
 import { listarMusicas } from "@/lib/db/musicas";
-import type { CultoItem } from "@/lib/db/schema";
+import type { CultoItem, Musica } from "@/lib/db/schema";
+import { combinaComBusca, lerFiltroUso, mesmaMusica, type FiltroUso } from "@/lib/dominio/busca";
 import { formatarData } from "@/lib/dominio/datas";
 import { TODOS_OS_TONS } from "@/lib/dominio/graus";
 import { pode } from "@/lib/dominio/permissoes";
 import { exigirContexto, obterDb } from "@/lib/servidor";
-import { arquivarCulto, mudarOrdem, salvarItem, tirarItem } from "../acoes";
-import { FormularioItem } from "../formularios";
+import { adicionarDoRepertorio, adicionarFaixaAoCulto, arquivarCulto, mudarOrdem, salvarItem, tirarItem } from "../acoes";
+import { BotaoAdicionar } from "../formularios";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +22,7 @@ export default async function TelaCulto({
   searchParams,
 }: {
   params: Promise<{ igreja: string; id: string }>;
-  searchParams: Promise<{ editar?: string }>;
+  searchParams: Promise<{ editar?: string; q?: string; uso?: string }>;
 }) {
   const { igreja, id } = await params;
   const ctx = await exigirContexto(igreja);
@@ -32,7 +34,8 @@ export default async function TelaCulto({
   if (arquivado && !podeMontar) notFound();
   const montar = !arquivado && podeMontar;
   const ajustar = !arquivado && pode(ctx.papel, "editar_tom_item");
-  const editando = (montar || ajustar) && (await searchParams).editar === "1";
+  const busca = await searchParams;
+  const editando = (montar || ajustar) && busca.editar === "1";
   const repertorio = await listarMusicas(obterDb(), ctx);
   const tomOriginal = new Map(repertorio.map((m) => [m.id, m.tomOriginal]));
 
@@ -98,15 +101,17 @@ export default async function TelaCulto({
           </p>
         ))}
       {editando && montar && (
-        <section className="flex flex-col gap-2 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
-          <h2 className="text-sm font-medium text-indigo-900">Adicionar música</h2>
-          <FormularioItem
-            igreja={ctx.igrejaSlug}
-            cultoId={culto.id}
-            tons={TODOS_OS_TONS}
-            musicas={repertorio.map((m) => ({ id: m.id, titulo: m.titulo, tomOriginal: m.tomOriginal }))}
-          />
-        </section>
+        <BuscaNoCulto
+          igreja={ctx.igrejaSlug}
+          cultoId={culto.id}
+          base={base}
+          termo={(busca.q ?? "").trim().slice(0, 100)}
+          filtro={lerFiltroUso(busca.uso)}
+          repertorio={repertorio}
+          uso={await resumoDeUso(obterDb(), ctx)}
+          noCulto={new Set(setlist.map((i) => i.musicaId).filter((m): m is string => Boolean(m)))}
+          podeCriar={pode(ctx.papel, "editar_repertorio")}
+        />
       )}
       {cifras.length > 0 && (
         <Lista
@@ -248,6 +253,156 @@ function Lista({
             );
           })}
         </ol>
+      )}
+    </section>
+  );
+}
+
+const FILTROS: { valor: FiltroUso; rotulo: string }[] = [
+  { valor: "todas", rotulo: "Todas" },
+  { valor: "tocadas", rotulo: "Já tocadas" },
+  { valor: "nao-tocadas", rotulo: "Ainda não tocadas" },
+];
+
+// Montar o repertório sem sair do culto: uma busca só, que procura no repertório da igreja
+// e no catálogo (Deezer). Um toque adiciona a versão escolhida; tom e cantor se ajustam depois
+// na própria lista. A ficha da igreja é reaproveitada quando título e artista batem.
+async function BuscaNoCulto({
+  igreja,
+  cultoId,
+  base,
+  termo,
+  filtro,
+  repertorio,
+  uso,
+  noCulto,
+  podeCriar,
+}: {
+  igreja: string;
+  cultoId: string;
+  base: string;
+  termo: string;
+  filtro: FiltroUso;
+  repertorio: Musica[];
+  uso: Map<string, ResumoUso>;
+  noCulto: Set<string>;
+  podeCriar: boolean;
+}) {
+  const passaFiltro = (m: Musica) =>
+    filtro === "todas" || (filtro === "tocadas" ? uso.has(m.id) : !uso.has(m.id));
+  const daIgreja = repertorio
+    .filter((m) => passaFiltro(m) && (termo ? combinaComBusca(m, termo) : true))
+    .sort((a, b) => (uso.get(b.id)?.ultima ?? "").localeCompare(uso.get(a.id)?.ultima ?? "") || a.titulo.localeCompare(b.titulo))
+    .slice(0, termo ? 20 : 8);
+
+  let catalogo: FaixaCatalogo[] = [];
+  let erroCatalogo = false;
+  if (termo.length >= 2 && filtro !== "tocadas") {
+    try {
+      catalogo = await buscarNoCatalogo(termo, 10);
+    } catch {
+      erroCatalogo = true;
+    }
+  }
+  // Faixa do catálogo que já é uma ficha da igreja aparece só uma vez (como da igreja).
+  const fora = catalogo.filter((f) => !repertorio.some((m) => mesmaMusica(m, f)));
+  const urlFiltro = (f: FiltroUso) =>
+    `${base}?editar=1${termo ? `&q=${encodeURIComponent(termo)}` : ""}${f === "todas" ? "" : `&uso=${f}`}`;
+
+  return (
+    <section id="buscar" className="flex flex-col gap-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
+      <h2 className="text-sm font-medium text-indigo-900">Adicionar música</h2>
+      <form role="search" action={`${base}#buscar`} className="flex min-w-0 gap-2">
+        <input type="hidden" name="editar" value="1" />
+        {filtro !== "todas" && <input type="hidden" name="uso" value={filtro} />}
+        <input
+          name="q"
+          type="search"
+          defaultValue={termo}
+          placeholder="Nome, artista ou trecho"
+          aria-label="Buscar música"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-base"
+        />
+        <button className="min-h-11 shrink-0 rounded-lg bg-slate-900 px-4 text-white">Buscar</button>
+      </form>
+      <nav className="flex flex-wrap gap-2" aria-label="Filtrar por uso">
+        {FILTROS.map((f) => (
+          <Link
+            key={f.valor}
+            href={`${urlFiltro(f.valor)}#buscar`}
+            aria-current={filtro === f.valor ? "true" : undefined}
+            className={`min-h-9 rounded-full border px-3 py-1.5 text-sm ${
+              filtro === f.valor ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-300 bg-white text-slate-700"
+            }`}
+          >
+            {f.rotulo}
+          </Link>
+        ))}
+      </nav>
+
+      {daIgreja.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <h3 className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            {termo ? "No repertório da igreja" : "Tocadas recentemente"}
+          </h3>
+          <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            {daIgreja.map((m) => {
+              const u = uso.get(m.id);
+              return (
+                <li key={m.id} className="flex min-h-16 items-center gap-3 px-3 py-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{m.titulo}</span>
+                    <span className="block truncate text-sm text-slate-500">
+                      {[m.artista, m.tomOriginal ? `tom ${m.tomOriginal}` : null, u ? `${u.vezes}× · última ${formatarData(u.ultima)}` : "nunca tocada"]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  {noCulto.has(m.id) ? (
+                    <span className="shrink-0 text-sm text-emerald-700">✓ No culto</span>
+                  ) : (
+                    <BotaoAdicionar acao={adicionarDoRepertorio.bind(null, igreja, cultoId, m.id)} />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {erroCatalogo && <p className="text-sm text-red-700">O catálogo não respondeu agora. Tente de novo em instantes.</p>}
+      {fora.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <h3 className="text-xs font-medium uppercase tracking-wide text-slate-500">Outras versões (catálogo Deezer)</h3>
+          <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            {fora.map((f) => (
+              <li key={f.id} className="flex min-h-16 items-center gap-3 px-3 py-2">
+                {f.capa ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={f.capa} alt="" width={48} height={48} loading="lazy" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                ) : (
+                  <span className="h-12 w-12 shrink-0 rounded-lg bg-slate-100" />
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">
+                    {f.titulo}
+                    {f.versao && <span className="font-normal text-slate-500"> · {f.versao}</span>}
+                  </span>
+                  <span className="block truncate text-sm text-slate-500">
+                    {[f.artista, f.album, f.bpm ? `${f.bpm} BPM` : null].filter(Boolean).join(" · ")}
+                  </span>
+                  <a href={f.link} target="_blank" rel="noreferrer" className="text-xs text-indigo-700 underline">
+                    Ouvir esta versão ↗
+                  </a>
+                </span>
+                {podeCriar && <BotaoAdicionar acao={adicionarFaixaAoCulto.bind(null, igreja, cultoId, f.id)} />}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {termo && daIgreja.length === 0 && fora.length === 0 && !erroCatalogo && (
+        <p className="text-sm text-slate-500">Nada encontrado para “{termo}”{filtro !== "todas" ? " com este filtro" : ""}.</p>
       )}
     </section>
   );

@@ -13,6 +13,9 @@ import {
   type NovoCulto,
   type NovoItem,
 } from "../dominio/culto";
+import { mesmaMusica } from "../dominio/busca";
+import { nomePadraoCulto } from "../dominio/datas";
+import { validarNovaMusica } from "../dominio/musica";
 import { exigirPermissao } from "../dominio/permissoes";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -153,8 +156,9 @@ export class NaoEncontrado extends Error {
 export async function criarCulto(db: Db, ctx: ContextoIgreja, entrada: NovoCulto): Promise<Culto> {
   exigirPermissao(ctx.papel, "montar_culto");
   const dados = esquemaNovoCulto.parse(entrada);
+  const nome = dados.nome ?? nomePadraoCulto(dados.data, dados.ocasiao);
   const [criado] = await naIgreja(db, ctx, (tx) =>
-    tx.insert(cultos).values({ ...dados, igrejaId: ctx.igrejaId }).returning(),
+    tx.insert(cultos).values({ ...dados, nome, igrejaId: ctx.igrejaId }).returning(),
   );
   return criado;
 }
@@ -177,37 +181,98 @@ export async function adicionarItem(db: Db, ctx: ContextoIgreja, cultoId: string
   const dados = esquemaItem.parse(entrada);
   if (!UUID.test(cultoId)) throw new NaoEncontrado("Culto");
   return naIgreja(db, ctx, async (tx) => {
-    const [culto] = await tx
-      .select({ id: cultos.id })
-      .from(cultos)
-      .where(and(eq(cultos.igrejaId, ctx.igrejaId), eq(cultos.id, cultoId), isNull(cultos.arquivadoEm)))
-      .for("update");
-    if (!culto) throw new NaoEncontrado("Culto");
+    await travarCultoAtivo(tx, ctx, cultoId);
     const [musica] = await tx
       .select({ titulo: musicas.titulo })
       .from(musicas)
       .where(and(eq(musicas.igrejaId, ctx.igrejaId), eq(musicas.id, dados.musicaId)));
     if (!musica) throw new NaoEncontrado("Música");
-    const [{ ultima }] = await tx
-      .select({ ultima: sql<number>`coalesce(max(${cultoItens.posicao}), 0)::int` })
-      .from(cultoItens)
-      .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.cultoId, cultoId), eq(cultoItens.fonte, "setlist")));
-    const [item] = await tx
-      .insert(cultoItens)
-      .values({
-        igrejaId: ctx.igrejaId,
-        cultoId,
-        fonte: "setlist",
-        posicao: Number(ultima) + 1,
-        musicaId: dados.musicaId,
-        tituloRegistrado: musica.titulo,
-        tom: dados.tom,
-        cantor: dados.cantor,
-        observacao: dados.observacao,
-      })
-      .returning();
-    return item;
+    return inserirNoFim(tx, ctx, cultoId, dados.musicaId, musica.titulo, dados);
   });
+}
+
+export type FaixaParaCulto = {
+  titulo: string;
+  artista: string;
+  bpm: number | null;
+  linkAudio: string;
+  capaUrl: string | null;
+};
+
+/**
+ * Um toque na busca do culto: reaproveita a ficha da igreja com mesmo título e artista
+ * (ver mesmaMusica) ou cria a ficha com os metadados do catálogo, e põe no fim da ordem.
+ * Criar ficha exige também "editar_repertorio". Tudo numa transação: ou entra inteiro ou nada.
+ */
+export async function adicionarDoCatalogo(
+  db: Db,
+  ctx: ContextoIgreja,
+  cultoId: string,
+  faixa: FaixaParaCulto,
+): Promise<{ item: CultoItem; musicaId: string; criada: boolean }> {
+  exigirPermissao(ctx.papel, "montar_culto");
+  if (!UUID.test(cultoId)) throw new NaoEncontrado("Culto");
+  const base = validarNovaMusica({ titulo: faixa.titulo, artista: faixa.artista, bpm: faixa.bpm ?? "" });
+  return naIgreja(db, ctx, async (tx) => {
+    await travarCultoAtivo(tx, ctx, cultoId);
+    const fichas = await tx
+      .select({ id: musicas.id, titulo: musicas.titulo, artista: musicas.artista })
+      .from(musicas)
+      .where(eq(musicas.igrejaId, ctx.igrejaId));
+    let ficha = fichas.find((f) => mesmaMusica(f, faixa));
+    const criada = !ficha;
+    if (!ficha) {
+      exigirPermissao(ctx.papel, "editar_repertorio");
+      [ficha] = await tx
+        .insert(musicas)
+        .values({
+          ...base,
+          linkAudio: faixa.linkAudio,
+          capaUrl: faixa.capaUrl,
+          igrejaId: ctx.igrejaId,
+          criadoPor: ctx.usuarioId,
+        })
+        .returning({ id: musicas.id, titulo: musicas.titulo, artista: musicas.artista });
+    }
+    const item = await inserirNoFim(tx, ctx, cultoId, ficha.id, ficha.titulo, { tom: null, cantor: null, observacao: null });
+    return { item, musicaId: ficha.id, criada };
+  });
+}
+
+async function travarCultoAtivo(tx: Tx, ctx: ContextoIgreja, cultoId: string) {
+  const [culto] = await tx
+    .select({ id: cultos.id })
+    .from(cultos)
+    .where(and(eq(cultos.igrejaId, ctx.igrejaId), eq(cultos.id, cultoId), isNull(cultos.arquivadoEm)))
+    .for("update");
+  if (!culto) throw new NaoEncontrado("Culto");
+}
+
+async function inserirNoFim(
+  tx: Tx,
+  ctx: ContextoIgreja,
+  cultoId: string,
+  musicaId: string,
+  titulo: string,
+  extra: { tom: string | null; cantor: string | null; observacao: string | null },
+): Promise<CultoItem> {
+  const [{ ultima }] = await tx
+    .select({ ultima: sql<number>`coalesce(max(${cultoItens.posicao}), 0)::int` })
+    .from(cultoItens)
+    .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.cultoId, cultoId), eq(cultoItens.fonte, "setlist")));
+  const [item] = await tx
+    .insert(cultoItens)
+    .values({
+      igrejaId: ctx.igrejaId,
+      cultoId,
+      fonte: "setlist",
+      posicao: Number(ultima) + 1,
+      musicaId,
+      tituloRegistrado: titulo,
+      ...extra,
+    })
+    .returning();
+  return item;
 }
 
 async function itemDaIgreja(tx: Tx, ctx: ContextoIgreja, itemId: string) {

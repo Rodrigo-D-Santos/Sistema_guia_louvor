@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { criarDb, type Db } from "../lib/db/conexao";
 import { contextoPorSlug, type ContextoIgreja } from "../lib/db/contexto";
 import {
+  adicionarDoCatalogo,
   adicionarItem,
   ajustarItem,
   criarCulto,
@@ -194,5 +195,52 @@ describe.skipIf(!seguro)("cultos (Postgres real)", () => {
     expect(await listarCultos(app, ctxA, true)).toEqual([]);
     expect((await obterCulto(app, ctxA, duplicado.id))?.itens).toMatchObject([{ id: item.id, tom: "D" }]);
     expect((await resumoDeUso(app, ctxA)).get(musicaA1)).toEqual(resumoInicial);
+  });
+
+  it("Novo culto sem nome usa a ocasião ou o dia da semana", async () => {
+    const semNome = await criarCulto(app, ctxA, { data: "2026-12-23", nome: "" });
+    expect(semNome.nome).toBe("Culto de quarta");
+    const ceia = await criarCulto(app, ctxA, { data: "2026-12-27", ocasiao: "Santa Ceia" });
+    expect(ceia.nome).toBe("Santa Ceia");
+    await definirArquivoCulto(app, ctxA, semNome.id, true);
+    await definirArquivoCulto(app, ctxA, ceia.id, true);
+  });
+
+  it("um toque na busca: reaproveita a ficha da igreja ou cria com o catálogo, isolado por igreja", async () => {
+    const culto = await criarCulto(app, ctxA, { data: "2027-01-03" });
+    const faixa = { titulo: "Da B", artista: "Banda Sintética", bpm: 72, linkAudio: "https://www.deezer.com/track/1", capaUrl: null };
+
+    // "Da B" existe só na igreja B: na A vira ficha nova, sem tocar na da B.
+    const r1 = await adicionarDoCatalogo(app, ctxA, culto.id, faixa);
+    expect(r1.criada).toBe(true);
+    expect(r1.musicaId).not.toBe(musicaB);
+    expect(r1.item).toMatchObject({ posicao: 1, tituloRegistrado: "Da B", fonte: "setlist" });
+
+    // Mesma faixa de novo (com "(Ao Vivo)" e sem acento): reaproveita a ficha criada.
+    const r2 = await adicionarDoCatalogo(app, ctxA, culto.id, { ...faixa, titulo: "Da B (Ao Vivo)" });
+    expect(r2).toMatchObject({ criada: false, musicaId: r1.musicaId });
+    expect(r2.item.posicao).toBe(2);
+
+    // Ficha antiga sem artista também é reaproveitada pelo título.
+    const r3 = await adicionarDoCatalogo(app, ctxA, culto.id, { ...faixa, titulo: "Primeira da A", artista: "Qualquer" });
+    expect(r3).toMatchObject({ criada: false, musicaId: musicaA1 });
+
+    const [{ fichasB }] = await admin
+      .select({ fichasB: sql<number>`count(*)::int` })
+      .from(musicas)
+      .where(eq(musicas.igrejaId, ctxB.igrejaId));
+    expect(fichasB).toBe(1);
+
+    // Outra igreja, papéis sem montar_culto e culto arquivado são recusados.
+    await expect(adicionarDoCatalogo(app, ctxB, culto.id, faixa)).rejects.toThrow(/não encontrad/);
+    await expect(adicionarDoCatalogo(app, ctxCantorA, culto.id, faixa)).rejects.toBeInstanceOf(SemPermissao);
+    await expect(adicionarDoCatalogo(app, ctxLeitorA, culto.id, faixa)).rejects.toBeInstanceOf(SemPermissao);
+    await definirArquivoCulto(app, ctxA, culto.id, true);
+    await expect(adicionarDoCatalogo(app, ctxA, culto.id, { ...faixa, titulo: "Nova" })).rejects.toThrow(/não encontrad/);
+    const [{ novas }] = await admin
+      .select({ novas: sql<number>`count(*)::int` })
+      .from(musicas)
+      .where(eq(musicas.titulo, "Nova"));
+    expect(novas).toBe(0);
   });
 });

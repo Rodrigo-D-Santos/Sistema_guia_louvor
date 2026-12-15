@@ -43,6 +43,17 @@
 
 ## Próxima etapa
 
+**Montagem pelo culto (2026-12-15, na branch, sem deploy e sem migração).**
+- Novo culto: `FormularioCulto` (data, dia da semana ao vivo, ocasião em chips, nome opcional via `nomePadraoCulto`). Ao criar, redireciona para `?editar=1`.
+- Busca no culto: `BuscaNoCulto` em `app/[igreja]/cultos/[id]/page.tsx`, com repertório e Deezer. Adicionar com um toque chama `adicionarDoRepertorio` ou `adicionarFaixaAoCulto`. O `FormularioItem` com o select foi removido.
+- `adicionarDoCatalogo` (`lib/db/cultos.ts`) roda numa transação. Exige `montar_culto` e também `editar_repertorio` quando precisa criar a ficha. A comparação entre versões fica em `mesmaMusica` (`lib/dominio/busca.ts`). Testes em `tests/cultos.test.ts` (reuso, criação, isolamento, papéis e arquivado) e `tests/busca.test.ts`.
+- Fontes externas, verificadas em 2026-12-15:
+  - Odesli sem chave responde 401 `PUBLIC_API_ACCESS_DEPRECATED`.
+  - Spotify em modo de desenvolvimento exige Premium e restringe o client credentials.
+  - YouTube Data API: `search.list` permite cerca de 100 buscas por dia de graça, com chave.
+  - LRCLIB: grátis e sem chave, com letras enviadas pela comunidade e sem licença das editoras.
+  - Letra automática e chave do YouTube aguardam decisão do Rodrigo.
+
 **Correções em produção:** commit `3900bd1`, Worker `1b395615-eadf-44be-971f-19fa041b28ff`. O formulário de repertório usa uma coluna limitada à largura disponível no celular. A busca ao vivo tem o Cifra Club como ação principal e a incorporação do Chordify em uma seção opcional. A migração aditiva `0006_arquivar_cultos` está registrada em `drizzle.__drizzle_migrations`. Com aval, a ficha duplicada foi arquivada. Foi verificado que o culto principal continua ativo e os itens das duas fichas foram preservados. A entrada com Google respondeu HTTP 200 e as rotas de edição e arquivo exigiram sessão. Falta conferir o formulário em um celular autenticado.
 
 **Deploy da busca e do player:** commit `2e8f71a`, versão `b7ae7e55-5482-48c3-9429-0fb9a79dc627`, sem migração. CI verde com 74 testes, incluindo validação da URL oficial do player. Após o deploy, a entrada respondeu HTTP 200 com Google e o palco sem sessão redirecionou para `/entrar` (HTTP 307). O navegador de teste recebeu a verificação de segurança do Chordify. Falta confirmar a grade de acordes em um celular com sessão iniciada.

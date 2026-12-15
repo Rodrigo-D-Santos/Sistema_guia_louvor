@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { linksDeBusca } from "@/lib/dominio/busca";
 import { notFound } from "next/navigation";
 import { historicoDaMusica } from "@/lib/db/cultos";
 import { obterMusica } from "@/lib/db/musicas";
@@ -69,12 +70,14 @@ export default async function TelaMusica({
     musica.compasso,
   ].filter(Boolean);
 
-  const busque = encodeURIComponent(`${musica.titulo} ${musica.artista ?? ""}`.trim());
+  // Links prontos sem cadastro: o salvo pela equipe, senão a busca do site já com título e artista.
+  const externos = linksDeBusca(musica.titulo, musica.artista);
   const atalhos = [
-    { rotulo: "Cifra Club", href: musica.linkCifra ?? `https://www.cifraclub.com.br/?q=${busque}` },
-    { rotulo: "Letra", href: `https://www.letras.mus.br/?q=${busque}` },
-    { rotulo: "YouTube", href: musica.linkVideo ?? `https://www.youtube.com/results?search_query=${busque}` },
-    { rotulo: musica.linkAudio ? "Ouvir" : "Spotify", href: musica.linkAudio ?? `https://open.spotify.com/search/${busque}` },
+    { rotulo: "Cifra Club", href: musica.linkCifra ?? externos.cifraClub },
+    { rotulo: "Letra", href: externos.letras },
+    { rotulo: "YouTube", href: musica.linkVideo ?? externos.youtube },
+    { rotulo: "Spotify", href: externos.spotify },
+    ...(musica.linkAudio ? [{ rotulo: "Deezer", href: musica.linkAudio }] : []),
   ];
   const chip = (ativo: boolean) =>
     `flex h-9 min-w-9 shrink-0 items-center justify-center rounded-lg px-2 text-sm font-medium ${

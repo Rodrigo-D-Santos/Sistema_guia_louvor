@@ -65,6 +65,8 @@ Veja os impactos em [questões abertas](08-questoes-abertas.md).
 
 ## Próxima ação
 
+**Novo culto → Montar repertório (2026-12-15, na branch, ainda não publicado).** Novo culto pede só a data, mostra o dia da semana e oferece atalhos de ocasião (Santa Ceia, Primícias, Família, Missões ou texto livre). Sem nome, o culto se chama pela ocasião ou "Culto de <dia>". Ao criar, abre direto a montagem. Na tela do culto, uma busca só procura no repertório da igreja e no catálogo Deezer, com filtros Todas / Já tocadas / Ainda não tocadas. Um toque adiciona a versão: a ficha da igreja com mesmo título e artista é reaproveitada, ou uma nova é criada com nome, artista, BPM, capa e link da Deezer. Tom e cantor se ajustam depois na lista. A tela da música mostra links prontos para Cifra Club, Letras, YouTube e Spotify, com a busca já preenchida com título e artista, sem cadastro. Sem migração. Aguardando a escolha do Rodrigo sobre a letra automática pelo LRCLIB e a chave grátis da YouTube Data API. O acesso grátis do Odesli foi desativado (HTTP 401, testado em 2026-12-15). O Spotify exige Premium e um app de desenvolvedor.
+
 A correção do formulário em celular, a busca de cifra com menos passos e o arquivamento reversível estão em produção. A migração 0006 foi aplicada e a ficha duplicada autorizada foi arquivada e verificada no banco. Falta conferir o formulário com sessão iniciada no aparelho.
 
 O atalho **Buscar cifra** está em produção para material fora do repertório. A busca no Cifra Club ou Chordify abre em outra aba. Após escolher a gravação, o código do player oficial do Chordify pode ser colado no palco para consulta dentro do app. A verificação de segurança do provedor impediu confirmar o carregamento da grade no navegador de teste.

@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ZodError } from "zod";
-import { adicionarItem, ajustarItem, criarCulto, definirArquivoCulto, moverItem, NaoEncontrado, removerItem } from "@/lib/db/cultos";
+import { adicionarDoCatalogo, adicionarItem, ajustarItem, criarCulto, definirArquivoCulto, moverItem, NaoEncontrado, removerItem } from "@/lib/db/cultos";
+import { obterFaixa } from "@/lib/catalogo/deezer";
 import { SemPermissao } from "@/lib/dominio/permissoes";
 import { exigirContexto, obterDb } from "@/lib/servidor";
 
@@ -46,21 +47,8 @@ export async function novoCulto(igreja: string, _anterior: EstadoFormulario, dad
     throw e;
   }
   revalidatePath(`/${igreja}/cultos`);
-  redirect(`/${igreja}/cultos/${id}`);
-}
-
-export async function novoItem(igreja: string, cultoId: string, _anterior: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
-  const ctx = await exigirContexto(igreja);
-  const valores = { musicaId: texto(dados, "musicaId"), tom: texto(dados, "tom"), cantor: texto(dados, "cantor") };
-  try {
-    await adicionarItem(obterDb(), ctx, cultoId, valores);
-  } catch (e) {
-    const erro = mensagem(e);
-    if (erro) return { erro, valores };
-    throw e;
-  }
-  revalidatePath(`/${igreja}/cultos/${cultoId}`);
-  return {};
+  // Depois de criar, vai direto montar o repertório (busca aberta).
+  redirect(`/${igreja}/cultos/${id}?editar=1`);
 }
 
 export async function salvarItem(igreja: string, cultoId: string, itemId: string, dados: FormData): Promise<void> {
@@ -83,4 +71,51 @@ export async function mudarOrdem(igreja: string, cultoId: string, itemId: string
   const ctx = await exigirContexto(igreja);
   await moverItem(obterDb(), ctx, itemId, direcao);
   revalidatePath(`/${igreja}/cultos/${cultoId}`);
+}
+
+export type EstadoAdicao = { ok?: string; erro?: string };
+
+/** Um toque na busca do culto: música que já está no repertório da igreja. */
+export async function adicionarDoRepertorio(igreja: string, cultoId: string, musicaId: string): Promise<EstadoAdicao> {
+  const ctx = await exigirContexto(igreja);
+  try {
+    await adicionarItem(obterDb(), ctx, cultoId, { musicaId });
+  } catch (e) {
+    const erro = mensagem(e);
+    if (erro) return { erro };
+    throw e;
+  }
+  revalidatePath(`/${igreja}/cultos/${cultoId}`);
+  return { ok: "Adicionada" };
+}
+
+/**
+ * Um toque na busca do culto: faixa do catálogo (Deezer). Os dados são buscados de novo
+ * no servidor pelo id; nada do formulário além do id é aceito.
+ */
+export async function adicionarFaixaAoCulto(igreja: string, cultoId: string, faixaId: string): Promise<EstadoAdicao> {
+  const ctx = await exigirContexto(igreja);
+  let faixa;
+  try {
+    faixa = await obterFaixa(faixaId);
+  } catch {
+    return { erro: "O catálogo não respondeu. Tente de novo." };
+  }
+  if (!faixa) return { erro: "Faixa não encontrada no catálogo." };
+  try {
+    await adicionarDoCatalogo(obterDb(), ctx, cultoId, {
+      titulo: faixa.titulo,
+      artista: faixa.artista,
+      bpm: faixa.bpm,
+      linkAudio: faixa.link,
+      capaUrl: faixa.capa,
+    });
+  } catch (e) {
+    const erro = mensagem(e);
+    if (erro) return { erro };
+    throw e;
+  }
+  revalidatePath(`/${igreja}/cultos/${cultoId}`);
+  revalidatePath(`/${igreja}/musicas`);
+  return { ok: "Adicionada" };
 }

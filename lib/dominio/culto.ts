@@ -26,7 +26,8 @@ export const esquemaNovoCulto = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data do culto.")
     .refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)), "Data inválida."),
-  nome: z.string().trim().min(1, "Informe o nome do culto.").max(200),
+  // Nome é complementar: vazio vira a ocasião ou "Culto de <dia>" (ver nomePadraoCulto).
+  nome: textoOpcional(200),
   ocasiao: textoOpcional(200),
   observacoes: textoOpcional(4000),
 });

@@ -32,3 +32,22 @@ export function partesData(iso: string): { dia: string; mes: string; semana: str
   const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
   return { dia: m[3], mes: MESES[d.getUTCMonth()], semana: DIAS[d.getUTCDay()].slice(0, 3) };
 }
+
+/** Dia da semana de "AAAA-MM-DD" ("domingo", "quarta"...), sem depender do fuso; null se inválida. */
+export function diaDaSemana(iso: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return null;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  if (Number.isNaN(d.getTime()) || d.getUTCDate() !== Number(m[3])) return null;
+  return DIAS[d.getUTCDay()];
+}
+
+/** Nome padrão quando a pessoa só escolhe a data: "Culto de domingo", ou a ocasião informada. */
+export function nomePadraoCulto(iso: string, ocasiao?: string | null): string {
+  if (ocasiao && ocasiao.trim()) return ocasiao.trim();
+  const dia = diaDaSemana(iso);
+  return dia ? `Culto de ${dia}` : "Culto";
+}
+
+/** Atalhos de ocasião oferecidos no Novo culto (texto livre também é aceito). */
+export const OCASIOES = ["Santa Ceia", "Primícias", "Família", "Missões"] as const;
