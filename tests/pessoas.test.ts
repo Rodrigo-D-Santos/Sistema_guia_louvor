@@ -70,14 +70,16 @@ describe.skipIf(!seguro)("pessoas e tons habituais (Postgres real)", () => {
     const lia = await criarPessoa(app, ctxA, " Lia ");
     expect(lia.nome).toBe("Lia");
     expect((await criarPessoa(app, ctxA, "lia")).id).toBe(lia.id);
-    expect((await listarPessoas(app, ctxA)).map((p) => p.nome)).toEqual(["Lia"]);
-    expect(await listarPessoas(app, ctxB)).toEqual([]);
+    // Quem tem acesso à igreja (menos leitor) já entra na lista, ligado à conta.
+    const lista = await listarPessoas(app, ctxA);
+    expect(lista.map((p) => [p.nome, p.usuarioId])).toEqual([["Ana", "ana"], ["Carla", "carla"], ["Lia", null]]);
+    expect((await listarPessoas(app, ctxB)).map((p) => p.nome)).toEqual(["Bruno"]);
     await expect(criarPessoa(app, ctxCantorA, "Outra")).rejects.toBeInstanceOf(SemPermissao);
     await expect(criarPessoa(app, ctxLeitorA, "Outra")).rejects.toBeInstanceOf(SemPermissao);
   });
 
   it("primeiro tom vira o habitual, que volta sugerido e só muda por ação explícita", async () => {
-    const [lia] = await listarPessoas(app, ctxA);
+    const lia = (await listarPessoas(app, ctxA)).find((p) => p.nome === "Lia")!;
     const c1 = await criarCulto(app, ctxA, { data: "2026-11-01" });
     const i1 = await adicionarItem(app, ctxA, c1.id, { musicaId: musicaA });
     await ajustarItem(app, ctxCantorA, i1.id, { pessoaId: lia.id, tom: "E" });
@@ -109,13 +111,13 @@ describe.skipIf(!seguro)("pessoas e tons habituais (Postgres real)", () => {
   it("itens antigos com o mesmo nome em texto entram no histórico", async () => {
     const c = await criarCulto(app, ctxA, { data: "2026-10-01" });
     await adicionarItem(app, ctxA, c.id, { musicaId: musicaA, tom: "C", cantor: "lia" });
-    const [lia] = await listarPessoas(app, ctxA);
+    const lia = (await listarPessoas(app, ctxA)).find((p) => p.nome === "Lia")!;
     const tons = (await tonsDasPessoas(app, ctxA, [musicaA])).get(chaveTons(lia.id, musicaA))!;
     expect(tons.historico.at(-1)).toMatchObject({ tom: "C", data: "2026-10-01" });
   });
 
   it("outra igreja não usa nem enxerga a pessoa", async () => {
-    const [lia] = await listarPessoas(app, ctxA);
+    const lia = (await listarPessoas(app, ctxA)).find((p) => p.nome === "Lia")!;
     const cB = await criarCulto(app, ctxB, { data: "2026-11-01" });
     const [{ id: musicaB }] = await admin.insert(musicas).values({ igrejaId: ctxB.igrejaId, titulo: "Da B" }).returning();
     const iB = await adicionarItem(app, ctxB, cB.id, { musicaId: musicaB });

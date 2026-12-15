@@ -134,6 +134,9 @@ export default async function TelaCulto({
           <p className="my-2 text-sm text-slate-600">
             {pessoas.length > 0 ? pessoas.map((p) => p.nome).join(", ") : "Ninguém cadastrado ainda."}
           </p>
+          <p className="mb-2 text-xs text-slate-500">
+            {"Quem tem acesso à igreja já aparece aqui. Cadastre também quem canta e ainda não tem acesso."}
+          </p>
           <form action={cadastrarPessoa.bind(null, ctx.igrejaSlug, culto.id)} className="flex gap-2">
             <input
               name="nome"

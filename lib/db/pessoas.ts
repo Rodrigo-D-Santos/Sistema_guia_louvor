@@ -12,13 +12,29 @@ import { chaveTons, resumirTons, type TonsDaPessoa, type VezCantada } from "../d
 
 const nomePessoa = z.string().trim().min(1, "Informe o nome.").max(120);
 
+/**
+ * Quem tem acesso à igreja (exceto o papel "leitor") entra na lista de quem canta, ligado à
+ * própria conta. Um nome já cadastrado à mão é reaproveitado e passa a apontar para a conta.
+ */
+async function incluirMembros(tx: Tx, ctx: ContextoIgreja) {
+  await tx.execute(sql`
+    insert into pessoas (igreja_id, nome, usuario_id)
+    select m.igreja_id, trim(u.name), u.id
+      from membros m join "user" u on u.id = m.usuario_id
+     where m.igreja_id = ${ctx.igrejaId} and m.papel <> 'leitor' and trim(coalesce(u.name, '')) <> ''
+    on conflict (igreja_id, lower(nome)) do update
+      set usuario_id = coalesce(pessoas.usuario_id, excluded.usuario_id)
+      where pessoas.usuario_id is null`);
+}
+
 export async function listarPessoas(db: Db, ctx: ContextoIgreja): Promise<Pessoa[]> {
   exigirPermissao(ctx.papel, "ver_equipe");
-  return naIgreja(db, ctx, (tx) =>
-    tx.select().from(pessoas)
+  return naIgreja(db, ctx, async (tx) => {
+    await incluirMembros(tx, ctx);
+    return tx.select().from(pessoas)
       .where(and(eq(pessoas.igrejaId, ctx.igrejaId), eq(pessoas.ativo, true)))
-      .orderBy(asc(pessoas.nome)),
-  );
+      .orderBy(asc(pessoas.nome));
+  });
 }
 
 /** Cadastra quem canta. Se o nome já existe na igreja (sem diferenciar maiúsculas), devolve o existente. */
