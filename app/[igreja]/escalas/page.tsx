@@ -1,101 +1,151 @@
 import Link from "next/link";
 import { minhaPessoa, proximasEscalas } from "@/lib/db/escalas";
 import { listarPessoas } from "@/lib/db/pessoas";
-import { formatarData, hojeEmBrasilia } from "@/lib/dominio/datas";
+import { hojeEmBrasilia, partesData } from "@/lib/dominio/datas";
+import { mesDaEscala, quemServe, rotuloFuncao } from "@/lib/dominio/escala";
 import { pode } from "@/lib/dominio/permissoes";
 import { exigirContexto, obterDb } from "@/lib/servidor";
 import { cadastrarNaEquipe } from "./acoes";
-import { ChipsFuncoes, FormFuncoes, Resposta, ResumoEscala, Situacao } from "./componentes";
+import { ChipsFuncoes, FuncoesDaPessoa, Resposta, ResumoEscala, Situacao } from "./componentes";
 
 export const dynamic = "force-dynamic";
 
-// Visão geral: minhas escalas (para responder), próximos cultos com a escala de cada um,
-// o que eu faço na equipe e, para quem monta a escala, as funções de toda a equipe.
-export default async function TelaEscalas({ params }: { params: Promise<{ igreja: string }> }) {
+// Aba Escalas: primeiro o que importa para cada um (os dias em que está escalado),
+// depois a visão do mês inteiro (cultos e quem serve), o que eu faço e, para o líder, a equipe.
+export default async function TelaEscalas({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ igreja: string }>;
+  searchParams: Promise<{ mes?: string; salvo?: string }>;
+}) {
   const { igreja } = await params;
+  const { mes: mesPedido, salvo } = await searchParams;
   const ctx = await exigirContexto(igreja);
   const db = obterDb();
   const montar = pode(ctx.papel, "montar_escala");
-  const [eu, proximas, equipe] = await Promise.all([
+  const hoje = hojeEmBrasilia();
+  const mes = mesDaEscala(mesPedido, hoje);
+  const [eu, proximas, doMes, equipe] = await Promise.all([
     minhaPessoa(db, ctx),
-    proximasEscalas(db, ctx, hojeEmBrasilia()),
+    proximasEscalas(db, ctx, hoje, 30),
+    proximasEscalas(db, ctx, mes.desde, 40, mes.ate),
     montar ? listarPessoas(db, ctx) : Promise.resolve([]),
   ]);
   const minhas = proximas.flatMap((c) => c.escala.filter((i) => i.minha).map((i) => ({ culto: c, item: i })));
+  const servem = quemServe(doMes);
   const cultos = `/${ctx.igrejaSlug}/cultos`;
+  const base = `/${ctx.igrejaSlug}/escalas`;
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
       <h1 className="text-2xl font-semibold tracking-tight">Escalas</h1>
 
+      {salvo && (
+        <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
+          ✓ Funções de {salvo} salvas.
+        </p>
+      )}
+
       {eu && (
         <section className="flex flex-col gap-2">
           <h2 className="text-sm font-medium uppercase tracking-wide text-slate-500">Minhas escalas</h2>
           {minhas.length === 0 ? (
-            <p className="text-sm text-slate-500">Você não está escalado nos próximos cultos.</p>
+            <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">Você não está escalado nos próximos cultos.</p>
           ) : (
             <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-indigo-200 bg-white shadow-sm">
-              {minhas.map(({ culto, item }) => (
-                <li key={item.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
-                  <Link href={`${cultos}/${culto.id}`} className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{item.funcao} · {culto.nome}</span>
-                    <span className="block text-sm text-slate-500">{formatarData(culto.data)}</span>
-                  </Link>
-                  <Situacao status={item.status} />
-                  <Resposta igreja={ctx.igrejaSlug} item={item} />
-                </li>
-              ))}
+              {minhas.map(({ culto, item }) => {
+                const d = partesData(culto.data);
+                return (
+                  <li key={item.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                    <Link href={`${cultos}/${culto.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                      <span className="flex w-12 shrink-0 flex-col items-center rounded-xl bg-indigo-50 py-1 text-indigo-800">
+                        <span className="text-[10px] uppercase">{d.semana}</span>
+                        <span className="text-lg font-semibold leading-none">{d.dia}</span>
+                        <span className="text-[10px] uppercase">{d.mes}</span>
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">{rotuloFuncao(item.funcao)}</span>
+                        <span className="block truncate text-sm text-slate-500">{culto.nome}</span>
+                      </span>
+                    </Link>
+                    <Situacao status={item.status} />
+                    <Resposta igreja={ctx.igrejaSlug} item={item} />
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>
       )}
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium uppercase tracking-wide text-slate-500">Próximos cultos</h2>
-        {proximas.length === 0 && <p className="text-sm text-slate-500">Nenhum culto marcado daqui para frente.</p>}
-        {proximas.map((c) => (
-          <article key={c.id} className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="flex items-start justify-between gap-2">
-              <Link href={`${cultos}/${c.id}`} className="min-w-0">
-                <span className="block truncate font-medium">{c.nome}</span>
-                <span className="block text-sm text-slate-500">{formatarData(c.data)}{c.ocasiao ? ` · ${c.ocasiao}` : ""}</span>
-              </Link>
-              {montar && (
-                <Link href={`${cultos}/${c.id}?editar=1#escala`} className="shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-indigo-700">
-                  {c.escala.length ? "Editar escala" : "Montar escala"}
-                </Link>
-              )}
-            </div>
-            <ResumoEscala escala={c.escala} />
-          </article>
-        ))}
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-medium uppercase tracking-wide text-slate-500">Escala do mês</h2>
+          <nav className="flex items-center gap-1" aria-label="Mudar o mês">
+            <Link href={`${base}?mes=${mes.anterior}`} aria-label="Mês anterior" className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 bg-white">‹</Link>
+            <span className="min-w-36 text-center text-sm font-medium first-letter:uppercase">{mes.rotulo}</span>
+            <Link href={`${base}?mes=${mes.proximo}`} aria-label="Próximo mês" className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 bg-white">›</Link>
+          </nav>
+        </div>
+        {doMes.length === 0 && <p className="text-sm text-slate-500">Nenhum culto neste mês.</p>}
+        {doMes.map((c) => {
+          const d = partesData(c.data);
+          const passou = c.data < hoje;
+          return (
+            <article key={c.id} className={`flex gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${passou ? "opacity-60" : ""}`}>
+              <span className="flex w-12 shrink-0 flex-col items-center self-start rounded-xl bg-slate-100 py-1 text-slate-700">
+                <span className="text-[10px] uppercase">{d.semana}</span>
+                <span className="text-lg font-semibold leading-none">{d.dia}</span>
+                <span className="text-[10px] uppercase">{d.mes}</span>
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <div className="flex items-start justify-between gap-2">
+                  <Link href={`${cultos}/${c.id}`} className="min-w-0">
+                    <span className="block truncate font-medium">{c.nome}</span>
+                    {c.ocasiao && <span className="block text-sm text-slate-500">{c.ocasiao}</span>}
+                  </Link>
+                  {montar && !passou && (
+                    <Link href={`${cultos}/${c.id}?editar=1#escala`} className="shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-indigo-700">
+                      {c.escala.length ? "Editar" : "Montar"}
+                    </Link>
+                  )}
+                </div>
+                <ResumoEscala escala={c.escala} />
+              </div>
+            </article>
+          );
+        })}
+        {servem.length > 0 && (
+          <details className="rounded-xl border border-slate-200 bg-white p-3">
+            <summary className="cursor-pointer font-medium">Quem serve em {mes.rotulo} ({servem.length})</summary>
+            <ul className="mt-2 flex flex-col gap-1 text-sm">
+              {servem.map((p) => (
+                <li key={p.pessoaId} className="flex flex-wrap gap-x-2">
+                  <span className="font-medium">{p.nome}</span>
+                  <span className="text-slate-500">
+                    {p.vezes.map((v) => `${v.data.slice(8, 10)}/${v.data.slice(5, 7)} ${rotuloFuncao(v.funcao)}`).join(" · ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </section>
 
       {eu && (
-        <section className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-4">
-          <h2 className="font-medium">O que eu faço na equipe</h2>
-          <p className="text-sm text-slate-500">Marque tudo o que você faz. Isso ajuda quem monta a escala.</p>
-          <FormFuncoes igreja={ctx.igrejaSlug} pessoa={eu} />
+        <section className="flex flex-col gap-2">
+          <h2 className="text-sm font-medium uppercase tracking-wide text-slate-500">O que eu faço na equipe</h2>
+          <FuncoesDaPessoa igreja={ctx.igrejaSlug} pessoa={eu} />
         </section>
       )}
 
       {montar && (
         <section className="flex flex-col gap-2">
           <h2 className="text-sm font-medium uppercase tracking-wide text-slate-500">Equipe ({equipe.length})</h2>
-          <ul className="flex flex-col gap-2">
-            {equipe.map((p) => (
-              <li key={p.id}>
-                <details className="rounded-xl border border-slate-200 bg-white p-3">
-                  <summary className="flex cursor-pointer flex-wrap items-baseline gap-x-2">
-                    <span className="font-medium">{p.nome}</span>
-                    <span className="text-sm text-slate-500">{p.funcoes.length ? p.funcoes.join(", ") : "sem função marcada"}</span>
-                    {!p.usuarioId && <span className="text-xs text-slate-400">· sem acesso ao app</span>}
-                  </summary>
-                  <div className="mt-3"><FormFuncoes igreja={ctx.igrejaSlug} pessoa={p} /></div>
-                </details>
-              </li>
-            ))}
-          </ul>
+          {equipe.map((p) => (
+            <FuncoesDaPessoa key={p.id} igreja={ctx.igrejaSlug} pessoa={p} titulo={p.usuarioId ? p.nome : `${p.nome} · sem acesso ao app`} />
+          ))}
           <details className="rounded-xl border border-dashed border-indigo-300 bg-white p-3">
             <summary className="cursor-pointer font-medium text-indigo-800">+ Cadastrar pessoa sem acesso ao app</summary>
             <p className="my-2 text-xs text-slate-500">Quem tem acesso à igreja já aparece na equipe automaticamente.</p>

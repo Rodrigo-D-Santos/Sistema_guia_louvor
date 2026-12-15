@@ -54,7 +54,8 @@
 - `pessoas.funcoes` (lista fixa em `lib/dominio/escala.ts`, resolve a Q-18) e tabela `escalas` (culto, pessoa, função, status pendente/confirmado/recusado) com RLS.
 - Aba **Escalas**: minhas escalas (Confirmo / Não posso), próximos cultos com a escala, "o que eu faço" (a própria pessoa marca) e a equipe (o líder edita e cadastra quem não tem acesso).
 - No culto, seção Escala; ao editar, o líder escala por função, com quem faz a função primeiro e a carga no mês. Escalados em Ministro/Vocal aparecem primeiro em "Quem canta" (RF-44).
-- Falta: indisponibilidade por data (RF-41) e avisos.
+- Ajustes pedidos pelo Rodrigo (sem migração): "Ministro" aparece como "Líder do time" (só o rótulo; o valor gravado continua "Ministro"); o culto mostra só as funções que vai ter: o líder adiciona função e pessoa, põe mais de uma pessoa na mesma função e tira a função inteira com ×; a aba Escalas tem a escala do mês (navegação por mês e "quem serve no mês") abaixo de "Minhas escalas"; "O que eu faço" salva com aviso e fica recolhido num resumo com "Editar".
+- Falta: indisponibilidade por data (RF-41), avisos e a escala de mídia (telão), que o Rodrigo ainda vai definir.
 - A ficha sem título `b195d8af…` (cópia de "Essência da Adoração", sem uso em cultos) foi apagada com aval do Rodrigo.
 
 **Planilha antiga "Musicas Igreja" (2026-12-15, migração 0009 aplicada em produção com hash 845285a9… e when 1797364900072, Worker `9aee9863-9d4e-490a-83f5-3be2158feb33`):**

@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { agruparPorFuncao, listaDeFuncoes, sugerirParaFuncao } from "../lib/dominio/escala";
+import { agruparPorFuncao, listaDeFuncoes, mesDaEscala, quemServe, rotuloFuncao, sugerirParaFuncao } from "../lib/dominio/escala";
 
 describe("escala (regras puras)", () => {
   it("valida funções, tira repetidas e ordena como a escala", () => {
     expect(listaDeFuncoes.parse(["Baixo", "Vocal", "Baixo"])).toEqual(["Vocal", "Baixo"]);
     expect(() => listaDeFuncoes.parse(["Gaita"])).toThrow();
+  });
+
+  it("mostra Ministro como Líder do time sem mudar o valor gravado", () => {
+    expect(rotuloFuncao("Ministro")).toBe("Líder do time");
+    expect(rotuloFuncao("Vocal")).toBe("Vocal");
   });
 
   it("agrupa por função na ordem da escala", () => {
@@ -28,5 +33,21 @@ describe("escala (regras puras)", () => {
     const s = sugerirParaFuncao(pessoas, "Vocal", new Map([["a", 3]]));
     expect(s.daFuncao.map((p) => p.nome)).toEqual(["Bia", "Ana"]);
     expect(s.outras.map((p) => p.nome)).toEqual(["Caio"]);
+  });
+
+  it("calcula o mês da visão geral e os vizinhos", () => {
+    expect(mesDaEscala("2026-12", "2026-05-10")).toMatchObject({ desde: "2026-12-01", ate: "2026-12-31", anterior: "2026-11", proximo: "2027-01", rotulo: "dezembro de 2026" });
+    expect(mesDaEscala("lixo", "2027-02-10")).toMatchObject({ mes: "2027-02", ate: "2027-02-28" });
+  });
+
+  it("resume quem serve no mês, mais escalados primeiro", () => {
+    const r = quemServe([
+      { data: "2027-01-03", escala: [{ pessoaId: "a", nome: "Ana", funcao: "Vocal", status: "pendente" as const }] },
+      { data: "2027-01-10", escala: [
+        { pessoaId: "b", nome: "Bia", funcao: "Baixo", status: "confirmado" as const },
+        { pessoaId: "a", nome: "Ana", funcao: "Ministro", status: "pendente" as const },
+      ] },
+    ]);
+    expect(r.map((p) => [p.nome, p.vezes.length])).toEqual([["Ana", 2], ["Bia", 1]]);
   });
 });

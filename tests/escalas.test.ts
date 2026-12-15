@@ -14,6 +14,7 @@ import {
   proximasEscalas,
   responderEscala,
   tirarDaEscala,
+  tirarFuncaoDaEscala,
   vezesNoMes,
 } from "../lib/db/escalas";
 import { criarPessoa, listarPessoas } from "../lib/db/pessoas";
@@ -113,9 +114,19 @@ describe.skipIf(!seguro)("escalas (Postgres real)", () => {
     const proximas = await proximasEscalas(app, leitor, "2027-01-01");
     expect(proximas.map((c) => [c.data, c.escala.length])).toEqual([["2027-01-10", 2], ["2027-01-17", 1]]);
     expect(await proximasEscalas(app, outra, "2027-01-01")).toEqual([]);
+    expect((await proximasEscalas(app, leitor, "2027-01-01", 50, "2027-01-15")).map((c) => c.data)).toEqual(["2027-01-10"]);
 
     await expect(tirarDaEscala(app, cantora, doRui.id)).rejects.toBeInstanceOf(SemPermissao);
     await tirarDaEscala(app, lider, doRui.id);
     expect((await escalaDoCulto(app, lider, culto.id)).map((i) => i.nome)).toEqual(["Carla"]);
+
+    // Mais de uma pessoa na mesma função; tirar a função inteira do culto.
+    await escalar(app, lider, culto.id, rui.id, "Vocal");
+    expect((await escalaDoCulto(app, lider, culto.id)).filter((i) => i.funcao === "Vocal")).toHaveLength(2);
+    await expect(tirarFuncaoDaEscala(app, cantora, culto.id, "Vocal")).rejects.toBeInstanceOf(SemPermissao);
+    await tirarFuncaoDaEscala(app, outra, culto.id, "Vocal");
+    expect(await escalaDoCulto(app, lider, culto.id)).toHaveLength(2);
+    await tirarFuncaoDaEscala(app, lider, culto.id, "Vocal");
+    expect(await escalaDoCulto(app, lider, culto.id)).toEqual([]);
   });
 });

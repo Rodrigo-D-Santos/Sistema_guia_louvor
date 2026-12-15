@@ -1,7 +1,7 @@
 // Escala do louvor: funções de cada pessoa e quem serve em cada culto.
 // Toda função exige ContextoIgreja e filtra por igreja_id (além da RLS do banco).
 
-import { and, asc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { Db } from "./conexao";
 import { naIgreja, type ContextoIgreja } from "./contexto";
 import { NaoEncontrado } from "./cultos";
@@ -67,12 +67,23 @@ export async function escalaDoCulto(db: Db, ctx: ContextoIgreja, cultoId: string
   );
 }
 
-/** Cultos a partir de uma data (não arquivados), com a escala de cada um. */
-export async function proximasEscalas(db: Db, ctx: ContextoIgreja, desde: string, limite = 12): Promise<CultoComEscala[]> {
+/** Cultos a partir de uma data (até outra, se pedida), não arquivados, com a escala de cada um. */
+export async function proximasEscalas(
+  db: Db,
+  ctx: ContextoIgreja,
+  desde: string,
+  limite = 12,
+  ate?: string,
+): Promise<CultoComEscala[]> {
   exigirPermissao(ctx.papel, "ver_equipe");
   return naIgreja(db, ctx, async (tx) => {
     const lista = await tx.select({ id: cultos.id, data: cultos.data, nome: cultos.nome, ocasiao: cultos.ocasiao }).from(cultos)
-      .where(and(eq(cultos.igrejaId, ctx.igrejaId), gte(cultos.data, desde), isNull(cultos.arquivadoEm)))
+      .where(and(
+        eq(cultos.igrejaId, ctx.igrejaId),
+        gte(cultos.data, desde),
+        ate ? lte(cultos.data, ate) : undefined,
+        isNull(cultos.arquivadoEm),
+      ))
       .orderBy(asc(cultos.data), asc(cultos.criadoEm))
       .limit(limite);
     if (lista.length === 0) return [];
@@ -120,6 +131,14 @@ export async function tirarDaEscala(db: Db, ctx: ContextoIgreja, escalaId: strin
       .where(and(eq(escalas.igrejaId, ctx.igrejaId), eq(escalas.id, escalaId))).returning({ id: escalas.id });
     if (apagadas.length === 0) throw new NaoEncontrado("Escala");
   });
+}
+
+/** Tira uma função inteira do culto (por exemplo, sem guitarra neste dia). */
+export async function tirarFuncaoDaEscala(db: Db, ctx: ContextoIgreja, cultoId: string, f: string): Promise<void> {
+  exigirPermissao(ctx.papel, "montar_escala");
+  await naIgreja(db, ctx, (tx) =>
+    tx.delete(escalas).where(and(eq(escalas.igrejaId, ctx.igrejaId), eq(escalas.cultoId, cultoId), eq(escalas.funcao, f))),
+  );
 }
 
 /** A pessoa escalada confirma ou avisa que não pode. O líder também pode registrar a resposta. */

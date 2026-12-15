@@ -8,6 +8,11 @@ export type Funcao = (typeof FUNCOES)[number];
 
 export const funcao = z.enum(FUNCOES, { message: "Função inválida." });
 
+// Nome mostrado na tela. O valor gravado continua o mesmo ("Ministro" aparece como "Líder do time"),
+// assim dá para trocar o nome sem mexer nos dados.
+const ROTULOS: Partial<Record<Funcao, string>> = { Ministro: "Líder do time" };
+export const rotuloFuncao = (f: string) => ROTULOS[f as Funcao] ?? f;
+
 /** Lista de funções sem repetição, na ordem da escala. */
 export const listaDeFuncoes = z
   .array(funcao)
@@ -54,4 +59,40 @@ export function sugerirParaFuncao<T extends { id: string; nome: string; funcoes:
     daFuncao: pessoas.filter((p) => p.funcoes.includes(f)).sort(porCarga),
     outras: pessoas.filter((p) => !p.funcoes.includes(f)).sort(porCarga),
   };
+}
+
+const NOMES_MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+/** Mês da visão geral ("2026-12"), com limites e vizinhos. Valor inválido cai no mês de hoje. */
+export function mesDaEscala(pedido: string | undefined, hoje: string) {
+  const valido = pedido && /^\d{4}-(0[1-9]|1[0-2])$/.test(pedido) ? pedido : hoje.slice(0, 7);
+  const [ano, mes] = valido.split("-").map(Number);
+  const desloca = (d: number) => {
+    const t = new Date(Date.UTC(ano, mes - 1 + d, 1));
+    return t.toISOString().slice(0, 7);
+  };
+  const ultimoDia = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  return {
+    mes: valido,
+    desde: `${valido}-01`,
+    ate: `${valido}-${String(ultimoDia).padStart(2, "0")}`,
+    anterior: desloca(-1),
+    proximo: desloca(1),
+    rotulo: `${NOMES_MESES[mes - 1]} de ${ano}`,
+  };
+}
+
+/** Quem serve no período: cada pessoa com os dias e funções, mais escalados primeiro. */
+export function quemServe<T extends { pessoaId: string; nome: string; funcao: string; status: StatusEscala }>(
+  cultos: { data: string; escala: T[] }[],
+): { pessoaId: string; nome: string; vezes: { data: string; funcao: string; status: StatusEscala }[] }[] {
+  const porPessoa = new Map<string, { pessoaId: string; nome: string; vezes: { data: string; funcao: string; status: StatusEscala }[] }>();
+  for (const c of cultos) {
+    for (const i of c.escala) {
+      const p = porPessoa.get(i.pessoaId) ?? { pessoaId: i.pessoaId, nome: i.nome, vezes: [] };
+      p.vezes.push({ data: c.data, funcao: i.funcao, status: i.status });
+      porPessoa.set(i.pessoaId, p);
+    }
+  }
+  return [...porPessoa.values()].sort((a, b) => b.vezes.length - a.vezes.length || a.nome.localeCompare(b.nome));
 }

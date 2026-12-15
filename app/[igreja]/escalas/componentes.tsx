@@ -1,8 +1,9 @@
 import type { ItemEscala } from "@/lib/db/escalas";
-import { agruparPorFuncao, FUNCOES, RESPOSTA, sugerirParaFuncao, type StatusEscala } from "@/lib/dominio/escala";
-import { adicionarNaEscala, removerDaEscala, responder, salvarFuncoes } from "./acoes";
+import { agruparPorFuncao, FUNCOES, RESPOSTA, rotuloFuncao, sugerirParaFuncao, type StatusEscala } from "@/lib/dominio/escala";
+import { adicionarNaEscala, removerDaEscala, removerFuncao, responder, salvarFuncoes } from "./acoes";
+import { AdicionarFuncao } from "./adicionar-funcao";
 
-// Peças da escala usadas na tela do culto e na visão geral de escalas.
+// Peças da escala usadas na tela do culto e na aba Escalas.
 
 const botao = "flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm";
 
@@ -41,7 +42,7 @@ export function ResumoEscala({ escala }: { escala: ItemEscala[] }) {
     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
       {agruparPorFuncao(escala).map((g) => (
         <div key={g.funcao} className="contents">
-          <dt className="text-slate-500">{g.funcao}</dt>
+          <dt className="text-slate-500">{rotuloFuncao(g.funcao)}</dt>
           <dd className="flex flex-wrap gap-x-2">
             {g.itens.map((i) => (
               <span key={i.id} className={i.status === "recusado" ? "text-red-600 line-through" : i.minha ? "font-semibold text-indigo-800" : ""}>
@@ -58,7 +59,10 @@ export function ResumoEscala({ escala }: { escala: ItemEscala[] }) {
 
 type PessoaEquipe = { id: string; nome: string; funcoes: string[] };
 
-/** Escala na tela do culto: leitura para todos; quem monta escala adiciona e tira por função. */
+/**
+ * Escala na tela do culto. Só aparecem as funções que este culto vai ter: o líder adiciona
+ * função e pessoa (mais de um vocal, mais de um líder do time...) e tira uma função inteira com ×.
+ */
 export function EscalaDoCulto({
   igreja,
   cultoId,
@@ -76,47 +80,66 @@ export function EscalaDoCulto({
   pessoas: PessoaEquipe[];
   vezesNoMes: Map<string, number>;
 }) {
-  const grupos = new Map(agruparPorFuncao(escala).map((g) => [g.funcao, g.itens]));
-  const funcoes = montar ? [...FUNCOES] : [...grupos.keys()];
+  const grupos = agruparPorFuncao(escala);
+  const jaEscalados = Object.fromEntries(grupos.map((g) => [g.funcao, g.itens.map((i) => i.pessoaId)]));
+  const rotulo = (p: PessoaEquipe) => {
+    const n = vezesNoMes.get(p.id) ?? 0;
+    return n > 0 ? `${p.nome} (${n}× no mês)` : p.nome;
+  };
   return (
     <section id="escala" className="flex flex-col gap-2">
       <h2 className="text-sm font-medium uppercase tracking-wide text-slate-500">Escala</h2>
-      {funcoes.length === 0 ? (
+      {grupos.length === 0 && !montar && (
         <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600">A escala deste culto ainda não foi montada.</p>
-      ) : (
+      )}
+      {grupos.length === 0 && montar && (
+        <p className="text-sm text-slate-600">Adicione só as funções que vão ter neste culto, uma pessoa por vez.</p>
+      )}
+      {grupos.length > 0 && (
         <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          {funcoes.map((f) => {
-            const itens = grupos.get(f) ?? [];
-            const jaNaFuncao = new Set(itens.map((i) => i.pessoaId));
-            const { daFuncao, outras } = sugerirParaFuncao(pessoas.filter((p) => !jaNaFuncao.has(p.id)), f, vezesNoMes);
-            const rotulo = (p: PessoaEquipe) => {
-              const n = vezesNoMes.get(p.id) ?? 0;
-              return n > 0 ? `${p.nome} (${n}× no mês)` : p.nome;
-            };
+          {grupos.map(({ funcao: f, itens }) => {
+            const livres = pessoas.filter((p) => !itens.some((i) => i.pessoaId === p.id));
+            const { daFuncao, outras } = sugerirParaFuncao(livres, f, vezesNoMes);
             return (
-              <li key={f} className="flex flex-col gap-2 px-4 py-3">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-medium">{f}</span>
-                  {itens.length === 0 && <span className="text-sm text-slate-400">ninguém</span>}
+              <li key={f} className="flex min-w-0 flex-col gap-3 px-4 py-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium">{rotuloFuncao(f)}</span>
+                  {montar && (
+                    <form action={removerFuncao.bind(null, igreja, cultoId, f)}>
+                      <button aria-label={`Tirar ${rotuloFuncao(f)} deste culto`} title="Tirar a função deste culto" className="flex h-9 w-9 items-center justify-center rounded-full text-lg text-slate-400 hover:bg-red-50 hover:text-red-600">
+                        ×
+                      </button>
+                    </form>
+                  )}
                 </div>
-                {itens.map((i) => (
-                  <div key={i.id} className="flex flex-wrap items-center gap-2">
-                    <span className={`min-w-0 flex-1 truncate ${i.minha ? "font-semibold text-indigo-800" : ""}`}>{i.nome}</span>
-                    <Situacao status={i.status} />
-                    {podeResponder && (i.minha || montar) && <Resposta igreja={igreja} item={i} />}
-                    {montar && (
-                      <form action={removerDaEscala.bind(null, igreja, cultoId, i.id)}>
-                        <button className={`${botao} border-red-200 text-red-700`} aria-label={`Tirar ${i.nome} de ${f}`}>Tirar</button>
-                      </form>
-                    )}
-                  </div>
-                ))}
+                {itens.map((i) => {
+                  const responde = podeResponder && (i.minha || montar);
+                  return (
+                    <div key={i.id} className="flex min-w-0 flex-col gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className={`min-w-0 flex-1 truncate ${i.minha ? "font-semibold text-indigo-800" : ""}`}>{i.nome}</span>
+                        <Situacao status={i.status} />
+                      </div>
+                      {(responde || montar) && (
+                        <div className="flex flex-wrap gap-1">
+                          {responde && <Resposta igreja={igreja} item={i} />}
+                          {montar && (
+                            <form action={removerDaEscala.bind(null, igreja, cultoId, i.id)} className="ml-auto">
+                              <button className={`${botao} border-red-200 text-red-700`} aria-label={`Tirar ${i.nome} de ${rotuloFuncao(f)}`}>Tirar</button>
+                            </form>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
                 {montar && daFuncao.length + outras.length > 0 && (
-                  <form action={adicionarNaEscala.bind(null, igreja, cultoId, f)} className="flex gap-2">
-                    <select name="pessoa" required aria-label={`Escalar em ${f}`} defaultValue="" className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 text-sm">
-                      <option value="" disabled>+ Escalar em {f}</option>
+                  <form action={adicionarNaEscala.bind(null, igreja, cultoId)} className="flex min-w-0 gap-2">
+                    <input type="hidden" name="funcao" value={f} />
+                    <select name="pessoa" required aria-label={`Mais uma pessoa em ${rotuloFuncao(f)}`} defaultValue="" className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 text-sm">
+                      <option value="" disabled>+ Mais uma pessoa em {rotuloFuncao(f)}</option>
                       {daFuncao.length > 0 && (
-                        <optgroup label={`Fazem ${f}`}>
+                        <optgroup label={`Fazem ${rotuloFuncao(f)}`}>
                           {daFuncao.map((p) => <option key={p.id} value={p.id}>{rotulo(p)}</option>)}
                         </optgroup>
                       )}
@@ -134,17 +157,38 @@ export function EscalaDoCulto({
           })}
         </ul>
       )}
+      {montar && (
+        <AdicionarFuncao
+          acao={adicionarNaEscala.bind(null, igreja, cultoId)}
+          pessoas={pessoas}
+          vezesNoMes={Object.fromEntries(vezesNoMes)}
+          jaEscalados={jaEscalados}
+        />
+      )}
     </section>
   );
 }
 
-/** Marcar funções: chips que ligam e desligam. */
-export function FormFuncoes({ igreja, pessoa }: { igreja: string; pessoa: PessoaEquipe }) {
+/**
+ * O que a pessoa faz. Recolhido mostra só o resumo; "Editar" abre os chips.
+ * Abre sozinho quando ainda não há nada marcado.
+ */
+export function FuncoesDaPessoa({ igreja, pessoa, titulo }: { igreja: string; pessoa: PessoaEquipe; titulo?: string }) {
+  const resumo = pessoa.funcoes.length ? pessoa.funcoes.map(rotuloFuncao).join(", ") : "Nada marcado ainda";
   return (
-    <form action={salvarFuncoes.bind(null, igreja, pessoa.id)} className="flex flex-col gap-3">
-      <ChipsFuncoes marcadas={pessoa.funcoes} />
-      <button className="flex min-h-10 items-center justify-center self-start rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white">Salvar</button>
-    </form>
+    <details open={pessoa.funcoes.length === 0} className="group rounded-xl border border-slate-200 bg-white p-3">
+      <summary className="flex cursor-pointer list-none items-center gap-2">
+        <span className="min-w-0 flex-1">
+          {titulo && <span className="block font-medium">{titulo}</span>}
+          <span className={`block text-sm ${pessoa.funcoes.length ? "text-slate-700" : "text-slate-500"}`}>{resumo}</span>
+        </span>
+        <span className="shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-indigo-700 group-open:hidden">Editar</span>
+      </summary>
+      <form action={salvarFuncoes.bind(null, igreja, pessoa.id, pessoa.nome)} className="mt-3 flex flex-col gap-3">
+        <ChipsFuncoes marcadas={pessoa.funcoes} />
+        <button className="flex min-h-10 items-center justify-center self-start rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white">Salvar</button>
+      </form>
+    </details>
   );
 }
 
@@ -156,7 +200,7 @@ export function ChipsFuncoes({ marcadas = [] }: { marcadas?: string[] }) {
         <label key={f} className="cursor-pointer">
           <input type="checkbox" name="funcao" value={f} defaultChecked={marcadas.includes(f)} className="peer sr-only" />
           <span className="flex min-h-10 items-center rounded-full border border-slate-300 bg-white px-4 text-sm text-slate-700 peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-400">
-            {f}
+            {rotuloFuncao(f)}
           </span>
         </label>
       ))}
