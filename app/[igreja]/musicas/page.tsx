@@ -27,15 +27,20 @@ export default async function Musicas({ params }: { params: Promise<{ igreja: st
 
       <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
         {lista.map((m) => (
-          <li key={m.id} className="flex items-baseline justify-between gap-4 p-4">
-            <div>
-              <p className="font-medium">{m.titulo}</p>
-              {m.artista && <p className="text-sm text-slate-500">{m.artista}</p>}
-            </div>
-            <p className="shrink-0 text-sm text-slate-600">
-              {m.tomOriginal ? `Tom ${m.tomOriginal}` : "Tom a definir"}
-              {m.bpm ? ` · ${m.bpm} BPM` : ""}
-            </p>
+          <li key={m.id}>
+            <Link
+              href={`/${ctx.igrejaSlug}/musicas/${m.id}`}
+              className="flex items-baseline justify-between gap-4 p-4 hover:bg-slate-50"
+            >
+              <div>
+                <p className="font-medium">{m.titulo || "Sem título"}</p>
+                {m.artista && <p className="text-sm text-slate-500">{m.artista}</p>}
+              </div>
+              <p className="shrink-0 text-sm text-slate-600">
+                {m.tomOriginal ? `Tom ${m.tomOriginal}` : "Tom a definir"}
+                {m.bpm ? ` · ${m.bpm} BPM` : ""}
+              </p>
+            </Link>
           </li>
         ))}
         {lista.length === 0 && <li className="p-4 text-slate-500">Nenhuma música cadastrada ainda.</li>}

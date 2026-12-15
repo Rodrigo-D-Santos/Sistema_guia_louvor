@@ -9,8 +9,8 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { criarDb, type Db } from "../lib/db/conexao";
 import { contextoPorSlug, igrejasDoUsuario, naIgreja, type ContextoIgreja } from "../lib/db/contexto";
-import { criarMusica, listarMusicas } from "../lib/db/musicas";
-import { igrejas, membros, musicas, user } from "../lib/db/schema";
+import { criarMusica, listarMusicas, obterMusica } from "../lib/db/musicas";
+import { igrejas, membros, musicaPartes, musicas, user } from "../lib/db/schema";
 import { SemPermissao } from "../lib/dominio/permissoes";
 
 const urlAdmin = process.env.TEST_DATABASE_URL_ADMIN;
@@ -110,6 +110,21 @@ describe.skipIf(!seguro)("isolamento entre igrejas (Postgres real)", () => {
     await expect(
       naIgreja(app, ctxA, (tx) => tx.insert(musicas).values({ igrejaId: ctxB.igrejaId, titulo: "Vazou?" })),
     ).rejects.toThrow();
+  });
+
+  it("a tela da música só abre música da própria igreja, com as partes em ordem", async () => {
+    const [daA] = await admin.select().from(musicas).where(sql`titulo = 'Só da igreja A'`);
+    await admin.insert(musicaPartes).values([
+      { igrejaId: daA.igrejaId, musicaId: daA.id, ordem: 2, titulo: "Refrão", conteudo: "| 4 - 5 |" },
+      { igrejaId: daA.igrejaId, musicaId: daA.id, ordem: 1, titulo: "Verso", conteudo: "| 1 - 5/3 |(2x)" },
+    ]);
+    const vista = await obterMusica(app, ctxA, daA.id);
+    expect(vista?.titulo).toBe("Só da igreja A");
+    expect(vista?.partes.map((p) => p.titulo)).toEqual(["Verso", "Refrão"]);
+    expect(await obterMusica(app, ctxB, daA.id)).toBeNull();
+    const forjado: ContextoIgreja = { ...ctxB, usuarioId: "ana", papel: "administrador" };
+    expect(await obterMusica(app, forjado, daA.id)).toBeNull();
+    expect(await obterMusica(app, ctxA, "nao-e-uuid")).toBeNull();
   });
 
   it("criar música respeita o papel", async () => {

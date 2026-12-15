@@ -18,6 +18,12 @@
 - **Produção importada em 2026-12-15** (igreja `decima-ieq`): migrations `0002_importacao` e `0003_rls_importacao` aplicadas e registradas em `drizzle.__drizzle_migrations`; 103 músicas, 386 partes, 50 cultos e 286 itens (233 ligados a músicas, 53 sem ligação). O md5 das partes no banco confere com o calculado localmente a partir do JSON (`50ec8027…f34b2`), ou seja, os graus chegaram byte a byte. A carga foi feita em lotes pelo SQL do gerador, que é idempotente: rodar de novo não duplica nada.
 - Ao aplicar migrations fora do `drizzle-kit`, registre também a linha em `drizzle.__drizzle_migrations` (`created_at` = `when` do journal).
 
+## Tela da música (2026-12-15)
+
+- `/[igreja]/musicas/[id]`: partes em ordem, escolha de tom (12 tons maiores, original sublinhado) e modo graus / acordes / graus + acordes. Tom e modo ficam na URL, então o link pode ser compartilhado já no tom do culto.
+- Conversão conforme a [ADR-0005](decisoes/ADR-0005-cifra-em-graus.md), agora implementada. Duas leituras da escrita do Rodrigo ainda precisam ser confirmadas: o baixo `/3` como terça do acorde e o significado de `(n)` colado ao grau.
+- Para conferir localmente com os dados reais: crie um banco `*_dev`, rode `db:migrar`, `db:seed` e `db:importar -- --igreja decima-ieq`, e entre pelo link mágico no console.
+
 ## Próxima etapa
 
 Depois da importação, seguir o roadmap. A primeira entrega é a tela da música com as partes em graus e a transposição para o tom do culto, conforme a ADR-0005, que precisa ser aprovada.
