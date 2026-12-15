@@ -70,15 +70,16 @@ export default async function TelaMusica({
     musica.tomOriginal ? `Tom original ${musica.tomOriginal}` : "Tom original não informado",
     musica.bpm ? `${musica.bpm} BPM` : null,
     musica.compasso,
+    musica.clima === "animada" ? "Animada" : musica.clima === "lenta" ? "Lenta" : null,
   ].filter(Boolean);
 
   // Links prontos sem cadastro: o salvo pela equipe, senão a busca do site já com título e artista.
   const externos = linksDeBusca(musica.titulo, musica.artista);
   const atalhos = [
     { rotulo: "Cifra Club", href: musica.linkCifra ?? externos.cifraClub },
-    { rotulo: "Letra", href: externos.letras },
+    { rotulo: "Letra", href: musica.linkLetra ?? externos.letras },
     { rotulo: "YouTube", href: musica.linkVideo ?? externos.youtube },
-    { rotulo: "Spotify", href: externos.spotify },
+    { rotulo: "Spotify", href: musica.linkSpotify ?? externos.spotify },
     ...(musica.linkAudio ? [{ rotulo: "Deezer", href: musica.linkAudio }] : []),
   ];
   const chip = (ativo: boolean) =>

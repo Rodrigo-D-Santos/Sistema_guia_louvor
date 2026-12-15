@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { combinaComBusca, lerFiltroUso, linksDeBusca, mesmaMusica, normalizarNome } from "../lib/dominio/busca";
+import { combinaComBusca, lerFiltroUso, linksDeBusca, melhorFicha, mesmaMusica, normalizarNome } from "../lib/dominio/busca";
 import { diaDaSemana, nomePadraoCulto } from "../lib/dominio/datas";
 
 describe("busca de músicas", () => {
@@ -13,6 +13,17 @@ describe("busca de músicas", () => {
     expect(mesmaMusica({ titulo: "Canção Exemplo", artista: null }, { titulo: "Canção Exemplo", artista: "Outra" })).toBe(true);
     expect(mesmaMusica({ titulo: "Canção Exemplo", artista: "Banda X" }, { titulo: "Canção Exemplo", artista: "Banda Y" })).toBe(false);
     expect(mesmaMusica({ titulo: "Canção", artista: null }, { titulo: "Canção Exemplo", artista: null })).toBe(false);
+  });
+
+  it("aceita variações do nome do artista quando um contém o outro", () => {
+    expect(mesmaMusica({ titulo: "Canção Exemplo", artista: "Fulano Silva" }, { titulo: "Canção Exemplo", artista: "Fulano Silva de Souza" })).toBe(true);
+    expect(mesmaMusica({ titulo: "Canção Exemplo", artista: "Banda X Ao Vivo" }, { titulo: "Canção Exemplo", artista: "Banda X" })).toBe(true);
+    expect(mesmaMusica({ titulo: "Canção Exemplo", artista: "Fulano" }, { titulo: "Canção Exemplo", artista: "Fulanoide" })).toBe(false);
+    const fichas = [
+      { id: 1, titulo: "Canção Exemplo", artista: "Banda X Ao Vivo" },
+      { id: 2, titulo: "Canção Exemplo", artista: "Banda X" },
+    ];
+    expect(melhorFicha(fichas, { titulo: "Canção Exemplo", artista: "banda x" })?.id).toBe(2);
   });
 
   it("busca por palavras no título ou artista, sem acento", () => {

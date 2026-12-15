@@ -22,10 +22,26 @@ type Nomeada = { titulo: string; artista: string | null };
  * Se a ficha da igreja não tem artista, o título basta. Versões diferentes do mesmo título
  * com artistas diferentes NÃO são reaproveitadas (são gravações distintas).
  */
+/**
+ * Mesma música: mesmo título normalizado e artistas compatíveis. A igreja costuma cantar uma só
+ * versão, e o nome do artista varia entre fontes ("Gabriel Guedes" e "Gabriel Guedes de Almeida",
+ * "Drops" e "Drops INA"): basta um nome conter o outro. Ficha sem artista casa com qualquer um.
+ */
 export function mesmaMusica(ficha: Nomeada, faixa: Nomeada): boolean {
   if (normalizarNome(ficha.titulo) !== normalizarNome(faixa.titulo)) return false;
   const a = normalizarNome(ficha.artista);
-  return a === "" || a === normalizarNome(faixa.artista);
+  const b = normalizarNome(faixa.artista);
+  if (a === "" || a === b) return true;
+  if (b === "") return false;
+  const contem = (x: string, y: string) => ` ${x} `.includes(` ${y} `);
+  return contem(a, b) || contem(b, a);
+}
+
+/** Entre várias fichas compatíveis, prefere a de artista idêntico. */
+export function melhorFicha<T extends Nomeada>(fichas: T[], faixa: Nomeada): T | undefined {
+  const candidatas = fichas.filter((f) => mesmaMusica(f, faixa));
+  const b = normalizarNome(faixa.artista);
+  return candidatas.find((f) => normalizarNome(f.artista) === b) ?? candidatas[0];
 }
 
 /** A ficha da igreja contém todas as palavras buscadas (no título ou no artista). */

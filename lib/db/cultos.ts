@@ -15,7 +15,7 @@ import {
   type NovoCulto,
   type NovoItem,
 } from "../dominio/culto";
-import { mesmaMusica } from "../dominio/busca";
+import { melhorFicha } from "../dominio/busca";
 import { nomePadraoCulto } from "../dominio/datas";
 import { validarNovaMusica } from "../dominio/musica";
 import { exigirPermissao } from "../dominio/permissoes";
@@ -242,7 +242,7 @@ export async function adicionarDoCatalogo(
       .select({ id: musicas.id, titulo: musicas.titulo, artista: musicas.artista, letra: musicas.letra, linkVideo: musicas.linkVideo })
       .from(musicas)
       .where(eq(musicas.igrejaId, ctx.igrejaId));
-    let ficha = fichas.find((f) => mesmaMusica(f, faixa));
+    let ficha = melhorFicha(fichas, faixa);
     const criada = !ficha;
     if (!ficha) {
       exigirPermissao(ctx.papel, "editar_repertorio");

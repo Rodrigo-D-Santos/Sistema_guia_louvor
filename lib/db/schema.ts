@@ -157,6 +157,11 @@ export const musicas = pgTable(
     linkVideo: text("link_video"),
     linkAudio: text("link_audio"),
     linkCifra: text("link_cifra"),
+    // Links da versão que a igreja canta (planilha antiga do Rodrigo e cadastro manual).
+    linkSpotify: text("link_spotify"),
+    linkLetra: text("link_letra"),
+    // "animada" ou "lenta": ajuda a escolher músicas para o momento do culto.
+    clima: text("clima"),
     capaUrl: text("capa_url"),
     // Identifica a origem de um registro importado, para que a importação
     // possa rodar de novo sem duplicar. Nulo para músicas criadas no app.
