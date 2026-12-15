@@ -43,7 +43,14 @@
 
 ## Próxima etapa
 
-**Montagem pelo culto (2026-12-15, na branch, sem deploy e sem migração).**
+**Publicado em 2026-12-15 com aval do Rodrigo:** commit `1359ed5`, Worker `64954a47-b4c5-4e0b-a5d8-3f7647947fbc`.
+- A migração `0007_letra_fonte` foi aplicada e registrada (hash `e4d3b12f…`, `created_at` 1797359936991).
+- O banco continua íntegro: 104 músicas, 386 partes e 286 itens.
+- O segredo `YOUTUBE_API_KEY` foi definido pelo Rodrigo.
+- Verificação: `/entrar` respondeu HTTP 200 e `/decima-ieq/cultos` sem sessão respondeu HTTP 307.
+- Falta testar com sessão iniciada: adicionar uma música pela busca do culto e conferir a letra e o vídeo.
+
+**Montagem pelo culto (2026-12-15).**
 - Novo culto: `FormularioCulto` (data, dia da semana ao vivo, ocasião em chips, nome opcional via `nomePadraoCulto`). Ao criar, redireciona para `?editar=1`.
 - Busca no culto: `BuscaNoCulto` em `app/[igreja]/cultos/[id]/page.tsx`, com repertório e Deezer. Adicionar com um toque chama `adicionarDoRepertorio` ou `adicionarFaixaAoCulto`. O `FormularioItem` com o select foi removido.
 - `adicionarDoCatalogo` (`lib/db/cultos.ts`) roda numa transação. Exige `montar_culto` e também `editar_repertorio` quando precisa criar a ficha. A comparação entre versões fica em `mesmaMusica` (`lib/dominio/busca.ts`). Testes em `tests/cultos.test.ts` (reuso, criação, isolamento, papéis e arquivado) e `tests/busca.test.ts`.
