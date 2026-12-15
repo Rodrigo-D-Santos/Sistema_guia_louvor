@@ -50,7 +50,7 @@
 - Verificação: `/entrar` respondeu HTTP 200 e `/decima-ieq/cultos` sem sessão respondeu HTTP 307.
 - Falta testar com sessão iniciada: adicionar uma música pela busca do culto e conferir a letra e o vídeo.
 
-**Nova identidade visual (2026-12-15, na branch, aguardando aval para publicar):**
+**Nova identidade visual (2026-12-15, publicada no Worker `0fb6b9d9-f799-4c97-a5e9-74fc5ea81e9c`, sem migração):**
 - Definida com a skill `ui-ux-pro-max`, instalada em `~/.claude/skills` depois de revisar o código. A skill só faz buscas locais.
 - Cores: roxo como principal (escala `indigo` redefinida em `app/globals.css`), neutros arroxeados (`slate` redefinida) e dourado de destaque (`ouro-*`).
 - Fontes: Poppins nos títulos e Inter no texto, carregadas do Google Fonts.
