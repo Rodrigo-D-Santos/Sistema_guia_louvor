@@ -4,7 +4,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type { Db } from "./conexao";
 import { naIgreja, type ContextoIgreja, type Tx } from "./contexto";
-import { cultoItens, cultos, musicas, type Culto, type CultoItem } from "./schema";
+import { cultoItens, cultos, musicas, musicaPartes, type Culto, type CultoItem } from "./schema";
 import {
   esquemaAjusteItem,
   esquemaItem,
@@ -66,6 +66,47 @@ export async function obterCulto(db: Db, ctx: ContextoIgreja, id: string): Promi
 }
 
 export type Uso = { cultoId: string; data: string; nome: string; ocasiao: string | null };
+
+/** Material de palco apenas para as músicas que fazem parte da ordem do culto. */
+export async function obterPalco(db: Db, ctx: ContextoIgreja, id: string) {
+  exigirPermissao(ctx.papel, "ver_equipe");
+  const culto = await obterCulto(db, ctx, id);
+  if (!culto) return null;
+
+  const ordem = itensPrincipais(culto.itens);
+  const ids = [...new Set(ordem.flatMap((item) => item.musicaId ? [item.musicaId] : []))];
+  const material = ids.length === 0 ? [] : await naIgreja(db, ctx, (tx) =>
+    tx.select({
+      id: musicas.id,
+      tomOriginal: musicas.tomOriginal,
+      tomCifra: musicas.tomCifra,
+      cifra: musicas.cifra,
+      letra: musicas.letra,
+      parte: { id: musicaPartes.id, titulo: musicaPartes.titulo, conteudo: musicaPartes.conteudo },
+    }).from(musicas)
+      .leftJoin(musicaPartes, and(eq(musicaPartes.igrejaId, ctx.igrejaId), eq(musicaPartes.musicaId, musicas.id)))
+      .where(and(eq(musicas.igrejaId, ctx.igrejaId), inArray(musicas.id, ids)))
+      .orderBy(asc(musicaPartes.ordem)),
+  );
+  type Linha = (typeof material)[number];
+  const porId = new Map<string, Omit<Linha, "parte"> & { partes: NonNullable<Linha["parte"]>[] }>();
+  for (const { parte, ...dados } of material) {
+    const musica = porId.get(dados.id) ?? { ...dados, partes: [] };
+    if (parte) musica.partes.push(parte);
+    porId.set(dados.id, musica);
+  }
+  return {
+    nome: culto.nome,
+    ordem: ordem.map((item) => ({
+      id: item.id,
+      titulo: item.tituloRegistrado,
+      tomCombinado: item.tom,
+      cantor: item.cantor,
+      observacao: item.observacao,
+      musica: item.musicaId ? porId.get(item.musicaId) ?? null : null,
+    })),
+  };
+}
 
 /** Cultos em que a música aparece (setlist ou cifra), do mais recente para o mais antigo. */
 export async function historicoDaMusica(db: Db, ctx: ContextoIgreja, musicaId: string): Promise<Uso[]> {

@@ -65,6 +65,12 @@ export default async function TelaCulto({
         </div>
       </header>
 
+      {!editando && culto.itens.length > 0 && (
+        <Link href={`${base}/palco`} className="flex min-h-14 items-center justify-center rounded-xl bg-indigo-600 px-4 font-semibold text-white hover:bg-indigo-700">
+          Abrir modo palco
+        </Link>
+      )}
+
       {culto.observacoes && (
         <p className="whitespace-pre-line rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{culto.observacoes}</p>
       )}

@@ -5,7 +5,7 @@
 - **Responsável:** Rodrigo.
 - **Repositório:** [Sistema_guia_louvor](https://github.com/Rodrigo-D-Santos/Sistema_guia_louvor).
 - **Produto:** LouvorApp, nome sugerido.
-- **Implementação:** fundação pronta. O banco de produção no Supabase (São Paulo) recebeu as migrações e o cadastro inicial. O código do login Google foi preparado com cadastro fechado. Worker publicado com Hyperdrive e cache desligado. Faltam as credenciais OAuth e a validação do acesso autenticado ([passos](16-publicacao-passos.md)). Em 2026-12-15 entrou a importação do inventário e do histórico (tabelas `musica_partes`, `cultos`, `culto_itens`, com RLS e chaves compostas por igreja); a aplicação em produção aguarda a aprovação de Rodrigo.
+- **Implementação:** Worker publicado com Hyperdrive e cache desligado. O login Google de produção está em modo de teste com cadastro fechado. O Supabase em São Paulo recebeu as migrações até 0005 e o inventário e histórico da Décima IEQ. O modo palco está na branch do PR #1 e aguarda aval para deploy. Veja o [handoff](05-handoff.md).
 - **Validação:** documentação inicial; sem testes com usuários, pesquisa jurídica ou provas de integração.
 
 ## Confirmado pelo relato
@@ -65,7 +65,7 @@ Veja os impactos em [questões abertas](08-questoes-abertas.md).
 
 ## Próxima ação
 
-Em 2026-12-15 foram publicados cultos, edição de música (cifra colada com transposição, letra, graus), catálogo Deezer e o redesenho para o celular (migrações até 0005 na produção). Próximo: modo palco a partir do culto, depois Pessoas e Escalas. Detalhes e ordem no [handoff](05-handoff.md#próxima-etapa).
+Em 2026-12-15 foram publicados cultos, edição de música (cifra colada com transposição, letra, graus), catálogo Deezer e o redesenho para o celular (migrações até 0005 na produção). O modo palco a partir do culto está implementado na branch e aguarda aval para deploy. Próximo: Pessoas, seguido de Escalas. Detalhes e ordem no [handoff](05-handoff.md#próxima-etapa).
 
 ## Entrega de 2026-12-14
 

@@ -1,7 +1,7 @@
 // Cultos: montagem, histórico e isolamento entre igrejas, num Postgres real.
 // Mesmo banco descartável de tests/isolamento.test.ts (nome terminando em "_teste").
 
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { criarDb, type Db } from "../lib/db/conexao";
@@ -15,10 +15,11 @@ import {
   listarCultos,
   moverItem,
   obterCulto,
+  obterPalco,
   removerItem,
   resumoDeUso,
 } from "../lib/db/cultos";
-import { cultoItens, cultos, igrejas, membros, musicas, user } from "../lib/db/schema";
+import { cultoItens, cultos, igrejas, membros, musicas, musicaPartes, user } from "../lib/db/schema";
 import { SemPermissao } from "../lib/dominio/permissoes";
 
 const urlAdmin = process.env.TEST_DATABASE_URL_ADMIN;
@@ -147,5 +148,23 @@ describe.skipIf(!seguro)("cultos (Postgres real)", () => {
     await expect(ajustarItem(app, ctxLeitorA, culto.itens[0].id, { tom: "C" })).rejects.toBeInstanceOf(SemPermissao);
     await expect(criarCulto(app, ctxA, { data: "20/12", nome: "Data errada" })).rejects.toThrow(/data/i);
     await expect(adicionarItem(app, ctxA, culto.id, { musicaId: musicaA2, tom: "H" })).rejects.toThrow(/Tom inválido/);
+  });
+
+  it("palco permite leitura pelo papel leitor e isola culto, letras e partes por igreja", async () => {
+    const culto = await criarCulto(app, ctxA, { data: "2026-12-27", nome: "Culto de teste do palco" });
+    const primeiro = await adicionarItem(app, ctxA, culto.id, { musicaId: musicaA1, tom: "G" });
+    await adicionarItem(app, ctxA, culto.id, { musicaId: musicaA2, tom: "D" });
+    const repeticao = await adicionarItem(app, ctxA, culto.id, { musicaId: musicaA1, tom: "A" });
+    await admin.insert(musicaPartes).values({ igrejaId: ctxA.igrejaId, musicaId: musicaA1, ordem: 1, titulo: "Entrada", conteudo: "1 5 6m 4" });
+    await admin.update(musicas).set({ letra: "Letra de teste da igreja A" }).where(eq(musicas.id, musicaA1));
+    const palco = await obterPalco(app, ctxLeitorA, culto.id);
+    expect(palco?.ordem.map((item) => item.tomCombinado)).toEqual(["G", "D", "A"]);
+    expect(palco?.ordem[0]).toMatchObject({
+      id: primeiro.id,
+      musica: { letra: "Letra de teste da igreja A", partes: [{ conteudo: "1 5 6m 4" }] },
+    });
+    expect(palco?.ordem[2].id).toBe(repeticao.id);
+    expect(await obterPalco(app, ctxB, culto.id)).toBeNull();
+    expect(await obterPalco(app, { ...ctxA, usuarioId: ctxB.usuarioId }, culto.id)).toBeNull();
   });
 });

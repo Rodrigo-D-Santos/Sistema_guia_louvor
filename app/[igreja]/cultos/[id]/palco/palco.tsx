@@ -1,0 +1,97 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+
+type Item = {
+  id: string;
+  titulo: string;
+  tomCombinado: string | null;
+  tom: string | null;
+  cantor: string | null;
+  observacao: string | null;
+  letra: string | null;
+  partes: { id: string; titulo: string; conteudo: string }[];
+  cifra: string | null;
+  cifraSemTomConfirmado: boolean;
+};
+
+export function Palco({ nome, ordem, voltar }: { nome: string; ordem: Item[]; voltar: string }) {
+  const [indice, selecionar] = useState(0);
+  const [mostrarCifra, alternarCifra] = useState(false);
+  const conteudo = useRef<HTMLElement>(null);
+  const item = ordem[indice];
+  const ultimo = ordem.length - 1;
+
+  useEffect(() => {
+    if (conteudo.current) conteudo.current.scrollTop = 0;
+  }, [indice, mostrarCifra]);
+
+  useEffect(() => {
+    if (ultimo < 0) return;
+    function porTeclado(evento: KeyboardEvent) {
+      if (evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
+      if (evento.key !== "ArrowLeft" && evento.key !== "ArrowRight") return;
+      evento.preventDefault();
+      const passo = evento.key === "ArrowLeft" ? -1 : 1;
+      selecionar((posicao) => Math.max(0, Math.min(ultimo, posicao + passo)));
+    }
+    window.addEventListener("keydown", porTeclado);
+    return () => window.removeEventListener("keydown", porTeclado);
+  }, [ultimo]);
+
+  const cifraVisivel = item?.cifra && (mostrarCifra || !item.letra);
+  const botao = "min-h-14 rounded-xl bg-indigo-600 px-2 text-lg font-semibold text-white enabled:hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-400";
+  return (
+    <main data-modo-palco className="flex h-dvh flex-col overflow-hidden bg-slate-950 text-white">
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-800 px-4 py-2">
+        <span className="truncate text-slate-300">{nome}</span>
+        <Link href={voltar} className="flex min-h-11 shrink-0 items-center px-2 underline">Sair do palco</Link>
+      </header>
+      <section ref={conteudo} className="flex-1 overflow-auto px-4 py-5 sm:px-8">
+        {item ? (
+          <div className="mx-auto max-w-4xl">
+            <div aria-live="polite" className="mb-5 space-y-2">
+              <p className="text-slate-300">{indice + 1} de {ordem.length}{item.cantor ? ` · ${item.cantor}` : ""}</p>
+              <h1 className="break-words text-3xl font-bold sm:text-5xl">{item.titulo}</h1>
+              <p className="text-xl font-semibold text-indigo-200">
+                {item.tom ? `${item.tomCombinado ? "Tom do culto" : "Tom original"} · ${item.tom}` : "Tom a definir"}
+              </p>
+            </div>
+            {item.observacao && <p className="mb-5 whitespace-pre-wrap break-words text-amber-100">{item.observacao}</p>}
+            {item.letra && item.cifra && (
+              <button type="button" onClick={() => alternarCifra(!mostrarCifra)} className="mb-4 min-h-11 rounded-lg border border-slate-500 px-3">
+                {cifraVisivel ? "Ver letra" : "Ver cifra"}
+              </button>
+            )}
+            {cifraVisivel ? (
+              <>
+                {item.cifraSemTomConfirmado && <p className="mb-3 text-amber-100">Cifra sem tom de origem confirmado. Confira os acordes antes de tocar.</p>}
+                <pre className="overflow-x-auto pb-4 text-xl leading-relaxed">{item.cifra}</pre>
+              </>
+            ) : item.letra ? (
+              <p className="whitespace-pre-wrap break-words text-2xl leading-relaxed sm:text-4xl">{item.letra}</p>
+            ) : item.partes.length > 0 ? (
+              item.partes.map((parte) => (
+                <article key={parte.id} className="mb-5">
+                  <h2 className="mb-2 text-lg font-semibold text-indigo-200">{parte.titulo}</h2>
+                  <p className="whitespace-pre-wrap break-words font-mono text-xl leading-relaxed">{parte.conteudo}</p>
+                </article>
+              ))
+            ) : (
+              <p className="text-lg text-slate-300">Sem letra ou cifra cadastrada para este item.</p>
+            )}
+          </div>
+        ) : (
+          <p className="text-xl">O repertório deste culto ainda não foi montado.</p>
+        )}
+      </section>
+      {item && (
+        <footer className="grid shrink-0 grid-cols-2 gap-3 border-t border-slate-800 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <button type="button" className={botao} disabled={indice === 0} onClick={() => selecionar(indice - 1)}>← Anterior</button>
+          <button type="button" className={botao} disabled={indice === ultimo} onClick={() => selecionar(indice + 1)}>Próxima →</button>
+        </footer>
+      )}
+    </main>
+  );
+}

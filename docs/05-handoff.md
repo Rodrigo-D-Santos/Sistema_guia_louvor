@@ -47,7 +47,7 @@ Estado em 2026-12-15 (tudo publicado em https://tomguia.rodrigo10ieq.workers.dev
 
 Ordem combinada com o Rodrigo para continuar:
 
-1. **Modo palco / acesso rápido no culto:** a partir do culto, passar de uma música para a próxima no tom combinado (botões "anterior/próxima"), tela cheia e letra grande, sem menus. É o que ele mais quer: "abrir no sistema e ter acesso mais rápido, direcional, para a parte prática do momento de louvor".
+1. **Modo palco implementado na branch, aguardando aval para deploy.** Na tela de um culto com repertório, use **Abrir modo palco**. A ordem segue o setlist, com as cifras do documento como alternativa. A tela ocupa a área visível, tem letra grande, botões fixos e setas do teclado. A cifra usa a transposição existente quando o tom de origem é conhecido. Para músicas que só têm partes em graus, a escrita fica como cadastrada. A consulta exige acesso à igreja, com teste de isolamento e leitura pelo papel leitor. Esta etapa não cria migração.
 2. **Pessoas:** convidar membros (por e-mail Google; o app está em modo de teste no Google Cloud, então cada pessoa também precisa ser adicionada como usuária de teste até a verificação do app), definir papel, e cadastro de cantores com tom preferido por música (SPEC-0002). O campo `culto_itens.cantor` hoje é texto livre; ligar a pessoas sem perder o texto.
 3. **Escalas:** quem toca e quem canta em cada culto, conflito e excesso de escalação (RF-42 a RF-44, `docs/12-requisitos-2026-12.md`).
 4. Depois: duplicar culto, publicar/encerrar com histórico de tons (RF-16), refinar a escrita em graus (regras na ADR-0005).
