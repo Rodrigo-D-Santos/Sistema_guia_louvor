@@ -30,7 +30,7 @@
 - `/[igreja]/cultos`: lista do mais recente ao mais antigo (os 50 importados aparecem) e formulário **Novo culto** (data sugerida: próximo domingo).
 - `/[igreja]/cultos/[id]`: ordem do culto com tom e quem canta; quem tem `montar_culto` adiciona músicas do repertório, sobe/desce e tira; quem tem `editar_tom_item` (inclui cantor e músico, RF-15) ajusta tom e cantor. O link da música abre já no tom do item. Cultos importados mostram também as "cifras no documento".
 - Tela da música mostra o **histórico** de cultos; a lista de músicas tem **busca** (sem acento) e "quantas vezes / última vez".
-- Migração `0004_itens_com_tom` (colunas `tom`, `cantor`, `observacao` em `culto_itens`, todas opcionais). **Precisa ser aplicada na produção antes do deploy.**
+- Migração `0004_itens_com_tom` (colunas `tom`, `cantor`, `observacao` em `culto_itens`, todas opcionais). Aplicada na produção em 2026-12-15 (com aval do Rodrigo; 286 itens intactos) e site publicado (versão `de549bad`).
 - Testes em `tests/cultos.test.ts` (montagem, papéis, isolamento e música de outra igreja).
 - Prioridade definida pelo Rodrigo: funcionalidades primeiro; a escrita em graus será refinada depois (regras na ADR-0005).
 
