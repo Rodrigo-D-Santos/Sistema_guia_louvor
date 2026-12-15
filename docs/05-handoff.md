@@ -43,6 +43,8 @@
 
 ## Próxima etapa
 
+**Deploy da busca e do player:** commit `2e8f71a`, versão `b7ae7e55-5482-48c3-9429-0fb9a79dc627`, sem migração. CI verde com 74 testes, incluindo validação da URL oficial do player. Após o deploy, a entrada respondeu HTTP 200 com Google e o palco sem sessão redirecionou para `/entrar` (HTTP 307). O navegador de teste recebeu a verificação de segurança do Chordify. Falta confirmar a grade de acordes em um celular com sessão iniciada.
+
 **Palco ao vivo:** em **Buscar cifra**, digite nome, artista ou trecho e abra os resultados do Cifra Club ou do Chordify em outra aba. No Chordify, selecione a gravação, copie o código em **⋯ → Incorporar (Embed)**, volte ao palco e clique em **Ver aqui**. O LouvorApp valida o endereço e monta o [player oficial](https://support.chordify.net/hc/en-us/articles/360002155838-How-to-embed-Chordify-on-your-website-or-blog). O material da faixa fica com o provedor e a seleção é temporária. **Voltar à ordem** recupera o item atual do culto. A busca aponta para os resultados, e a escolha da gravação é manual. O tom exibido pelo player corresponde à gravação selecionada.
 
 Estado em 2026-12-15 (tudo publicado em https://tomguia.rodrigo10ieq.workers.dev, migrações 0000 a 0005 aplicadas): cultos (lista, tela, montagem com tom e cantor), músicas (busca, histórico, edição, cifra colada com transposição, letra, partes em graus), catálogo Deezer e redesenho para o celular.
