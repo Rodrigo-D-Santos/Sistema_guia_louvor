@@ -1,11 +1,11 @@
 # TomGuia — estado
 
-- **Atualização:** 2026-12-14.
+- **Atualização:** 2026-12-15.
 - **Fase:** definição.
 - **Responsável:** Rodrigo.
 - **Repositório:** [Sistema_guia_louvor](https://github.com/Rodrigo-D-Santos/Sistema_guia_louvor).
 - **Produto:** TomGuia, nome sugerido.
-- **Implementação:** fundação pronta. O banco de produção no Supabase (São Paulo) recebeu as migrações e o cadastro inicial. O código do login Google foi preparado com cadastro fechado. Worker publicado com Hyperdrive e cache desligado. Faltam as credenciais OAuth e a validação do acesso autenticado ([passos](16-publicacao-passos.md)).
+- **Implementação:** fundação pronta. O banco de produção no Supabase (São Paulo) recebeu as migrações e o cadastro inicial. O código do login Google foi preparado com cadastro fechado. Worker publicado com Hyperdrive e cache desligado. Faltam as credenciais OAuth e a validação do acesso autenticado ([passos](16-publicacao-passos.md)). Em 2026-12-15 entrou a importação do inventário e do histórico (tabelas `musica_partes`, `cultos`, `culto_itens`, com RLS e chaves compostas por igreja); a aplicação em produção aguarda a aprovação de Rodrigo.
 - **Validação:** documentação inicial; sem testes com usuários, pesquisa jurídica ou provas de integração.
 
 ## Confirmado pelo relato

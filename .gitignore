@@ -18,3 +18,6 @@ next-env.d.ts
 .vinext/
 .cloudflare/
 *.tsbuildinfo
+
+# Dados reais da igreja (nomes, links de documentos, trechos de letras). Repositório é público.
+/data/privado/

@@ -10,6 +10,8 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  date,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -138,11 +140,117 @@ export const musicas = pgTable(
     // Grafia preservada como digitada (ex.: "C#", "Db", "Em"). Ver RN-07.
     tomOriginal: text("tom_original"),
     bpm: integer("bpm"),
+    // Ex.: "4/4", "6/8". Texto livre, como veio da fonte.
+    compasso: text("compasso"),
+    // Notas que ainda não têm lugar próprio no modelo (tons de quem canta,
+    // links de referência), guardadas como escritas na fonte.
+    observacoes: text("observacoes"),
+    // Identifica a origem de um registro importado, para que a importação
+    // possa rodar de novo sem duplicar. Nulo para músicas criadas no app.
+    chaveImportacao: text("chave_importacao"),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
     criadoPor: text("criado_por").references(() => user.id, { onDelete: "set null" }),
   },
-  (t) => [index("musicas_igreja_titulo_idx").on(t.igrejaId, t.titulo)],
+  (t) => [
+    index("musicas_igreja_titulo_idx").on(t.igrejaId, t.titulo),
+    // Alvo das chaves estrangeiras compostas: garante que uma parte ou um item
+    // de culto só aponte para música da MESMA igreja.
+    uniqueIndex("musicas_igreja_id_uq").on(t.igrejaId, t.id),
+    uniqueIndex("musicas_importacao_uq").on(t.igrejaId, t.chaveImportacao),
+  ],
+);
+
+// Partes de uma música ("Primeira parte", "Refrão"...) com a cifra em graus.
+// O conteúdo é guardado exatamente como escrito (uma linha por compasso/frase);
+// nenhuma conversão de graus acontece no banco (ADR-0005).
+export const musicaPartes = pgTable(
+  "musica_partes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    igrejaId: uuid("igreja_id")
+      .notNull()
+      .default(sql`(current_setting('app.igreja_id', true))::uuid`)
+      .references(() => igrejas.id, { onDelete: "cascade" }),
+    musicaId: uuid("musica_id").notNull(),
+    ordem: integer("ordem").notNull(),
+    titulo: text("titulo").notNull(),
+    conteudo: text("conteudo").notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: "musica_partes_musica_fk",
+      columns: [t.igrejaId, t.musicaId],
+      foreignColumns: [musicas.igrejaId, musicas.id],
+    }).onDelete("cascade"),
+    uniqueIndex("musica_partes_ordem_uq").on(t.musicaId, t.ordem),
+  ],
+);
+
+// Um culto (ou ocasião) numa data. "nome" é o título do documento de origem
+// ou o dado pelo líder; "ocasiao" é o motivo (Ceia, Primícias...).
+export const cultos = pgTable(
+  "cultos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    igrejaId: uuid("igreja_id")
+      .notNull()
+      .default(sql`(current_setting('app.igreja_id', true))::uuid`)
+      .references(() => igrejas.id, { onDelete: "cascade" }),
+    data: date("data").notNull(),
+    nome: text("nome").notNull(),
+    ocasiao: text("ocasiao"),
+    observacoes: text("observacoes"),
+    linkDocumento: text("link_documento"),
+    chaveImportacao: text("chave_importacao"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("cultos_igreja_data_idx").on(t.igrejaId, t.data),
+    uniqueIndex("cultos_igreja_id_uq").on(t.igrejaId, t.id),
+    uniqueIndex("cultos_importacao_uq").on(t.igrejaId, t.chaveImportacao),
+  ],
+);
+
+// De onde vem a lista de músicas de um culto:
+// - "setlist": ordem escrita do culto (o que se planejou tocar, na ordem);
+// - "cifra": músicas cuja cifra estava no documento do culto (ordem do documento).
+export const fonteItemCulto = pgEnum("fonte_item_culto", ["setlist", "cifra"]);
+
+export const cultoItens = pgTable(
+  "culto_itens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    igrejaId: uuid("igreja_id")
+      .notNull()
+      .default(sql`(current_setting('app.igreja_id', true))::uuid`)
+      .references(() => igrejas.id, { onDelete: "cascade" }),
+    cultoId: uuid("culto_id").notNull(),
+    fonte: fonteItemCulto("fonte").notNull(),
+    posicao: integer("posicao").notNull(),
+    // Nulo quando o título registrado não corresponde a uma única música do repertório.
+    musicaId: uuid("musica_id"),
+    // Como estava escrito no culto. Preserva o histórico mesmo se a música for renomeada.
+    tituloRegistrado: text("titulo_registrado").notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: "culto_itens_culto_fk",
+      columns: [t.igrejaId, t.cultoId],
+      foreignColumns: [cultos.igrejaId, cultos.id],
+    }).onDelete("cascade"),
+    // Sem cascade: apagar uma música usada em culto é bloqueado (histórico não se perde).
+    foreignKey({
+      name: "culto_itens_musica_fk",
+      columns: [t.igrejaId, t.musicaId],
+      foreignColumns: [musicas.igrejaId, musicas.id],
+    }),
+    uniqueIndex("culto_itens_posicao_uq").on(t.cultoId, t.fonte, t.posicao),
+    index("culto_itens_musica_idx").on(t.musicaId),
+  ],
 );
 
 export type Papel = (typeof papel.enumValues)[number];
 export type Musica = typeof musicas.$inferSelect;
+export type MusicaParte = typeof musicaPartes.$inferSelect;
+export type Culto = typeof cultos.$inferSelect;
+export type CultoItem = typeof cultoItens.$inferSelect;

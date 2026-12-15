@@ -41,6 +41,7 @@
     "test": "vitest run",
     "db:gerar": "drizzle-kit generate",
     "db:migrar": "drizzle-kit migrate",
-    "db:seed": "tsx scripts/seed.ts"
+    "db:seed": "tsx scripts/seed.ts",
+    "db:importar": "tsx scripts/importar.ts"
   }
 }
