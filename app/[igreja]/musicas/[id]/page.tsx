@@ -6,6 +6,8 @@ import { formatarData } from "@/lib/dominio/datas";
 import { segmentarLinha, TONS_MAIORES } from "@/lib/dominio/graus";
 import { interpretarTom } from "@/lib/dominio/tom";
 import { exigirContexto, obterDb } from "@/lib/servidor";
+import { TamanhoFonte } from "@/app/_ui/tamanho-fonte";
+import { SeloTom } from "@/app/_ui/tom";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +15,7 @@ type Modo = "graus" | "acordes" | "ambos";
 const MODOS: { valor: Modo; rotulo: string }[] = [
   { valor: "graus", rotulo: "Graus" },
   { valor: "acordes", rotulo: "Acordes" },
-  { valor: "ambos", rotulo: "Graus + acordes" },
+  { valor: "ambos", rotulo: "Ambos" },
 ];
 
 export default async function TelaMusica({
@@ -53,19 +55,47 @@ export default async function TelaMusica({
     musica.compasso,
   ].filter(Boolean);
 
+  const busque = encodeURIComponent(`${musica.titulo} ${musica.artista ?? ""}`.trim());
+  const atalhos = [
+    { rotulo: "Cifra Club", href: `https://www.cifraclub.com.br/?q=${busque}` },
+    { rotulo: "Letra", href: `https://www.letras.mus.br/?q=${busque}` },
+    { rotulo: "YouTube", href: `https://www.youtube.com/results?search_query=${busque}` },
+    { rotulo: "Spotify", href: `https://open.spotify.com/search/${busque}` },
+  ];
+  const chip = (ativo: boolean) =>
+    `flex h-9 min-w-9 shrink-0 items-center justify-center rounded-lg px-2 text-sm font-medium ${
+      ativo ? "bg-indigo-600 text-white" : "border border-slate-200 bg-white text-slate-700"
+    }`;
+
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
       <header className="flex flex-col gap-1">
         <Link href={`/${ctx.igrejaSlug}/musicas`} className="text-sm text-slate-500">
-          ← Músicas · {ctx.igrejaNome}
+          ← Músicas
         </Link>
-        <h1 className="text-2xl font-semibold">{musica.titulo || "Sem título"}</h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight">{musica.titulo || "Sem título"}</h1>
+          <SeloTom tom={tom} grande />
+        </div>
         <p className="text-sm text-slate-500">{detalhes.join(" · ")}</p>
+        <nav aria-label="Abrir em outros sites" className="mt-1 flex flex-wrap gap-2">
+          {atalhos.map((a) => (
+            <a
+              key={a.rotulo}
+              href={a.href}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-600 hover:border-slate-400"
+            >
+              {a.rotulo} ↗
+            </a>
+          ))}
+        </nav>
       </header>
 
-      <section className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="w-16 text-sm text-slate-500">Tom</span>
+      {/* Barra fixa: trocar tom e modo sem rolar de volta ao topo no meio da música. */}
+      <section className="sticky top-12 z-10 -mx-4 flex flex-col gap-2 border-y border-slate-200 bg-slate-50/95 px-4 py-2 backdrop-blur">
+        <div className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1" role="group" aria-label="Tom">
           {TONS_MAIORES.map((t) => {
             const atual = semMenor(tom) === t;
             const original = semMenor(musica.tomOriginal) === t;
@@ -75,47 +105,44 @@ export default async function TelaMusica({
                 href={link({ tom: t, modo: modo === "graus" ? "acordes" : modo })}
                 aria-current={atual ? "true" : undefined}
                 title={original ? "Tom original" : undefined}
-                className={`min-w-10 rounded-md border px-2 py-1 text-center text-sm ${
-                  atual ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 hover:border-slate-400"
-                } ${original && !atual ? "font-semibold underline" : ""}`}
+                className={`${chip(atual)} ${original && !atual ? "ring-2 ring-indigo-200" : ""}`}
               >
                 {t}
               </Link>
             );
           })}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="w-16 text-sm text-slate-500">Mostrar</span>
-          {MODOS.map((m) => (
-            <Link
-              key={m.valor}
-              href={link({ modo: m.valor })}
-              aria-current={modo === m.valor ? "true" : undefined}
-              className={`rounded-md border px-3 py-1 text-sm ${
-                modo === m.valor ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 hover:border-slate-400"
-              } ${!tom && m.valor !== "graus" ? "pointer-events-none opacity-40" : ""}`}
-            >
-              {m.rotulo}
-            </Link>
-          ))}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex rounded-lg border border-slate-200 bg-white p-0.5" role="group" aria-label="Mostrar">
+            {MODOS.map((m) => (
+              <Link
+                key={m.valor}
+                href={link({ modo: m.valor })}
+                aria-current={modo === m.valor ? "true" : undefined}
+                className={`rounded-md px-3 py-1.5 text-sm ${
+                  modo === m.valor ? "bg-slate-900 text-white" : "text-slate-600"
+                } ${!tom && m.valor !== "graus" ? "pointer-events-none opacity-40" : ""}`}
+              >
+                {m.rotulo}
+              </Link>
+            ))}
+          </div>
+          <TamanhoFonte alvo="cifra" />
         </div>
-        {!tom && <p className="text-sm text-slate-500">Escolha um tom para ver os acordes.</p>}
-        {tom && modo !== "graus" && (
-          <p className="text-xs text-slate-400">
-            Acordes calculados a partir dos graus, só na tela. O texto anotado não é alterado.
-          </p>
-        )}
       </section>
+      {!tom && <p className="text-sm text-slate-500">Escolha um tom para ver os acordes.</p>}
 
       {musica.observacoes && (
-        <p className="whitespace-pre-line rounded-lg bg-amber-50 p-4 text-sm text-amber-900">{musica.observacoes}</p>
+        <p className="whitespace-pre-line break-words rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+          <TextoComLinks texto={musica.observacoes} />
+        </p>
       )}
 
-      <section className="flex flex-col gap-5">
+      <section id="cifra" className="flex flex-col gap-5 [--fonte-cifra:16px]">
         {musica.partes.map((parte) => (
-          <article key={parte.id} className="flex flex-col gap-2">
-            <h2 className="font-medium text-slate-700">{parte.titulo}</h2>
-            <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white p-4 font-mono text-base leading-relaxed">
+          <article key={parte.id} className="flex flex-col gap-1.5">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-indigo-700">{parte.titulo}</h2>
+            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white p-4 font-mono text-[length:var(--fonte-cifra)] leading-relaxed">
               {parte.conteudo.split("\n").map((linha, i) => (
                 <Linha key={i} linha={linha} tom={tom} modo={modo} />
               ))}
@@ -126,19 +153,16 @@ export default async function TelaMusica({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-medium text-slate-700">
-          Histórico{" "}
-          <span className="text-sm font-normal text-slate-500">
-            {usos.length === 0 ? "· ainda não aparece em nenhum culto" : `· ${usos.length} ${usos.length === 1 ? "culto" : "cultos"}`}
-          </span>
+        <h2 className="text-sm font-medium uppercase tracking-wide text-slate-500">
+          Histórico · {usos.length === 0 ? "ainda não entrou em nenhum culto" : `${usos.length} ${usos.length === 1 ? "culto" : "cultos"}`}
         </h2>
         {usos.length > 0 && (
-          <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white text-sm">
+          <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white text-sm">
             {usos.map((u) => (
               <li key={u.cultoId}>
-                <Link href={`/${ctx.igrejaSlug}/cultos/${u.cultoId}`} className="flex justify-between gap-4 p-3 hover:bg-slate-50">
-                  <span>{u.nome}</span>
-                  <span className="text-slate-500">{formatarData(u.data)}</span>
+                <Link href={`/${ctx.igrejaSlug}/cultos/${u.cultoId}`} className="flex min-h-12 items-center justify-between gap-4 px-4 hover:bg-slate-50">
+                  <span className="truncate">{u.nome}</span>
+                  <span className="shrink-0 text-slate-500">{formatarData(u.data)}</span>
                 </Link>
               </li>
             ))}
@@ -164,12 +188,26 @@ function Linha({ linha, tom, modo }: { linha: string; tom: string | null; modo: 
           );
         return (
           <span key={i} className="inline-flex flex-col items-center leading-tight">
-            <span className="text-sm font-semibold text-indigo-700">{s.acorde}</span>
+            <span className="text-[0.85em] font-semibold text-indigo-700">{s.acorde}</span>
             <span>{s.texto}</span>
           </span>
         );
       })}
       {linha === "" && " "}
     </div>
+  );
+}
+
+// Endereços nas observações viram links (muitas anotações trazem a cifra ou o vídeo de referência).
+function TextoComLinks({ texto }: { texto: string }) {
+  return texto.split(/(https?:\/\/[^\s]+)/g).map((parte, i) =>
+    /^https?:\/\//.test(parte) ? (
+      <a key={i} href={parte} target="_blank" rel="noreferrer" className="underline">
+        {parte.replace(/^https?:\/\/(www\.)?/, "").slice(0, 48)}
+        {parte.length > 56 ? "…" : ""}
+      </a>
+    ) : (
+      parte
+    ),
   );
 }

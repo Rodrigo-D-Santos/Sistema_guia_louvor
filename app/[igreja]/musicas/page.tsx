@@ -4,6 +4,7 @@ import { listarMusicas } from "@/lib/db/musicas";
 import { formatarData } from "@/lib/dominio/datas";
 import { pode } from "@/lib/dominio/permissoes";
 import { exigirContexto, obterDb } from "@/lib/servidor";
+import { SeloTom } from "@/app/_ui/tom";
 import { FormularioMusica } from "./formulario";
 
 export const dynamic = "force-dynamic";
@@ -29,61 +30,66 @@ export default async function Musicas({
     : todas;
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-10">
-      <header className="flex flex-col gap-1">
-        <Link href="/" className="text-sm text-slate-500">
-          ← Minhas igrejas
-        </Link>
-        <h1 className="text-2xl font-semibold">Músicas · {ctx.igrejaNome}</h1>
-        <p className="text-sm text-slate-500">
-          {todas.length} {todas.length === 1 ? "música" : "músicas"} no repertório
-        </p>
-      </header>
+    <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
+      <div className="flex items-baseline justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Músicas</h1>
+        <p className="text-sm text-slate-500">{todas.length} no repertório</p>
+      </div>
 
-      <form className="flex gap-2" role="search">
+      <form role="search" className="sticky top-12 z-10 -mx-4 flex gap-2 bg-slate-50/95 px-4 py-2 backdrop-blur">
         <input
           name="q"
+          type="search"
           defaultValue={busca}
           placeholder="Buscar por nome ou artista"
-          className="flex-1 rounded-md border border-slate-300 px-3 py-2"
+          aria-label="Buscar música"
+          className="min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-base"
         />
-        <button className="rounded-md bg-slate-900 px-4 py-2 text-white">Buscar</button>
-        {busca && (
-          <Link href={`/${ctx.igrejaSlug}/musicas`} className="self-center text-sm text-slate-500">
-            Limpar
-          </Link>
-        )}
+        <button className="min-h-11 rounded-lg bg-slate-900 px-4 text-white">Buscar</button>
       </form>
+      {busca && (
+        <p className="text-sm text-slate-500">
+          {lista.length} {lista.length === 1 ? "resultado" : "resultados"} para “{busca}” ·{" "}
+          <Link href={`/${ctx.igrejaSlug}/musicas`} className="text-indigo-700 underline">
+            limpar
+          </Link>
+        </p>
+      )}
 
-      {pode(ctx.papel, "editar_repertorio") && <FormularioMusica igreja={ctx.igrejaSlug} />}
-
-      <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
-        {lista.map((m) => (
-          <li key={m.id}>
-            <Link
-              href={`/${ctx.igrejaSlug}/musicas/${m.id}`}
-              className="flex items-baseline justify-between gap-4 p-4 hover:bg-slate-50"
-            >
-              <div>
-                <p className="font-medium">{m.titulo || "Sem título"}</p>
-                {m.artista && <p className="text-sm text-slate-500">{m.artista}</p>}
-              </div>
-              <p className="shrink-0 text-sm text-slate-600">
-                {m.tomOriginal ? `Tom ${m.tomOriginal}` : "Tom a definir"}
-                {m.bpm ? ` · ${m.bpm} BPM` : ""}
-                <span className="block text-right text-xs text-slate-400">
-                  {uso.get(m.id)
-                    ? `${uso.get(m.id)!.vezes}× · última ${formatarData(uso.get(m.id)!.ultima).split(", ")[1]}`
-                    : "nunca tocada"}
+      <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        {lista.map((m) => {
+          const u = uso.get(m.id);
+          return (
+            <li key={m.id}>
+              <Link href={`/${ctx.igrejaSlug}/musicas/${m.id}`} className="flex min-h-16 items-center gap-3 px-4 py-2 hover:bg-slate-50">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{m.titulo || "Sem título"}</span>
+                  <span className="block truncate text-sm text-slate-500">
+                    {[m.artista, m.bpm ? `${m.bpm} BPM` : null, u ? `${u.vezes}× · última ${formatarData(u.ultima).split(", ")[1]}` : "nunca tocada"]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
                 </span>
-              </p>
-            </Link>
-          </li>
-        ))}
+                <SeloTom tom={m.tomOriginal} />
+              </Link>
+            </li>
+          );
+        })}
         {lista.length === 0 && (
-          <li className="p-4 text-slate-500">{busca ? `Nada encontrado para "${busca}".` : "Nenhuma música cadastrada ainda."}</li>
+          <li className="p-4 text-slate-500">{busca ? `Nada encontrado para “${busca}”.` : "Nenhuma música cadastrada ainda."}</li>
         )}
       </ul>
+
+      {pode(ctx.papel, "editar_repertorio") && (
+        <details className="group rounded-xl border border-slate-200 bg-white">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 font-medium text-indigo-700">
+            <span className="text-xl leading-none transition group-open:rotate-45">+</span> Nova música
+          </summary>
+          <div className="border-t border-slate-100 p-4">
+            <FormularioMusica igreja={ctx.igrejaSlug} />
+          </div>
+        </details>
+      )}
     </main>
   );
 }

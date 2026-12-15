@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SeloTom } from "@/app/_ui/tom";
 import { obterCulto } from "@/lib/db/cultos";
 import { listarMusicas } from "@/lib/db/musicas";
 import type { CultoItem } from "@/lib/db/schema";
@@ -12,7 +13,15 @@ import { FormularioItem } from "../formularios";
 
 export const dynamic = "force-dynamic";
 
-export default async function TelaCulto({ params }: { params: Promise<{ igreja: string; id: string }> }) {
+// Duas formas de ver o mesmo culto: leitura (padrão, limpa, para ensaio e palco) e edição
+// (?editar=1, para quem monta). Assim os botões não atrapalham quem só quer ler.
+export default async function TelaCulto({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ igreja: string; id: string }>;
+  searchParams: Promise<{ editar?: string }>;
+}) {
   const { igreja, id } = await params;
   const ctx = await exigirContexto(igreja);
   const culto = await obterCulto(obterDb(), ctx, id);
@@ -20,47 +29,81 @@ export default async function TelaCulto({ params }: { params: Promise<{ igreja: 
 
   const montar = pode(ctx.papel, "montar_culto");
   const ajustar = pode(ctx.papel, "editar_tom_item");
-  const repertorio = montar ? await listarMusicas(obterDb(), ctx) : [];
+  const editando = (montar || ajustar) && (await searchParams).editar === "1";
+  const repertorio = await listarMusicas(obterDb(), ctx);
   const tomOriginal = new Map(repertorio.map((m) => [m.id, m.tomOriginal]));
 
   const setlist = culto.itens.filter((i) => i.fonte === "setlist");
   const cifras = culto.itens.filter((i) => i.fonte === "cifra");
-  const permissoes = { montar, ajustar, igreja: ctx.igrejaSlug, cultoId: culto.id };
+  const base = `/${ctx.igrejaSlug}/cultos/${culto.id}`;
+  const editavel = { montar: editando && montar, ajustar: editando && ajustar, igreja: ctx.igrejaSlug, cultoId: culto.id };
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-10">
-      <header className="flex flex-col gap-1">
+    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
+      <header className="flex flex-col gap-2">
         <Link href={`/${ctx.igrejaSlug}/cultos`} className="text-sm text-slate-500">
           ← Cultos
         </Link>
-        <h1 className="text-2xl font-semibold">{culto.nome}</h1>
-        <p className="text-sm text-slate-500">
-          {formatarData(culto.data)}
-          {culto.ocasiao ? ` · ${culto.ocasiao}` : ""}
-        </p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">{culto.nome}</h1>
+            <p className="text-sm text-slate-500">
+              {formatarData(culto.data)}
+              {culto.ocasiao ? ` · ${culto.ocasiao}` : ""}
+            </p>
+          </div>
+          {(montar || ajustar) && (
+            <Link
+              href={editando ? base : `${base}?editar=1`}
+              className={`flex min-h-10 shrink-0 items-center rounded-lg px-4 text-sm font-medium ${
+                editando ? "bg-indigo-600 text-white" : "border border-slate-300 bg-white text-slate-700"
+              }`}
+            >
+              {editando ? "Concluir" : "Editar"}
+            </Link>
+          )}
+        </div>
       </header>
 
       {culto.observacoes && (
-        <p className="whitespace-pre-line rounded-lg bg-amber-50 p-4 text-sm text-amber-900">{culto.observacoes}</p>
+        <p className="whitespace-pre-line rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{culto.observacoes}</p>
       )}
 
-      {(setlist.length > 0 || cifras.length === 0) && (
-        <Lista titulo="Ordem do culto" itens={setlist} numerada editavel={permissoes} tomOriginal={tomOriginal} />
+      {(setlist.length > 0 || (cifras.length === 0 && editando)) && (
+        <Lista titulo="Ordem do culto" itens={setlist} numerada editavel={editavel} tomOriginal={tomOriginal} />
       )}
-      {montar && (
-        <FormularioItem
-          igreja={ctx.igrejaSlug}
-          cultoId={culto.id}
-          tons={TODOS_OS_TONS}
-          musicas={repertorio.map((m) => ({ id: m.id, titulo: m.titulo, tomOriginal: m.tomOriginal }))}
-        />
+      {setlist.length === 0 &&
+        cifras.length === 0 &&
+        !editando &&
+        (montar || ajustar ? (
+          <Link
+            href={`${base}?editar=1`}
+            className="rounded-xl border border-dashed border-indigo-300 p-5 text-center font-medium text-indigo-700"
+          >
+            + Montar o repertório
+          </Link>
+        ) : (
+          <p className="rounded-xl border border-dashed border-slate-300 p-5 text-sm text-slate-600">
+            O repertório deste culto ainda não foi montado.
+          </p>
+        ))}
+      {editando && montar && (
+        <section className="flex flex-col gap-2 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
+          <h2 className="text-sm font-medium text-indigo-900">Adicionar música</h2>
+          <FormularioItem
+            igreja={ctx.igrejaSlug}
+            cultoId={culto.id}
+            tons={TODOS_OS_TONS}
+            musicas={repertorio.map((m) => ({ id: m.id, titulo: m.titulo, tomOriginal: m.tomOriginal }))}
+          />
+        </section>
       )}
       {cifras.length > 0 && (
         <Lista
           titulo={setlist.length > 0 ? "Cifras no documento do culto" : "Músicas (cifras do documento)"}
           itens={cifras}
           numerada={setlist.length === 0}
-          editavel={{ ...permissoes, montar: false, ajustar: false }}
+          editavel={{ ...editavel, montar: false, ajustar: false }}
           tomOriginal={tomOriginal}
         />
       )}
@@ -75,6 +118,9 @@ export default async function TelaCulto({ params }: { params: Promise<{ igreja: 
 }
 
 type Editavel = { montar: boolean; ajustar: boolean; igreja: string; cultoId: string };
+
+const botao =
+  "flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm disabled:opacity-30";
 
 function Lista({
   titulo,
@@ -91,40 +137,55 @@ function Lista({
 }) {
   const { igreja, cultoId } = editavel;
   const ordenados = [...itens].sort((a, b) => a.posicao - b.posicao);
+  const editando = editavel.montar || editavel.ajustar;
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="font-medium text-slate-700">{titulo}</h2>
+      <h2 className="text-sm font-medium uppercase tracking-wide text-slate-500">{titulo}</h2>
       {ordenados.length === 0 && <p className="text-sm text-slate-500">Nenhuma música ainda.</p>}
       {ordenados.length > 0 && (
-        <ol className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+        <ol className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
           {ordenados.map((item, i) => {
+            const original = item.musicaId ? (tomOriginal.get(item.musicaId) ?? null) : null;
+            const tom = item.tom ?? original;
             const link = item.musicaId
-              ? `/${igreja}/musicas/${item.musicaId}${item.tom ? `?tom=${encodeURIComponent(item.tom)}` : ""}`
+              ? `/${igreja}/musicas/${item.musicaId}${tom ? `?tom=${encodeURIComponent(tom)}` : ""}`
               : null;
-            const original = item.musicaId ? tomOriginal.get(item.musicaId) : null;
+            const detalhe = [
+              item.cantor,
+              !link ? "fora do repertório" : null,
+              item.tom && original && item.tom !== original ? `original ${original}` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            const linha = (
+              <>
+                {numerada && <span className="w-5 shrink-0 text-right text-sm tabular-nums text-slate-400">{i + 1}</span>}
+                <span className="min-w-0 flex-1">
+                  <span className={`block truncate ${link ? "font-medium" : "text-slate-500"}`}>{item.tituloRegistrado}</span>
+                  {detalhe && <span className="block truncate text-sm text-slate-500">{detalhe}</span>}
+                </span>
+                {link && <SeloTom tom={tom} grande />}
+              </>
+            );
             return (
-              <li key={item.id} className="flex flex-col gap-2 p-3">
-                <div className="flex items-baseline gap-3">
-                  {numerada && <span className="w-6 shrink-0 text-right text-sm text-slate-400">{i + 1}</span>}
-                  {link ? (
-                    <Link href={link} className="font-medium text-slate-900 hover:underline">
-                      {item.tituloRegistrado}
-                    </Link>
-                  ) : (
-                    <span className="text-slate-500">{item.tituloRegistrado}</span>
-                  )}
-                  <span className="ml-auto flex shrink-0 items-baseline gap-2 text-sm">
-                    {item.cantor && <span className="text-slate-500">{item.cantor}</span>}
-                    {item.tom && <span className="rounded bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-700">{item.tom}</span>}
-                    {!link && <span className="text-xs text-slate-400">fora do repertório</span>}
-                  </span>
-                </div>
-                {item.observacao && <p className="pl-9 text-sm text-slate-500">{item.observacao}</p>}
-                {(editavel.montar || editavel.ajustar) && (
-                  <div className="flex flex-wrap items-center gap-2 pl-9 text-sm">
+              <li key={item.id}>
+                {link && !editando ? (
+                  <Link href={link} className="flex min-h-16 items-center gap-3 px-4 py-2 hover:bg-slate-50">
+                    {linha}
+                  </Link>
+                ) : (
+                  <div className="flex min-h-16 items-center gap-3 px-4 py-2">{linha}</div>
+                )}
+                {editando && (
+                  <div className="flex flex-wrap items-center gap-2 border-t border-dashed border-slate-100 bg-slate-50/60 px-4 py-2">
                     {editavel.ajustar && (
                       <form action={salvarItem.bind(null, igreja, cultoId, item.id)} className="flex flex-wrap items-center gap-2">
-                        <select name="tom" defaultValue={item.tom ?? ""} className="rounded border border-slate-300 px-2 py-1">
+                        <select
+                          name="tom"
+                          defaultValue={item.tom ?? ""}
+                          aria-label="Tom"
+                          className="min-h-10 rounded-lg border border-slate-300 bg-white px-2"
+                        >
                           <option value="">{original ? `Original (${original})` : "Tom"}</option>
                           {TODOS_OS_TONS.map((t) => (
                             <option key={t} value={t}>
@@ -136,30 +197,27 @@ function Lista({
                           name="cantor"
                           defaultValue={item.cantor ?? ""}
                           placeholder="Quem canta"
-                          className="w-32 rounded border border-slate-300 px-2 py-1"
+                          aria-label="Quem canta"
+                          className="min-h-10 w-36 rounded-lg border border-slate-300 bg-white px-2"
                         />
                         <input type="hidden" name="observacao" value={item.observacao ?? ""} />
-                        <button className="rounded border border-slate-300 px-2 py-1 hover:bg-slate-50">Salvar</button>
+                        <button className={botao}>Salvar</button>
                       </form>
                     )}
                     {editavel.montar && (
                       <span className="ml-auto flex gap-1">
                         <form action={mudarOrdem.bind(null, igreja, cultoId, item.id, "subir")}>
-                          <button disabled={i === 0} aria-label="Subir" className="rounded border border-slate-300 px-2 py-1 disabled:opacity-30">
+                          <button disabled={i === 0} aria-label="Subir" className={botao}>
                             ↑
                           </button>
                         </form>
                         <form action={mudarOrdem.bind(null, igreja, cultoId, item.id, "descer")}>
-                          <button
-                            disabled={i === ordenados.length - 1}
-                            aria-label="Descer"
-                            className="rounded border border-slate-300 px-2 py-1 disabled:opacity-30"
-                          >
+                          <button disabled={i === ordenados.length - 1} aria-label="Descer" className={botao}>
                             ↓
                           </button>
                         </form>
                         <form action={tirarItem.bind(null, igreja, cultoId, item.id)}>
-                          <button className="rounded border border-red-200 px-2 py-1 text-red-700 hover:bg-red-50">Tirar</button>
+                          <button className={`${botao} border-red-200 text-red-700`}>Tirar</button>
                         </form>
                       </span>
                     )}

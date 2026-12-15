@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { igrejasDoUsuario } from "@/lib/db/contexto";
 import { obterDb, obterSessao } from "@/lib/servidor";
 import { BotaoSair } from "./botao-sair";
@@ -21,6 +22,8 @@ export default async function Inicio() {
   }
 
   const igrejas = await igrejasDoUsuario(obterDb(), sessao.user.id);
+  // Quem participa de uma igreja só vai direto para os cultos (o caso comum).
+  if (igrejas.length === 1) redirect(`/${igrejas[0].slug}/cultos`);
 
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-6 px-6 py-16">
@@ -35,7 +38,7 @@ export default async function Inicio() {
           {igrejas.map((igreja) => (
             <li key={igreja.id}>
               <Link
-                href={`/${igreja.slug}/musicas`}
+                href={`/${igreja.slug}/cultos`}
                 className="block rounded-lg border border-slate-200 bg-white p-4 hover:border-slate-400"
               >
                 <span className="font-medium">{igreja.nome}</span>

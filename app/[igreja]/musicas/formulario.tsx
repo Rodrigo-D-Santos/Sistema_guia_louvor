@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { adicionarMusica, type EstadoFormulario } from "./acoes";
 
-const campo = "rounded-md border border-slate-300 px-3 py-2";
+const campo = "min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base";
 
 export function FormularioMusica({ igreja }: { igreja: string }) {
   const [estado, acao, enviando] = useActionState<EstadoFormulario, FormData>(
@@ -13,7 +13,7 @@ export function FormularioMusica({ igreja }: { igreja: string }) {
   const v = estado.valores ?? {};
 
   return (
-    <form action={acao} className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-6">
+    <form action={acao} className="grid gap-3 sm:grid-cols-6">
       <input name="titulo" defaultValue={v.titulo} placeholder="Título" required className={`${campo} sm:col-span-3`} />
       <input name="artista" defaultValue={v.artista} placeholder="Banda / cantor" className={`${campo} sm:col-span-3`} />
       <input name="tomOriginal" defaultValue={v.tomOriginal} placeholder="Tom original (ex.: D, F#m)" className={`${campo} sm:col-span-3`} />
@@ -21,7 +21,7 @@ export function FormularioMusica({ igreja }: { igreja: string }) {
       <button
         type="submit"
         disabled={enviando}
-        className="rounded-md bg-slate-900 px-4 py-2 text-white disabled:opacity-60 sm:col-span-1"
+        className="min-h-11 rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white disabled:opacity-60 sm:col-span-1"
       >
         {enviando ? "…" : "Adicionar"}
       </button>
