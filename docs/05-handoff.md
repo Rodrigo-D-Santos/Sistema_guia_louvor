@@ -50,7 +50,7 @@
 - Verificação: `/entrar` respondeu HTTP 200 e `/decima-ieq/cultos` sem sessão respondeu HTTP 307.
 - Falta testar com sessão iniciada: adicionar uma música pela busca do culto e conferir a letra e o vídeo.
 
-**Apagar culto (2026-12-15):** a função `apagarCulto` apaga um culto criado no app e, por cascata, os itens dele. As músicas do repertório não são apagadas. Só quem tem `montar_culto` pode apagar, e a opção fica no modo Editar ou no culto arquivado. Culto importado dos documentos só pode ser arquivado, porque a importação, que é idempotente pela chave, o recriaria. Testes cobrem outra igreja, os papéis e o culto importado.
+**Apagar culto (2026-12-15, publicado no Worker `ba7e6ded-7db7-4a62-959f-829110f2e764`, sem migração):** a função `apagarCulto` apaga um culto criado no app e, por cascata, os itens dele. As músicas do repertório não são apagadas. Só quem tem `montar_culto` pode apagar, e a opção fica no modo Editar ou no culto arquivado. Culto importado dos documentos só pode ser arquivado, porque a importação, que é idempotente pela chave, o recriaria. Testes cobrem outra igreja, os papéis e o culto importado.
 
 **Montagem pelo culto (2026-12-15).**
 - Novo culto: `FormularioCulto` (data, dia da semana ao vivo, ocasião em chips, nome opcional via `nomePadraoCulto`). Ao criar, redireciona para `?editar=1`.
