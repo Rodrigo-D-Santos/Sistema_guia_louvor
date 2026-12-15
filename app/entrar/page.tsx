@@ -12,8 +12,11 @@ export default async function Entrar({ searchParams }: Props) {
   const { error } = await searchParams;
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-6 px-6 py-16">
-      <h1 className="text-2xl font-semibold">Entrar no LouvorApp</h1>
+    <main className="flex min-h-screen items-center bg-gradient-to-br from-indigo-950 via-indigo-900 to-indigo-700 px-4">
+      <div className="mx-auto flex w-full max-w-md flex-col gap-6 rounded-3xl bg-white p-8 shadow-2xl shadow-indigo-950/40">
+      <h1 className="text-2xl font-semibold tracking-tight">
+        Entrar no Louvor<span className="text-indigo-600">App</span>
+      </h1>
       {error && (
         <p role="alert" className="text-sm text-red-700">
           Não foi possível entrar. Use a conta cadastrada no LouvorApp e tente novamente.
@@ -29,6 +32,7 @@ export default async function Entrar({ searchParams }: Props) {
       {!google && !linkMagico && (
         <p className="text-slate-600">O acesso ainda está sendo configurado.</p>
       )}
+      </div>
     </main>
   );
 }

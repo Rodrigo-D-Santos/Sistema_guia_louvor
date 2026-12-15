@@ -73,7 +73,8 @@ export default async function TelaCulto({
 
       {arquivado && <p className="rounded-xl bg-amber-50 p-4 text-amber-900">Culto arquivado. O repertório foi preservado.</p>}
       {!arquivado && !editando && culto.itens.length > 0 && (
-        <Link href={`${base}/palco`} className="flex min-h-14 items-center justify-center rounded-xl bg-indigo-600 px-4 font-semibold text-white hover:bg-indigo-700">
+        <Link href={`${base}/palco`} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-800 to-indigo-600 px-4 font-semibold text-white shadow-lg shadow-indigo-900/20 hover:from-indigo-900 hover:to-indigo-700">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden><path d="M8 5v14l11-7z" /></svg>
           Abrir modo palco
         </Link>
       )}
@@ -180,7 +181,7 @@ function Lista({
       <h2 className="text-sm font-medium uppercase tracking-wide text-slate-500">{titulo}</h2>
       {ordenados.length === 0 && <p className="text-sm text-slate-500">Nenhuma música ainda.</p>}
       {ordenados.length > 0 && (
-        <ol className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <ol className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           {ordenados.map((item, i) => {
             const original = item.musicaId ? (tomOriginal.get(item.musicaId) ?? null) : null;
             const tom = item.tom ?? original;

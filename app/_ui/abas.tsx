@@ -24,30 +24,33 @@ export function Abas({ igreja, nome }: { igreja: string; nome: string }) {
   const ativa = (c: string) => rota.startsWith(`/${igreja}/${c}`);
   return (
     <>
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-12 max-w-3xl items-center gap-1 px-4">
-          <Link href="/" className="mr-2 font-semibold tracking-tight">
-            Louvor<span className="text-indigo-600">App</span>
+      <header className="sticky top-0 z-20 bg-gradient-to-r from-indigo-950 via-indigo-900 to-indigo-800 text-white shadow-md">
+        <div className="mx-auto flex h-14 max-w-3xl items-center gap-1 px-4">
+          <Link href="/" className="mr-3 flex items-center gap-2 font-[family-name:var(--font-titulo)] text-lg font-semibold tracking-tight">
+            <Marca />
+            <span>
+              Louvor<span className="text-ouro-300">App</span>
+            </span>
           </Link>
           {ABAS.map((a) => (
             <Link
               key={a.caminho}
               href={`/${igreja}/${a.caminho}`}
               aria-current={ativa(a.caminho) ? "page" : undefined}
-              className="hidden rounded-md px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100 aria-[current=page]:bg-slate-900 aria-[current=page]:text-white sm:block"
+              className="hidden rounded-full px-4 py-1.5 text-sm text-indigo-100 hover:bg-white/10 aria-[current=page]:bg-white aria-[current=page]:font-medium aria-[current=page]:text-indigo-900 sm:block"
             >
               {a.rotulo}
             </Link>
           ))}
-          <span className="ml-auto truncate text-xs text-slate-400">{nome}</span>
+          <span className="ml-auto truncate text-xs text-indigo-200">{nome}</span>
           <span className="ml-3 shrink-0">
-            <BotaoSair />
+            <BotaoSair className="rounded-full border border-white/25 px-3 py-1 text-xs text-indigo-100 hover:bg-white/10" />
           </span>
         </div>
       </header>
       <nav
         aria-label="Navegação principal"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(46,16,101,0.08)] backdrop-blur sm:hidden"
       >
         <div className="grid grid-cols-2">
           {ABAS.map((a) => (
@@ -55,14 +58,29 @@ export function Abas({ igreja, nome }: { igreja: string; nome: string }) {
               key={a.caminho}
               href={`/${igreja}/${a.caminho}`}
               aria-current={ativa(a.caminho) ? "page" : undefined}
-              className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs text-slate-500 aria-[current=page]:text-indigo-600"
+              className="group flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-slate-500 aria-[current=page]:text-indigo-700"
             >
-              <Icone d={a.icone} />
+              <span className="flex h-8 w-16 items-center justify-center rounded-full group-aria-[current=page]:bg-indigo-100">
+                <Icone d={a.icone} />
+              </span>
               {a.rotulo}
             </Link>
           ))}
         </div>
       </nav>
     </>
+  );
+}
+
+// Símbolo simples: uma nota musical sobre um círculo dourado.
+function Marca() {
+  return (
+    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-ouro-300 to-ouro-500 text-indigo-950 shadow-sm" aria-hidden>
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M9 18V5l11-2v13" />
+        <circle cx="6" cy="18" r="3" />
+        <circle cx="17" cy="16" r="3" />
+      </svg>
+    </span>
   );
 }

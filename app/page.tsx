@@ -11,12 +11,16 @@ export default async function Inicio() {
 
   if (!sessao) {
     return (
-      <main className="mx-auto flex max-w-xl flex-col gap-6 px-6 py-16">
-        <h1 className="text-3xl font-semibold">LouvorApp</h1>
-        <p className="text-slate-600">Repertório, tons por cantor e cultos do ministério de louvor.</p>
-        <Link href="/entrar" className="w-fit rounded-md bg-slate-900 px-4 py-2 text-white">
-          Entrar
-        </Link>
+      <main className="flex min-h-screen items-center bg-gradient-to-br from-indigo-950 via-indigo-900 to-indigo-700 px-6 text-white">
+        <div className="mx-auto flex max-w-xl flex-col gap-6">
+          <h1 className="text-4xl font-semibold tracking-tight">
+            Louvor<span className="text-ouro-300">App</span>
+          </h1>
+          <p className="text-lg text-indigo-100">Repertório, tons por cantor e cultos do ministério de louvor, do ensaio ao palco.</p>
+          <Link href="/entrar" className="w-fit rounded-full bg-ouro-300 px-6 py-3 font-semibold text-indigo-950 shadow-lg hover:bg-ouro-400">
+            Entrar
+          </Link>
+        </div>
       </main>
     );
   }

@@ -85,7 +85,7 @@ function Calendario({ data, escuro = false }: { data: string; escuro?: boolean }
   return (
     <div
       className={`flex w-12 shrink-0 flex-col items-center rounded-lg py-1 leading-none ${
-        escuro ? "bg-white/15 text-white" : "bg-slate-100 text-slate-700"
+        escuro ? "bg-white/15 text-white ring-1 ring-white/20" : "bg-indigo-50 text-indigo-900"
       }`}
     >
       <span className="text-[10px] uppercase">{p.semana}</span>
@@ -100,18 +100,22 @@ function CartaoCulto({ culto, href, destaque }: { culto: CultoComItens; href: st
   return (
     <Link
       href={href}
-      className={`flex gap-4 rounded-xl p-4 transition ${
-        destaque ? "bg-slate-900 text-white shadow-lg hover:bg-slate-800" : "border border-slate-200 bg-white hover:border-slate-400"
+      className={`relative flex gap-4 overflow-hidden rounded-2xl p-5 transition ${
+        destaque
+          ? "bg-gradient-to-br from-indigo-950 via-indigo-800 to-indigo-600 text-white shadow-xl shadow-indigo-900/20 hover:shadow-2xl"
+          : "border border-slate-200 bg-white shadow-sm hover:border-indigo-300 hover:shadow-md"
       }`}
     >
+      {destaque && <span className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-ouro-400/25 blur-2xl" aria-hidden />}
       <Calendario data={culto.data} escuro={destaque} />
-      <div className="flex min-w-0 flex-col gap-1">
-        <p className="font-semibold">{culto.nome}</p>
-        <p className={`text-sm ${destaque ? "text-slate-300" : "text-slate-500"}`}>
+      <div className="relative flex min-w-0 flex-col gap-1">
+        {destaque && <span className="w-fit rounded-full bg-ouro-300 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-indigo-950">Próximo culto</span>}
+        <p className="font-[family-name:var(--font-titulo)] text-lg font-semibold">{culto.nome}</p>
+        <p className={`text-sm ${destaque ? "text-indigo-100" : "text-slate-500"}`}>
           {formatarData(culto.data)}
           {culto.ocasiao ? ` · ${culto.ocasiao}` : ""}
         </p>
-        <p className={`text-sm ${destaque ? "text-slate-200" : "text-slate-600"}`}>
+        <p className={`text-sm ${destaque ? "text-indigo-50" : "text-slate-600"}`}>
           {itens.length === 0
             ? "Repertório ainda vazio"
             : `${itens.length} ${itens.length === 1 ? "música" : "músicas"}: ${itens.map((i) => i.tituloRegistrado).join(" · ")}`}

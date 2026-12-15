@@ -50,6 +50,14 @@
 - Verificação: `/entrar` respondeu HTTP 200 e `/decima-ieq/cultos` sem sessão respondeu HTTP 307.
 - Falta testar com sessão iniciada: adicionar uma música pela busca do culto e conferir a letra e o vídeo.
 
+**Nova identidade visual (2026-12-15, na branch, aguardando aval para publicar):**
+- Definida com a skill `ui-ux-pro-max`, instalada em `~/.claude/skills` depois de revisar o código. A skill só faz buscas locais.
+- Cores: roxo como principal (escala `indigo` redefinida em `app/globals.css`), neutros arroxeados (`slate` redefinida) e dourado de destaque (`ouro-*`).
+- Fontes: Poppins nos títulos e Inter no texto, carregadas do Google Fonts.
+- Telas: cabeçalho em degradê com a marca, barra inferior com a aba ativa marcada, cartão "Próximo culto" em destaque, entrada e página inicial novas.
+- Foco visível e respeito a `prefers-reduced-motion` em todo o app.
+- Nos testes locais, use `TEST_APP_SENHA` igual à senha do `DATABASE_URL_APP` local. O papel `tomguia_app` é do cluster, e os testes trocam a senha dele, o que derruba o login do banco `_dev`.
+
 **Apagar culto (2026-12-15, publicado no Worker `ba7e6ded-7db7-4a62-959f-829110f2e764`, sem migração):** a função `apagarCulto` apaga um culto criado no app e, por cascata, os itens dele. As músicas do repertório não são apagadas. Só quem tem `montar_culto` pode apagar, e a opção fica no modo Editar ou no culto arquivado. Culto importado dos documentos só pode ser arquivado, porque a importação, que é idempotente pela chave, o recriaria. Testes cobrem outra igreja, os papéis e o culto importado.
 
 **Montagem pelo culto (2026-12-15).**
