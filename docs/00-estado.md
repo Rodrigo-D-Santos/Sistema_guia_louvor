@@ -65,7 +65,7 @@ Veja os impactos em [questões abertas](08-questoes-abertas.md).
 
 ## Próxima ação
 
-Configurar e verificar o login Google na [fundação publicada](16-publicacao-passos.md). A Entrega 1 começa pela importação do inventário de músicas e do histórico de cultos.
+Configurar e verificar o login Google na [fundação publicada](16-publicacao-passos.md). A importação do inventário (103 músicas) e do histórico (50 cultos) já está na produção e conferida (ver [handoff](05-handoff.md)). Em seguida vem a tela da música com graus e transposição.
 
 ## Entrega de 2026-12-14
 
