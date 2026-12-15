@@ -65,7 +65,7 @@ Veja os impactos em [questões abertas](08-questoes-abertas.md).
 
 ## Próxima ação
 
-O PR contém a correção do formulário em celular, busca de cifra com menos passos e arquivamento reversível. Para a produção, aplicar a migração 0006 antes do deploy e arquivar somente a ficha duplicada identificada no histórico de 20/12, após aval.
+A correção do formulário em celular, a busca de cifra com menos passos e o arquivamento reversível estão em produção. A migração 0006 foi aplicada e a ficha duplicada autorizada foi arquivada e verificada no banco. Falta conferir o formulário com sessão iniciada no aparelho.
 
 O atalho **Buscar cifra** está em produção para material fora do repertório. A busca no Cifra Club ou Chordify abre em outra aba. Após escolher a gravação, o código do player oficial do Chordify pode ser colado no palco para consulta dentro do app. A verificação de segurança do provedor impediu confirmar o carregamento da grade no navegador de teste.
 
