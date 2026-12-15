@@ -39,13 +39,20 @@
 - Redesenho para o celular publicado (versão `2492a9d6`): barra inferior, próximo culto em destaque, culto em modo leitura/edição, selo de tom, barra fixa da cifra, A−/A+, atalhos externos (só links). Corrigida a regra global `a { color }` que anulava cores do Tailwind (agora em `@layer base`).
 - Edição de música em `/[igreja]/musicas/[id]/editar`: dados, links (só http/https), **cifra tradicional colada** com o tom em que está escrita, **letra completa** (cantor também edita) e partes em graus (criar, salvar, remover). A tela da música ganhou abas **Graus / Cifra / Letra**; a cifra é transposta só na tela (`lib/dominio/cifra.ts`).
 - Fontes externas: o Cifra Club proíbe extração automática; letras licenciadas são pagas (Musixmatch) ou fechadas (CCLI). Rodrigo escolheu a opção A (gratuita) em 2026-12-15. Implementado: `/[igreja]/musicas/catalogo` busca na API pública da Deezer (`lib/catalogo/deezer.ts`, sem chave; só links/imagens de domínios da Deezer) e importa nome, artista, BPM, capa e link para ouvir; a importação busca a faixa de novo no servidor pelo id.
-- Migração `0005_musica_letra_cifra_links` (colunas opcionais em `musicas`). Aplicar na produção só com aval.
+- Migração `0005_musica_letra_cifra_links` aplicada na produção em 2026-12-15 com aval do Rodrigo (103 músicas e 386 partes intactas); site publicado (versão `a969a4e2`).
 
 ## Próxima etapa
 
-Depois da importação, seguir o roadmap. A primeira entrega é a tela da música com as partes em graus e a transposição para o tom do culto, conforme a ADR-0005, que precisa ser aprovada.
+Estado em 2026-12-15 (tudo publicado em https://tomguia.rodrigo10ieq.workers.dev, migrações 0000 a 0005 aplicadas): cultos (lista, tela, montagem com tom e cantor), músicas (busca, histórico, edição, cifra colada com transposição, letra, partes em graus), catálogo Deezer e redesenho para o celular.
 
-A [ADR-0005](decisoes/ADR-0005-cifra-em-graus.md) propõe marcar os trechos musicais para converter os graus em acordes no tom de exibição. O texto original permanece armazenado. A sequência das entregas segue o [roadmap](04-roadmap.md) e os [requisitos ampliados](12-requisitos-2026-12.md).
+Ordem combinada com o Rodrigo para continuar:
+
+1. **Modo palco / acesso rápido no culto:** a partir do culto, passar de uma música para a próxima no tom combinado (botões "anterior/próxima"), tela cheia e letra grande, sem menus. É o que ele mais quer: "abrir no sistema e ter acesso mais rápido, direcional, para a parte prática do momento de louvor".
+2. **Pessoas:** convidar membros (por e-mail Google; o app está em modo de teste no Google Cloud, então cada pessoa também precisa ser adicionada como usuária de teste até a verificação do app), definir papel, e cadastro de cantores com tom preferido por música (SPEC-0002). O campo `culto_itens.cantor` hoje é texto livre; ligar a pessoas sem perder o texto.
+3. **Escalas:** quem toca e quem canta em cada culto, conflito e excesso de escalação (RF-42 a RF-44, `docs/12-requisitos-2026-12.md`).
+4. Depois: duplicar culto, publicar/encerrar com histórico de tons (RF-16), refinar a escrita em graus (regras na ADR-0005).
+
+Regras que valem sempre (AGENTS.md): branch + PR, CI verde, teste de isolamento para cada consulta nova, docs/handoff ao fim de cada etapa, **pedir aval antes de mudança no banco de produção ou deploy**, nunca versionar segredo, dados reais só em `data/privado/`.
 
 ## Retomar em outra máquina
 

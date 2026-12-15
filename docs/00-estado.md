@@ -65,7 +65,7 @@ Veja os impactos em [questões abertas](08-questoes-abertas.md).
 
 ## Próxima ação
 
-Login Google em produção funcionando e verificado por Rodrigo em 2026-12-15 (app "LouvorApp" no Google Cloud, em modo de teste: só usuários de teste entram). A importação do inventário (103 músicas) e do histórico (50 cultos) já está na produção e conferida (ver [handoff](05-handoff.md)). Em seguida vem a tela da música com graus e transposição.
+Em 2026-12-15 foram publicados cultos, edição de música (cifra colada com transposição, letra, graus), catálogo Deezer e o redesenho para o celular (migrações até 0005 na produção). Próximo: modo palco a partir do culto, depois Pessoas e Escalas. Detalhes e ordem no [handoff](05-handoff.md#próxima-etapa).
 
 ## Entrega de 2026-12-14
 
