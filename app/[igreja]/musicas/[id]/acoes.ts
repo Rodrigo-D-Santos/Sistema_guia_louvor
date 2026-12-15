@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { ZodError } from "zod";
-import { criarParte, editarLetra, editarMusica, MusicaNaoEncontrada, removerParte, salvarParte } from "@/lib/db/musicas";
+import { redirect } from "next/navigation";
+import { FONTE_LRCLIB } from "@/lib/catalogo/enriquecer";
+import { buscarLetra } from "@/lib/catalogo/lrclib";
+import { criarParte, editarLetra, editarMusica, MusicaNaoEncontrada, obterMusica, preencherLetraAutomatica, removerParte, salvarParte } from "@/lib/db/musicas";
 import { SemPermissao } from "@/lib/dominio/permissoes";
 import { exigirContexto, obterDb } from "@/lib/servidor";
 
@@ -83,4 +86,18 @@ export async function apagarParte(igreja: string, id: string, parteId: string): 
   const ctx = await exigirContexto(igreja);
   await removerParte(obterDb(), ctx, parteId);
   atualizar(igreja, id);
+}
+
+/** Botão "Buscar letra automaticamente": só preenche ficha sem letra (nunca sobrescreve). */
+export async function puxarLetra(igreja: string, id: string): Promise<void> {
+  const ctx = await exigirContexto(igreja);
+  const musica = await obterMusica(obterDb(), ctx, id);
+  if (!musica) throw new MusicaNaoEncontrada();
+  let achou = false;
+  if (!musica.letra) {
+    const letra = await buscarLetra({ titulo: musica.titulo, artista: musica.artista });
+    if (letra) achou = await preencherLetraAutomatica(obterDb(), ctx, id, letra.letra, FONTE_LRCLIB);
+  }
+  atualizar(igreja, id);
+  redirect(`/${igreja}/musicas/${id}?aba=letra${achou || musica.letra ? "" : "&letra=nao-achou"}`);
 }

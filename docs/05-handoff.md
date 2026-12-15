@@ -52,7 +52,20 @@
   - Spotify em modo de desenvolvimento exige Premium e restringe o client credentials.
   - YouTube Data API: `search.list` permite cerca de 100 buscas por dia de graça, com chave.
   - LRCLIB: grátis e sem chave, com letras enviadas pela comunidade e sem licença das editoras.
-  - Letra automática e chave do YouTube aguardam decisão do Rodrigo.
+  - Decisão do Rodrigo (2026-12-15): o uso é interno, só da igreja. A letra pelo LRCLIB foi aprovada, desde que tenha qualidade. Ele vai criar a chave grátis do YouTube.
+- **Letra e vídeo automáticos** (`lib/catalogo/lrclib.ts`, `youtube.ts`, `enriquecer.ts`):
+  - Ao adicionar uma faixa da Deezer, pelo culto ou pelo catálogo, o app busca a letra no LRCLIB. Primeiro tenta a gravação exata (título, artista, álbum e duração). Se não achar, busca pelo título e artista.
+  - Se `YOUTUBE_API_KEY` existir, o app também busca o vídeo.
+  - Só completa o que está vazio. Nunca sobrescreve o que a equipe salvou.
+  - A letra automática fica com `musicas.letra_fonte = 'LRCLIB'` e aparece com um aviso para conferir. Quando a equipe salva a letra pela edição, a marca sai.
+  - A tela da música tem o botão "Buscar letra automaticamente" para as fichas sem letra.
+- **Migração `0007_letra_fonte`:** só acrescenta uma coluna opcional. Precisa ser aplicada na produção antes do deploy, com aval.
+- **Qualidade medida em 2026-12-15** com as 103 músicas do inventário:
+  - 91 foram encontradas na Deezer.
+  - Houve letra para 83 (81%): 50 pela gravação exata e 33 pela busca por título.
+  - Não houve letra para 20.
+  - Em 62 casos, a duração bateu em até 3 s.
+- **Cifra Club:** não é incorporado nem extraído. O site recusa acesso automatizado (HTTP 403), e a cifra continua como link.
 
 **Correções em produção:** commit `3900bd1`, Worker `1b395615-eadf-44be-971f-19fa041b28ff`. O formulário de repertório usa uma coluna limitada à largura disponível no celular. A busca ao vivo tem o Cifra Club como ação principal e a incorporação do Chordify em uma seção opcional. A migração aditiva `0006_arquivar_cultos` está registrada em `drizzle.__drizzle_migrations`. Com aval, a ficha duplicada foi arquivada. Foi verificado que o culto principal continua ativo e os itens das duas fichas foram preservados. A entrada com Google respondeu HTTP 200 e as rotas de edição e arquivo exigiram sessão. Falta conferir o formulário em um celular autenticado.
 

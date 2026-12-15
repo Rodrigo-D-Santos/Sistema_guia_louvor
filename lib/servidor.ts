@@ -17,6 +17,7 @@ type Variaveis = {
   EMAIL_MODO?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  YOUTUBE_API_KEY?: string;
 };
 
 const vars = env as unknown as Variaveis;
@@ -65,3 +66,6 @@ export const exigirContexto = cache(async (slug: string): Promise<ContextoIgreja
   if (!ctx) notFound();
   return ctx;
 });
+
+/** Chave da YouTube Data API (segredo do Worker); sem ela, o app usa só o link de busca. */
+export const chaveYoutube = () => vars.YOUTUBE_API_KEY || undefined;

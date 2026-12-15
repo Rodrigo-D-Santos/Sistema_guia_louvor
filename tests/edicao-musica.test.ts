@@ -12,6 +12,7 @@ import {
   editarMusica,
   listarMusicas,
   obterMusica,
+  preencherLetraAutomatica,
   removerParte,
   salvarParte,
 } from "../lib/db/musicas";
@@ -142,5 +143,22 @@ describe.skipIf(!seguro)("edição de música (Postgres real)", () => {
     expect(criada).toMatchObject({ igrejaId: ctxA.igrejaId, titulo: "Do catálogo", bpm: 72, linkAudio: dados.linkAudio });
     expect((await listarMusicas(app, ctxB)).map((m) => m.titulo)).not.toContain("Do catálogo");
     await expect(criarMusicaDoCatalogo(app, ctxCantorA, dados)).rejects.toBeInstanceOf(SemPermissao);
+  });
+
+  it("letra automática: marca a fonte, nunca sobrescreve, some ao revisar e respeita igreja e papel", async () => {
+    const dados = { titulo: "Canção Automática", artista: "Banda Sintética", bpm: null, linkAudio: "https://www.deezer.com/track/9", capaUrl: null };
+    const com = await criarMusicaDoCatalogo(app, ctxA, { ...dados, letra: { texto: "Linha sintética um\nLinha sintética dois", fonte: "LRCLIB" } });
+    expect(com).toMatchObject({ letraFonte: "LRCLIB" });
+    expect(await preencherLetraAutomatica(app, ctxA, com.id, "Outra letra sintética qualquer", "LRCLIB")).toBe(false);
+
+    const sem = await criarMusicaDoCatalogo(app, ctxA, { ...dados, titulo: "Sem Letra" });
+    expect(sem.letra).toBeNull();
+    await expect(preencherLetraAutomatica(app, ctxB, sem.id, "Letra sintética de invasão", "LRCLIB")).rejects.toThrow(/não encontrada/);
+    await expect(preencherLetraAutomatica(app, ctxLeitorA, sem.id, "Letra sintética", "LRCLIB")).rejects.toBeInstanceOf(SemPermissao);
+    expect(await preencherLetraAutomatica(app, ctxCantorA, sem.id, "Letra sintética nova", "LRCLIB")).toBe(true);
+    expect((await obterMusica(app, ctxA, sem.id))?.letraFonte).toBe("LRCLIB");
+
+    await editarLetra(app, ctxCantorA, sem.id, "Letra sintética revisada");
+    expect(await obterMusica(app, ctxA, sem.id)).toMatchObject({ letra: "Letra sintética revisada", letraFonte: null });
   });
 });

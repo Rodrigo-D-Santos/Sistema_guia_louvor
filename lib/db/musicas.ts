@@ -1,6 +1,6 @@
 // Repositório de músicas. Toda função exige ContextoIgreja e filtra por igreja_id.
 
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { Db } from "./conexao";
 import { naIgreja, type ContextoIgreja, type Tx } from "./contexto";
 import { musicaPartes, musicas, type Musica, type MusicaParte } from "./schema";
@@ -92,7 +92,32 @@ export async function editarLetra(db: Db, ctx: ContextoIgreja, id: string, letra
   const dados = esquemaLetra.parse({ letra });
   await naIgreja(db, ctx, async (tx) => {
     await exigirMusica(tx, ctx, id);
-    await tx.update(musicas).set(dados).where(and(eq(musicas.igrejaId, ctx.igrejaId), eq(musicas.id, id)));
+    // Salva pela equipe = revisada: a marca de letra automática sai.
+    await tx.update(musicas).set({ ...dados, letraFonte: null }).where(and(eq(musicas.igrejaId, ctx.igrejaId), eq(musicas.id, id)));
+  });
+}
+
+/**
+ * Letra puxada automaticamente (ex.: LRCLIB). Só preenche se a ficha ainda não tem letra,
+ * para nunca sobrescrever o que a equipe digitou. Devolve true se gravou.
+ */
+export async function preencherLetraAutomatica(
+  db: Db,
+  ctx: ContextoIgreja,
+  id: string,
+  letra: string,
+  fonte: string,
+): Promise<boolean> {
+  if (!pode(ctx.papel, "editar_letras")) exigirPermissao(ctx.papel, "editar_repertorio");
+  const dados = esquemaLetra.parse({ letra });
+  return naIgreja(db, ctx, async (tx) => {
+    await exigirMusica(tx, ctx, id);
+    const feitas = await tx
+      .update(musicas)
+      .set({ letra: dados.letra, letraFonte: fonte })
+      .where(and(eq(musicas.igrejaId, ctx.igrejaId), eq(musicas.id, id), isNull(musicas.letra)))
+      .returning({ id: musicas.id });
+    return feitas.length > 0;
   });
 }
 
@@ -140,7 +165,16 @@ export async function removerParte(db: Db, ctx: ContextoIgreja, parteId: string)
   });
 }
 
-export type DadosCatalogo = { titulo: string; artista: string; bpm: number | null; linkAudio: string; capaUrl: string | null };
+export type DadosCatalogo = {
+  titulo: string;
+  artista: string;
+  bpm: number | null;
+  linkAudio: string;
+  capaUrl: string | null;
+  /** Letra puxada automaticamente e sua fonte (ex.: "LRCLIB"). */
+  letra?: { texto: string; fonte: string } | null;
+  linkVideo?: string | null;
+};
 
 /** Cria uma música a partir do catálogo externo (só metadados e links). Papel com "editar_repertorio". */
 export async function criarMusicaDoCatalogo(db: Db, ctx: ContextoIgreja, dados: DadosCatalogo): Promise<Musica> {
@@ -153,6 +187,9 @@ export async function criarMusicaDoCatalogo(db: Db, ctx: ContextoIgreja, dados: 
         ...base,
         linkAudio: dados.linkAudio,
         capaUrl: dados.capaUrl,
+        linkVideo: dados.linkVideo ?? null,
+        letra: dados.letra?.texto ?? null,
+        letraFonte: dados.letra ? dados.letra.fonte : null,
         igrejaId: ctx.igrejaId,
         criadoPor: ctx.usuarioId,
       })

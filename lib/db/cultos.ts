@@ -4,6 +4,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Db } from "./conexao";
 import { naIgreja, type ContextoIgreja, type Tx } from "./contexto";
+import type { DadosCatalogo } from "./musicas";
 import { cultoItens, cultos, musicas, musicaPartes, type Culto, type CultoItem } from "./schema";
 import {
   esquemaAjusteItem,
@@ -191,13 +192,7 @@ export async function adicionarItem(db: Db, ctx: ContextoIgreja, cultoId: string
   });
 }
 
-export type FaixaParaCulto = {
-  titulo: string;
-  artista: string;
-  bpm: number | null;
-  linkAudio: string;
-  capaUrl: string | null;
-};
+export type FaixaParaCulto = DadosCatalogo;
 
 /**
  * Um toque na busca do culto: reaproveita a ficha da igreja com mesmo título e artista
@@ -216,7 +211,7 @@ export async function adicionarDoCatalogo(
   return naIgreja(db, ctx, async (tx) => {
     await travarCultoAtivo(tx, ctx, cultoId);
     const fichas = await tx
-      .select({ id: musicas.id, titulo: musicas.titulo, artista: musicas.artista })
+      .select({ id: musicas.id, titulo: musicas.titulo, artista: musicas.artista, letra: musicas.letra, linkVideo: musicas.linkVideo })
       .from(musicas)
       .where(eq(musicas.igrejaId, ctx.igrejaId));
     let ficha = fichas.find((f) => mesmaMusica(f, faixa));
@@ -229,10 +224,22 @@ export async function adicionarDoCatalogo(
           ...base,
           linkAudio: faixa.linkAudio,
           capaUrl: faixa.capaUrl,
+          linkVideo: faixa.linkVideo ?? null,
+          letra: faixa.letra?.texto ?? null,
+          letraFonte: faixa.letra ? faixa.letra.fonte : null,
           igrejaId: ctx.igrejaId,
           criadoPor: ctx.usuarioId,
         })
-        .returning({ id: musicas.id, titulo: musicas.titulo, artista: musicas.artista });
+        .returning({ id: musicas.id, titulo: musicas.titulo, artista: musicas.artista, letra: musicas.letra, linkVideo: musicas.linkVideo });
+    } else if ((!ficha.letra && faixa.letra) || (!ficha.linkVideo && faixa.linkVideo)) {
+      // Ficha existente: só completa o que está vazio; nunca sobrescreve o que a equipe salvou.
+      await tx
+        .update(musicas)
+        .set({
+          ...(!ficha.letra && faixa.letra ? { letra: faixa.letra.texto, letraFonte: faixa.letra.fonte } : {}),
+          ...(!ficha.linkVideo && faixa.linkVideo ? { linkVideo: faixa.linkVideo } : {}),
+        })
+        .where(and(eq(musicas.igrejaId, ctx.igrejaId), eq(musicas.id, ficha.id)));
     }
     const item = await inserirNoFim(tx, ctx, cultoId, ficha.id, ficha.titulo, { tom: null, cantor: null, observacao: null });
     return { item, musicaId: ficha.id, criada };

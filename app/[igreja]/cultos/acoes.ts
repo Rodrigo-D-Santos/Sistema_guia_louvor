@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { ZodError } from "zod";
 import { adicionarDoCatalogo, adicionarItem, ajustarItem, criarCulto, definirArquivoCulto, moverItem, NaoEncontrado, removerItem } from "@/lib/db/cultos";
 import { obterFaixa } from "@/lib/catalogo/deezer";
+import { enriquecerFaixa } from "@/lib/catalogo/enriquecer";
 import { SemPermissao } from "@/lib/dominio/permissoes";
-import { exigirContexto, obterDb } from "@/lib/servidor";
+import { chaveYoutube, exigirContexto, obterDb } from "@/lib/servidor";
 
 // O contexto é sempre recalculado no servidor: slug e ids vindos do formulário não dão acesso por si só.
 
@@ -103,13 +104,7 @@ export async function adicionarFaixaAoCulto(igreja: string, cultoId: string, fai
   }
   if (!faixa) return { erro: "Faixa não encontrada no catálogo." };
   try {
-    await adicionarDoCatalogo(obterDb(), ctx, cultoId, {
-      titulo: faixa.titulo,
-      artista: faixa.artista,
-      bpm: faixa.bpm,
-      linkAudio: faixa.link,
-      capaUrl: faixa.capa,
-    });
+    await adicionarDoCatalogo(obterDb(), ctx, cultoId, await enriquecerFaixa(faixa, chaveYoutube()));
   } catch (e) {
     const erro = mensagem(e);
     if (erro) return { erro };

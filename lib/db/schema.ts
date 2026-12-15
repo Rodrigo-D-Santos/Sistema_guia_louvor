@@ -148,6 +148,8 @@ export const musicas = pgTable(
     // Letra completa e cifra tradicional (acordes sobre a letra), coladas pela equipe para
     // uso interno da igreja. tomCifra diz em que tom a cifra foi escrita (base da transposição).
     letra: text("letra"),
+    // De onde veio a letra quando foi puxada automaticamente ("LRCLIB"); null = digitada ou revisada pela equipe.
+    letraFonte: text("letra_fonte"),
     cifra: text("cifra"),
     tomCifra: text("tom_cifra"),
     // Referências externas: só links, nada é copiado desses sites.

@@ -11,6 +11,7 @@ import { pode } from "@/lib/dominio/permissoes";
 import { exigirContexto, obterDb } from "@/lib/servidor";
 import { TamanhoFonte } from "@/app/_ui/tamanho-fonte";
 import { SeloTom } from "@/app/_ui/tom";
+import { puxarLetra } from "./acoes";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export default async function TelaMusica({
   searchParams,
 }: {
   params: Promise<{ igreja: string; id: string }>;
-  searchParams: Promise<{ tom?: string; modo?: string; aba?: string }>;
+  searchParams: Promise<{ tom?: string; modo?: string; aba?: string; letra?: string }>;
 }) {
   const { igreja, id } = await params;
   const busca = await searchParams;
@@ -61,6 +62,7 @@ export default async function TelaMusica({
   const tomDaCifra = musica.tomCifra ?? musica.tomOriginal;
   const cifraNoTom = musica.cifra && tomDaCifra && tom ? transporCifra(musica.cifra, tomDaCifra, tom) : musica.cifra;
   const podeEditar = pode(ctx.papel, "editar_repertorio") || pode(ctx.papel, "editar_letras");
+  const podeLetra = podeEditar;
   const semMenor = (t: string | null) => (t ? t.replace(/m$/, "") : null);
 
   const detalhes = [
@@ -201,6 +203,20 @@ export default async function TelaMusica({
               ),
             )}
           </pre>
+        )}
+        {aba === "letra" && musica.letra && musica.letraFonte && (
+          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Letra puxada automaticamente ({musica.letraFonte}, base aberta mantida pela comunidade). Confira antes do culto;
+            ao salvar em Editar, ela passa a contar como revisada pela equipe.
+          </p>
+        )}
+        {!musica.letra && podeLetra && (
+          <form action={puxarLetra.bind(null, ctx.igrejaSlug, musica.id)} className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-slate-300 p-4">
+            <span className="flex-1 text-sm text-slate-600">
+              {busca.letra === "nao-achou" ? "Não achei a letra desta versão. Você pode colar em Editar." : "Esta música ainda não tem letra."}
+            </span>
+            <button className="min-h-10 rounded-lg bg-indigo-600 px-3 text-sm font-medium text-white">Buscar letra automaticamente</button>
+          </form>
         )}
         {aba === "letra" && musica.letra && (
           <div className="whitespace-pre-line rounded-xl border border-slate-200 bg-white p-5 text-[length:calc(var(--fonte-cifra)*1.15)] leading-relaxed">

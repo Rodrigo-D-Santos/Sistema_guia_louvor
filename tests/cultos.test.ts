@@ -222,8 +222,21 @@ describe.skipIf(!seguro)("cultos (Postgres real)", () => {
     expect(r2.item.posicao).toBe(2);
 
     // Ficha antiga sem artista também é reaproveitada pelo título.
-    const r3 = await adicionarDoCatalogo(app, ctxA, culto.id, { ...faixa, titulo: "Primeira da A", artista: "Qualquer" });
+    const r3 = await adicionarDoCatalogo(app, ctxA, culto.id, {
+      ...faixa,
+      titulo: "Primeira da A",
+      artista: "Qualquer",
+      letra: { texto: "Letra sintética automática", fonte: "LRCLIB" },
+      linkVideo: "https://www.youtube.com/watch?v=abcdefghijk",
+    });
     expect(r3).toMatchObject({ criada: false, musicaId: musicaA1 });
+    // Ficha existente: o vídeo vazio é completado; a letra que a equipe já tinha não é sobrescrita.
+    const [a1] = await admin.select().from(musicas).where(eq(musicas.id, musicaA1));
+    expect(a1).toMatchObject({ letra: "Letra de teste da igreja A", letraFonte: null, linkVideo: "https://www.youtube.com/watch?v=abcdefghijk" });
+    // Ficha sem letra (a criada acima) recebe a letra automática marcada com a fonte.
+    await adicionarDoCatalogo(app, ctxA, culto.id, { ...faixa, letra: { texto: "Letra sintética automática", fonte: "LRCLIB" } });
+    const [criada] = await admin.select().from(musicas).where(eq(musicas.id, r1.musicaId));
+    expect(criada).toMatchObject({ letra: "Letra sintética automática", letraFonte: "LRCLIB" });
 
     const [{ fichasB }] = await admin
       .select({ fichasB: sql<number>`count(*)::int` })
