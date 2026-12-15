@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 type Item = {
   id: string;
@@ -19,6 +19,9 @@ type Item = {
 export function Palco({ nome, ordem, voltar }: { nome: string; ordem: Item[]; voltar: string }) {
   const [indice, selecionar] = useState(0);
   const [mostrarCifra, alternarCifra] = useState(false);
+  const [busca, definirBusca] = useState("");
+  const [buscando, abrirBusca] = useState(false);
+  const campoBusca = useRef<HTMLInputElement>(null);
   const conteudo = useRef<HTMLElement>(null);
   const item = ordem[indice];
   const ultimo = ordem.length - 1;
@@ -28,8 +31,13 @@ export function Palco({ nome, ordem, voltar }: { nome: string; ordem: Item[]; vo
   }, [indice, mostrarCifra]);
 
   useEffect(() => {
+    if (buscando) campoBusca.current?.focus();
+  }, [buscando]);
+
+  useEffect(() => {
     if (ultimo < 0) return;
     function porTeclado(evento: KeyboardEvent) {
+      if (buscando || evento.target instanceof HTMLInputElement) return;
       if (evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
       if (evento.key !== "ArrowLeft" && evento.key !== "ArrowRight") return;
       evento.preventDefault();
@@ -38,7 +46,16 @@ export function Palco({ nome, ordem, voltar }: { nome: string; ordem: Item[]; vo
     }
     window.addEventListener("keydown", porTeclado);
     return () => window.removeEventListener("keydown", porTeclado);
-  }, [ultimo]);
+  }, [buscando, ultimo]);
+
+  function buscarCifra(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    const termo = busca.trim();
+    if (!termo) return;
+    const url = new URL("https://www.google.com/search");
+    url.searchParams.set("q", `site:cifraclub.com.br ${termo} cifra`);
+    window.open(url.toString(), "_blank", "noopener,noreferrer");
+  }
 
   const cifraVisivel = item?.cifra && (mostrarCifra || !item.letra);
   const botao = "min-h-14 rounded-xl bg-indigo-600 px-2 text-lg font-semibold text-white enabled:hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-400";
@@ -46,8 +63,43 @@ export function Palco({ nome, ordem, voltar }: { nome: string; ordem: Item[]; vo
     <main data-modo-palco className="flex h-dvh flex-col overflow-hidden bg-slate-950 text-white">
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-800 px-4 py-2">
         <span className="truncate text-slate-300">{nome}</span>
+        <button
+          type="button"
+          aria-expanded={buscando}
+          aria-controls="palco-busca"
+          className="min-h-11 shrink-0 rounded-lg border border-slate-500 px-2"
+          onClick={() => abrirBusca(!buscando)}
+        >
+          {buscando ? "Fechar busca" : "Buscar cifra"}
+        </button>
         <Link href={voltar} className="flex min-h-11 shrink-0 items-center px-2 underline">Sair do palco</Link>
       </header>
+      <form
+        id="palco-busca"
+        hidden={!buscando}
+        role="search"
+        aria-label="Buscar cifra no Cifra Club"
+        onSubmit={buscarCifra}
+        className="shrink-0 border-b border-slate-800 px-4 py-3"
+      >
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-2">
+          <input
+            ref={campoBusca}
+            type="search"
+            required
+            maxLength={150}
+            aria-label="Nome da música, artista ou trecho"
+            placeholder="Música, artista ou trecho"
+            enterKeyHint="search"
+            value={busca}
+            onChange={(evento) => definirBusca(evento.target.value)}
+            className="min-h-12 min-w-0 flex-1 rounded-lg border border-slate-500 bg-slate-900 px-3 text-base"
+          />
+          <button type="submit" disabled={!busca.trim()} className={botao}>
+            Abrir busca ↗
+          </button>
+        </div>
+      </form>
       <section ref={conteudo} className="flex-1 overflow-auto px-4 py-5 sm:px-8">
         {item ? (
           <div className="mx-auto max-w-4xl">

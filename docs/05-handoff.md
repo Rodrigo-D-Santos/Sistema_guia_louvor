@@ -43,6 +43,8 @@
 
 ## Próxima etapa
 
+**Pedido para o palco ao vivo:** o LouvorApp precisa ser o ponto de partida mesmo para uma música que nunca entrou no repertório. A branch adiciona **Buscar cifra** no palco: nome, artista ou trecho abre uma pesquisa restrita ao Cifra Club em outra aba, preservando o item e a rolagem no LouvorApp. O atalho aguarda deploy. O [embed oficial do Chordify](https://support.chordify.net/hc/en-us/articles/360002155838-How-to-embed-Chordify-on-your-website-or-blog) pode exibir a grade de acordes dentro do app para uma gravação selecionada. A busca automática e a cobertura do repertório ainda precisam ser validadas.
+
 Estado em 2026-12-15 (tudo publicado em https://tomguia.rodrigo10ieq.workers.dev, migrações 0000 a 0005 aplicadas): cultos (lista, tela, montagem com tom e cantor), músicas (busca, histórico, edição, cifra colada com transposição, letra, partes em graus), catálogo Deezer e redesenho para o celular.
 
 Ordem combinada com o Rodrigo para continuar:
