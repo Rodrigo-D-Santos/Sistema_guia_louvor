@@ -50,6 +50,13 @@
 - Verificação: `/entrar` respondeu HTTP 200 e `/decima-ieq/cultos` sem sessão respondeu HTTP 307.
 - Falta testar com sessão iniciada: adicionar uma música pela busca do culto e conferir a letra e o vídeo.
 
+**Escalas (2026-12-15, migração 0010 aplicada em produção com hash a4b206ee… e when 1797366043047, Worker `d8897121-1c70-439c-89d6-fee543057a71`):**
+- `pessoas.funcoes` (lista fixa em `lib/dominio/escala.ts`, resolve a Q-18) e tabela `escalas` (culto, pessoa, função, status pendente/confirmado/recusado) com RLS.
+- Aba **Escalas**: minhas escalas (Confirmo / Não posso), próximos cultos com a escala, "o que eu faço" (a própria pessoa marca) e a equipe (o líder edita e cadastra quem não tem acesso).
+- No culto, seção Escala; ao editar, o líder escala por função, com quem faz a função primeiro e a carga no mês. Escalados em Ministro/Vocal aparecem primeiro em "Quem canta" (RF-44).
+- Falta: indisponibilidade por data (RF-41) e avisos.
+- A ficha sem título `b195d8af…` (cópia de "Essência da Adoração", sem uso em cultos) foi apagada com aval do Rodrigo.
+
 **Planilha antiga "Musicas Igreja" (2026-12-15, migração 0009 aplicada em produção com hash 845285a9… e when 1797364900072, Worker `9aee9863-9d4e-490a-83f5-3be2158feb33`):**
 - Colunas `musicas.link_spotify`, `link_letra` e `clima` (animada/lenta). A tela da música usa esses links quando existem.
 - As 148 linhas da planilha foram cruzadas com o banco: 54 fichas existentes foram completadas só nos campos vazios, e 94 músicas novas entraram com `chave_importacao = 'planilha:<título>|<artista>'`. Medleys ficam com observação "Medley.". Arquivos e gerador em `data/privado/planilha/` (fora do Git).
