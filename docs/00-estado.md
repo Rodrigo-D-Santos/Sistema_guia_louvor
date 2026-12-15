@@ -65,7 +65,7 @@ Veja os impactos em [questões abertas](08-questoes-abertas.md).
 
 ## Próxima ação
 
-O atalho **Buscar cifra** está na branch e aguarda deploy. Ele permite partir do palco mesmo para músicas fora do repertório da igreja. A consulta abre em outra aba, preservando a posição no culto. A visualização interna de cifras externas ainda está em avaliação.
+O atalho **Buscar cifra** localiza material fora do repertório via Cifra Club ou Chordify. A busca abre em outra aba. Após escolher a gravação, o código do player oficial do Chordify pode ser colado no palco para consulta dentro do app.
 
 Em 2026-12-15 foram publicados cultos, edição de música (cifra colada com transposição, letra, graus), catálogo Deezer, o redesenho para o celular e o modo palco a partir do culto. A última migração de produção é a 0005. Próximo: validar o modo palco em um celular com sessão iniciada e seguir com Pessoas, depois Escalas. Detalhes no [handoff](05-handoff.md#próxima-etapa).
 

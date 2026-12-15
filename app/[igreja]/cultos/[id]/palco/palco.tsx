@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { enderecoPlayerChordify } from "@/lib/dominio/chordify";
 
 type Item = {
   id: string;
@@ -21,6 +22,10 @@ export function Palco({ nome, ordem, voltar }: { nome: string; ordem: Item[]; vo
   const [mostrarCifra, alternarCifra] = useState(false);
   const [busca, definirBusca] = useState("");
   const [buscando, abrirBusca] = useState(false);
+  const [codigoPlayer, definirCodigoPlayer] = useState("");
+  const [player, definirPlayer] = useState<string | null>(null);
+  const [playerVisivel, mostrarPlayer] = useState(false);
+  const [erroPlayer, definirErroPlayer] = useState(false);
   const campoBusca = useRef<HTMLInputElement>(null);
   const conteudo = useRef<HTMLElement>(null);
   const item = ordem[indice];
@@ -37,7 +42,7 @@ export function Palco({ nome, ordem, voltar }: { nome: string; ordem: Item[]; vo
   useEffect(() => {
     if (ultimo < 0) return;
     function porTeclado(evento: KeyboardEvent) {
-      if (buscando || evento.target instanceof HTMLInputElement) return;
+      if (buscando || playerVisivel || evento.target instanceof HTMLInputElement) return;
       if (evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
       if (evento.key !== "ArrowLeft" && evento.key !== "ArrowRight") return;
       evento.preventDefault();
@@ -46,15 +51,27 @@ export function Palco({ nome, ordem, voltar }: { nome: string; ordem: Item[]; vo
     }
     window.addEventListener("keydown", porTeclado);
     return () => window.removeEventListener("keydown", porTeclado);
-  }, [buscando, ultimo]);
+  }, [buscando, playerVisivel, ultimo]);
 
   function buscarCifra(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     const termo = busca.trim();
     if (!termo) return;
+    const provedor = (evento.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
     const url = new URL("https://www.google.com/search");
-    url.searchParams.set("q", `site:cifraclub.com.br ${termo} cifra`);
+    const site = provedor === "chordify" ? "chordify.net/chords" : "cifraclub.com.br";
+    url.searchParams.set("q", `site:${site} ${termo}`);
     window.open(url.toString(), "_blank", "noopener,noreferrer");
+  }
+
+  function abrirPlayer(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    const endereco = enderecoPlayerChordify(codigoPlayer);
+    definirErroPlayer(!endereco);
+    if (!endereco) return;
+    definirPlayer(endereco);
+    abrirBusca(false);
+    mostrarPlayer(true);
   }
 
   const cifraVisivel = item?.cifra && (mostrarCifra || !item.letra);
@@ -63,7 +80,11 @@ export function Palco({ nome, ordem, voltar }: { nome: string; ordem: Item[]; vo
     <main data-modo-palco className="flex h-dvh flex-col overflow-hidden bg-slate-950 text-white">
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-800 px-4 py-2">
         <span className="truncate text-slate-300">{nome}</span>
-        <button
+        {playerVisivel ? (
+          <button type="button" className="min-h-11 shrink-0 rounded-lg border border-slate-500 px-2" onClick={() => mostrarPlayer(false)}>
+            Voltar à ordem
+          </button>
+        ) : <button
           type="button"
           aria-expanded={buscando}
           aria-controls="palco-busca"
@@ -71,18 +92,11 @@ export function Palco({ nome, ordem, voltar }: { nome: string; ordem: Item[]; vo
           onClick={() => abrirBusca(!buscando)}
         >
           {buscando ? "Fechar busca" : "Buscar cifra"}
-        </button>
+        </button>}
         <Link href={voltar} className="flex min-h-11 shrink-0 items-center px-2 underline">Sair do palco</Link>
       </header>
-      <form
-        id="palco-busca"
-        hidden={!buscando}
-        role="search"
-        aria-label="Buscar cifra no Cifra Club"
-        onSubmit={buscarCifra}
-        className="shrink-0 border-b border-slate-800 px-4 py-3"
-      >
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-2">
+      <div id="palco-busca" hidden={!buscando} className="max-h-[55dvh] shrink-0 overflow-auto border-b border-slate-800 px-4 py-3">
+        <form role="search" aria-label="Buscar cifras externas" onSubmit={buscarCifra} className="mx-auto flex max-w-4xl flex-wrap items-center gap-2">
           <input
             ref={campoBusca}
             type="search"
@@ -95,12 +109,28 @@ export function Palco({ nome, ordem, voltar }: { nome: string; ordem: Item[]; vo
             onChange={(evento) => definirBusca(evento.target.value)}
             className="min-h-12 min-w-0 flex-1 rounded-lg border border-slate-500 bg-slate-900 px-3 text-base"
           />
-          <button type="submit" disabled={!busca.trim()} className={botao}>
-            Abrir busca ↗
-          </button>
-        </div>
-      </form>
-      <section ref={conteudo} className="flex-1 overflow-auto px-4 py-5 sm:px-8">
+          <button type="submit" value="cifraclub" disabled={!busca.trim()} className={botao}>Cifra Club ↗</button>
+          <button type="submit" value="chordify" disabled={!busca.trim()} className={botao}>Chordify ↗</button>
+        </form>
+        <form onSubmit={abrirPlayer} className="mx-auto mt-3 max-w-4xl">
+          <label htmlFor="codigo-chordify" className="block text-sm text-slate-300">Na faixa do Chordify, use ⋯ → Incorporar (Embed) e cole o código aqui.</label>
+          <div className="mt-1 flex flex-wrap gap-2">
+            <input id="codigo-chordify" maxLength={2000} autoComplete="off" placeholder="Código ou endereço do player" value={codigoPlayer}
+              onChange={(evento) => { definirCodigoPlayer(evento.target.value); definirErroPlayer(false); }}
+              className="min-h-12 min-w-0 flex-1 rounded-lg border border-slate-500 bg-slate-900 px-3 text-base" />
+            <button type="submit" className={botao} disabled={!codigoPlayer.trim()}>Ver aqui</button>
+          </div>
+          {erroPlayer && <p role="alert" className="mt-2 text-amber-100">Copie o código em Incorporar (Embed). O link da página da música é diferente.</p>}
+          {player && <button type="button" className="mt-1 min-h-11 text-indigo-200 underline" onClick={() => { abrirBusca(false); mostrarPlayer(true); }}>Reabrir última cifra</button>}
+        </form>
+      </div>
+      {playerVisivel && player && (
+        <section aria-label="Player externo" className="flex min-h-0 flex-1 flex-col">
+          <p className="px-4 py-2 text-sm text-slate-300">Acordes da gravação escolhida. Confira o tom antes de tocar.</p>
+          <iframe src={player} title="Chordify — grade de acordes" allowFullScreen className="w-full flex-1 bg-white" />
+        </section>
+      )}
+      <section ref={conteudo} hidden={playerVisivel} className="flex-1 overflow-auto px-4 py-5 sm:px-8">
         {item ? (
           <div className="mx-auto max-w-4xl">
             <div aria-live="polite" className="mb-5 space-y-2">
@@ -138,7 +168,7 @@ export function Palco({ nome, ordem, voltar }: { nome: string; ordem: Item[]; vo
           <p className="text-xl">O repertório deste culto ainda não foi montado.</p>
         )}
       </section>
-      {item && (
+      {item && !playerVisivel && (
         <footer className="grid shrink-0 grid-cols-2 gap-3 border-t border-slate-800 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button type="button" className={botao} disabled={indice === 0} onClick={() => selecionar(indice - 1)}>← Anterior</button>
           <button type="button" className={botao} disabled={indice === ultimo} onClick={() => selecionar(indice + 1)}>Próxima →</button>
