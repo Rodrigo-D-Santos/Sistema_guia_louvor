@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { ZodError } from "zod";
 import { adicionarDoCatalogo, adicionarItem, ajustarItem, apagarCulto, criarCulto, definirArquivoCulto, moverItem, NaoEncontrado, removerItem } from "@/lib/db/cultos";
 import { obterFaixa } from "@/lib/catalogo/deezer";
+import { criarPessoa, definirTomHabitual } from "@/lib/db/pessoas";
 import { enriquecerFaixa } from "@/lib/catalogo/enriquecer";
 import { SemPermissao } from "@/lib/dominio/permissoes";
 import { chaveYoutube, exigirContexto, obterDb } from "@/lib/servidor";
@@ -60,13 +61,42 @@ export async function novoCulto(igreja: string, _anterior: EstadoFormulario, dad
   redirect(`/${igreja}/cultos/${id}?editar=1`);
 }
 
+// O campo "quem" traz o id de uma pessoa cadastrada ou "texto:<nome>" (cantor antigo, sem cadastro).
+function lerQuem(dados: FormData): { pessoaId: string; cantor: string } {
+  const quem = texto(dados, "quem");
+  if (quem.startsWith("texto:")) return { pessoaId: "", cantor: quem.slice(6) };
+  return { pessoaId: quem, cantor: "" };
+}
+
 export async function salvarItem(igreja: string, cultoId: string, itemId: string, dados: FormData): Promise<void> {
   const ctx = await exigirContexto(igreja);
   await ajustarItem(obterDb(), ctx, itemId, {
     tom: texto(dados, "tom"),
-    cantor: texto(dados, "cantor"),
+    ...lerQuem(dados),
     observacao: texto(dados, "observacao"),
   });
+  revalidatePath(`/${igreja}/cultos/${cultoId}`);
+}
+
+/** Salva o item e torna o tom escolhido o habitual da pessoa nesta música (ação explícita). */
+export async function salvarComoHabitual(
+  igreja: string,
+  cultoId: string,
+  itemId: string,
+  musicaId: string,
+  dados: FormData,
+): Promise<void> {
+  const ctx = await exigirContexto(igreja);
+  const { pessoaId } = lerQuem(dados);
+  const tom = texto(dados, "tom");
+  if (pessoaId && tom) await definirTomHabitual(obterDb(), ctx, pessoaId, musicaId, tom);
+  await salvarItem(igreja, cultoId, itemId, dados);
+}
+
+export async function cadastrarPessoa(igreja: string, cultoId: string, dados: FormData): Promise<void> {
+  const ctx = await exigirContexto(igreja);
+  const nome = texto(dados, "nome").trim();
+  if (nome) await criarPessoa(obterDb(), ctx, nome);
   revalidatePath(`/${igreja}/cultos/${cultoId}`);
 }
 

@@ -5,6 +5,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm
 import type { Db } from "./conexao";
 import { naIgreja, type ContextoIgreja, type Tx } from "./contexto";
 import type { DadosCatalogo } from "./musicas";
+import { gravarTomHabitual, obterTomHabitual, pessoaDaIgreja } from "./pessoas";
 import { cultoItens, cultos, musicas, musicaPartes, type Culto, type CultoItem } from "./schema";
 import {
   esquemaAjusteItem,
@@ -148,7 +149,7 @@ export async function resumoDeUso(db: Db, ctx: ContextoIgreja): Promise<Map<stri
 // ---------------------------------------------------------------- montagem do culto
 
 export class NaoEncontrado extends Error {
-  constructor(oque: "Culto" | "Item" | "Música") {
+  constructor(oque: "Culto" | "Item" | "Música" | "Pessoa") {
     super(`${oque} não ${oque === "Música" ? "encontrada" : "encontrado"} nesta igreja.`);
     this.name = "NaoEncontrado";
   }
@@ -328,7 +329,20 @@ export async function ajustarItem(db: Db, ctx: ContextoIgreja, itemId: string, e
   exigirPermissao(ctx.papel, "editar_tom_item");
   const dados = esquemaAjusteItem.parse(entrada);
   return naIgreja(db, ctx, async (tx) => {
-    await itemDaIgreja(tx, ctx, itemId);
+    const atual = await itemDaIgreja(tx, ctx, itemId);
+    if (dados.pessoaId) {
+      const pessoa = await pessoaDaIgreja(tx, ctx, dados.pessoaId);
+      if (!pessoa) throw new NaoEncontrado("Pessoa");
+      dados.cantor = pessoa.nome;
+      if (atual.musicaId) {
+        // Sem tom escolhido, vale o habitual da pessoa (ou o da última vez que ela cantou).
+        // Com tom e sem habitual, este tom vira o habitual. Um habitual existente só muda
+        // por ação explícita (definirTomHabitual): cantar uma vez em outro tom não o altera.
+        const habitual = await obterTomHabitual(tx, ctx, pessoa.id, atual.musicaId);
+        if (!dados.tom) dados.tom = habitual?.tom ?? (await ultimoTom(tx, ctx, pessoa.id, atual.musicaId, atual.cultoId));
+        else if (!habitual) await gravarTomHabitual(tx, ctx, pessoa.id, atual.musicaId, dados.tom);
+      }
+    }
     const [item] = await tx
       .update(cultoItens)
       .set(dados)
@@ -336,6 +350,24 @@ export async function ajustarItem(db: Db, ctx: ContextoIgreja, itemId: string, e
       .returning();
     return item;
   });
+}
+
+async function ultimoTom(tx: Tx, ctx: ContextoIgreja, pessoaId: string, musicaId: string, exceto: string) {
+  const [ultimo] = await tx
+    .select({ tom: cultoItens.tom })
+    .from(cultoItens)
+    .innerJoin(cultos, and(eq(cultos.igrejaId, cultoItens.igrejaId), eq(cultos.id, cultoItens.cultoId)))
+    .where(and(
+      eq(cultoItens.igrejaId, ctx.igrejaId),
+      eq(cultoItens.pessoaId, pessoaId),
+      eq(cultoItens.musicaId, musicaId),
+      isNotNull(cultoItens.tom),
+      isNull(cultos.arquivadoEm),
+      sql`${cultos.id} <> ${exceto}`,
+    ))
+    .orderBy(desc(cultos.data))
+    .limit(1);
+  return ultimo?.tom ?? null;
 }
 
 export async function removerItem(db: Db, ctx: ContextoIgreja, itemId: string): Promise<void> {

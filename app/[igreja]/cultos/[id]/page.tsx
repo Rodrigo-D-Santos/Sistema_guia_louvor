@@ -4,13 +4,26 @@ import { SeloTom } from "@/app/_ui/tom";
 import { buscarNoCatalogo, type FaixaCatalogo } from "@/lib/catalogo/deezer";
 import { obterCulto, resumoDeUso, type ResumoUso } from "@/lib/db/cultos";
 import { listarMusicas } from "@/lib/db/musicas";
+import { listarPessoas, tonsDasPessoas } from "@/lib/db/pessoas";
 import type { CultoItem, Musica } from "@/lib/db/schema";
 import { combinaComBusca, lerFiltroUso, mesmaMusica, type FiltroUso } from "@/lib/dominio/busca";
 import { formatarData } from "@/lib/dominio/datas";
 import { TODOS_OS_TONS } from "@/lib/dominio/graus";
 import { pode } from "@/lib/dominio/permissoes";
+import { chaveTons, type TonsDaPessoa } from "@/lib/dominio/tons-pessoa";
 import { exigirContexto, obterDb } from "@/lib/servidor";
-import { adicionarDoRepertorio, adicionarFaixaAoCulto, apagarCultoDeVez, arquivarCulto, mudarOrdem, salvarItem, tirarItem } from "../acoes";
+import {
+  adicionarDoRepertorio,
+  adicionarFaixaAoCulto,
+  apagarCultoDeVez,
+  arquivarCulto,
+  cadastrarPessoa,
+  mudarOrdem,
+  salvarComoHabitual,
+  salvarItem,
+  tirarItem,
+} from "../acoes";
+import { EditorItem } from "./editor-item";
 import { BotaoAdicionar } from "../formularios";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +55,19 @@ export default async function TelaCulto({
   const setlist = culto.itens.filter((i) => i.fonte === "setlist");
   const cifras = culto.itens.filter((i) => i.fonte === "cifra");
   const base = `/${ctx.igrejaSlug}/cultos/${culto.id}`;
-  const editavel = { montar: editando && montar, ajustar: editando && ajustar, igreja: ctx.igrejaSlug, cultoId: culto.id };
+  const pessoas = editando && ajustar ? await listarPessoas(obterDb(), ctx) : [];
+  const tons =
+    editando && ajustar
+      ? await tonsDasPessoas(obterDb(), ctx, [...new Set(setlist.flatMap((i) => (i.musicaId ? [i.musicaId] : [])))], culto.id)
+      : new Map<string, TonsDaPessoa>();
+  const editavel: Editavel = {
+    montar: editando && montar,
+    ajustar: editando && ajustar,
+    igreja: ctx.igrejaSlug,
+    cultoId: culto.id,
+    pessoas: pessoas.map((p) => ({ id: p.id, nome: p.nome })),
+    tons,
+  };
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
@@ -102,6 +127,27 @@ export default async function TelaCulto({
           </p>
         ))}
       {editando && montar && (
+        <details className="rounded-xl border border-slate-200 bg-white p-4">
+          <summary className="cursor-pointer font-medium text-indigo-800">
+            Pessoas que cantam ({pessoas.length})
+          </summary>
+          <p className="my-2 text-sm text-slate-600">
+            {pessoas.length > 0 ? pessoas.map((p) => p.nome).join(", ") : "Ninguém cadastrado ainda."}
+          </p>
+          <form action={cadastrarPessoa.bind(null, ctx.igrejaSlug, culto.id)} className="flex gap-2">
+            <input
+              name="nome"
+              required
+              maxLength={120}
+              placeholder="Nome de quem canta"
+              aria-label="Nome de quem canta"
+              className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 px-3"
+            />
+            <button className={botao}>Cadastrar</button>
+          </form>
+        </details>
+      )}
+      {editando && montar && (
         <BuscaNoCulto
           igreja={ctx.igrejaSlug}
           cultoId={culto.id}
@@ -155,7 +201,33 @@ export default async function TelaCulto({
   );
 }
 
-type Editavel = { montar: boolean; ajustar: boolean; igreja: string; cultoId: string };
+type Editavel = {
+  montar: boolean;
+  ajustar: boolean;
+  igreja: string;
+  cultoId: string;
+  pessoas: { id: string; nome: string }[];
+  tons: Map<string, TonsDaPessoa>;
+};
+
+/** Pessoa que já está no item: a ligada pelo cadastro ou, nos itens antigos, a de mesmo nome. */
+function quemDoItem(item: CultoItem, pessoas: Editavel["pessoas"]) {
+  if (item.pessoaId) return { quem: item.pessoaId, semCadastro: null };
+  const nome = item.cantor?.trim();
+  if (!nome) return { quem: "", semCadastro: null };
+  const pessoa = pessoas.find((p) => p.nome.toLowerCase() === nome.toLowerCase());
+  return pessoa ? { quem: pessoa.id, semCadastro: null } : { quem: `texto:${nome}`, semCadastro: nome };
+}
+
+function tonsDoItem(musicaId: string | null, editavel: Editavel): Record<string, TonsDaPessoa> {
+  if (!musicaId) return {};
+  return Object.fromEntries(
+    editavel.pessoas.flatMap((p) => {
+      const t = editavel.tons.get(chaveTons(p.id, musicaId));
+      return t ? [[p.id, t]] : [];
+    }),
+  );
+}
 
 const botao =
   "flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-sm disabled:opacity-30";
@@ -217,30 +289,20 @@ function Lista({
                 {editando && (
                   <div className="flex flex-wrap items-center gap-2 border-t border-dashed border-slate-100 bg-slate-50/60 px-4 py-2">
                     {editavel.ajustar && (
-                      <form action={salvarItem.bind(null, igreja, cultoId, item.id)} className="flex flex-wrap items-center gap-2">
-                        <select
-                          name="tom"
-                          defaultValue={item.tom ?? ""}
-                          aria-label="Tom"
-                          className="min-h-10 rounded-lg border border-slate-300 bg-white px-2"
-                        >
-                          <option value="">{original ? `Original (${original})` : "Tom"}</option>
-                          {TODOS_OS_TONS.map((t) => (
-                            <option key={t} value={t}>
-                              {t}
-                            </option>
-                          ))}
-                        </select>
-                        <input
-                          name="cantor"
-                          defaultValue={item.cantor ?? ""}
-                          placeholder="Quem canta"
-                          aria-label="Quem canta"
-                          className="min-h-10 w-36 rounded-lg border border-slate-300 bg-white px-2"
-                        />
-                        <input type="hidden" name="observacao" value={item.observacao ?? ""} />
-                        <button className={botao}>Salvar</button>
-                      </form>
+                      <EditorItem
+                        salvar={salvarItem.bind(null, igreja, cultoId, item.id)}
+                        salvarComoHabitual={
+                          item.musicaId ? salvarComoHabitual.bind(null, igreja, cultoId, item.id, item.musicaId) : null
+                        }
+                        quemInicial={quemDoItem(item, editavel.pessoas).quem}
+                        cantorSemCadastro={quemDoItem(item, editavel.pessoas).semCadastro}
+                        tomInicial={item.tom ?? ""}
+                        observacao={item.observacao ?? ""}
+                        original={original}
+                        pessoas={editavel.pessoas}
+                        tons={tonsDoItem(item.musicaId, editavel)}
+                        todosOsTons={TODOS_OS_TONS}
+                      />
                     )}
                     {editavel.montar && (
                       <span className="ml-auto flex gap-1">

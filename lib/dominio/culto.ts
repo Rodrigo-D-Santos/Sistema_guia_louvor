@@ -44,6 +44,8 @@ export type NovoItem = z.input<typeof esquemaItem>;
 export const esquemaAjusteItem = z.object({
   tom: tomOpcional,
   cantor: textoOpcional(120),
+  // Pessoa cadastrada que canta (SPEC-0002). Quando vem, o nome dela substitui o texto livre.
+  pessoaId: z.preprocess(vazioParaNulo, z.uuid().nullable()).default(null),
   observacao: textoOpcional(500),
 });
 export type AjusteItem = z.input<typeof esquemaAjusteItem>;

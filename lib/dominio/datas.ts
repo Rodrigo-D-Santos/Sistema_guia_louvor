@@ -50,4 +50,4 @@ export function nomePadraoCulto(iso: string, ocasiao?: string | null): string {
 }
 
 /** Atalhos de ocasião oferecidos no Novo culto (texto livre também é aceito). */
-export const OCASIOES = ["Santa Ceia", "Primícias", "Família", "Missões"] as const;
+export const OCASIOES = ["Santa Ceia", "Primícias", "Família", "Missões", "Cura e libertação"] as const;

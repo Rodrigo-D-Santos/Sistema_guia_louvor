@@ -16,6 +16,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -229,6 +230,27 @@ export const cultos = pgTable(
 // - "cifra": músicas cuja cifra estava no documento do culto (ordem do documento).
 export const fonteItemCulto = pgEnum("fonte_item_culto", ["setlist", "cifra"]);
 
+// Pessoas da equipe de uma igreja (quem canta, por enquanto). Não exigem conta no app:
+// o cantor pode nunca entrar no sistema. usuarioId liga à conta quando existir.
+export const pessoas = pgTable(
+  "pessoas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    igrejaId: uuid("igreja_id")
+      .notNull()
+      .default(sql`(current_setting('app.igreja_id', true))::uuid`)
+      .references(() => igrejas.id, { onDelete: "cascade" }),
+    nome: text("nome").notNull(),
+    usuarioId: text("usuario_id").references(() => user.id, { onDelete: "set null" }),
+    ativo: boolean("ativo").notNull().default(true),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("pessoas_igreja_id_uq").on(t.igrejaId, t.id),
+    uniqueIndex("pessoas_igreja_nome_uq").on(t.igrejaId, sql`lower(${t.nome})`),
+  ],
+);
+
 export const cultoItens = pgTable(
   "culto_itens",
   {
@@ -246,8 +268,10 @@ export const cultoItens = pgTable(
     tituloRegistrado: text("titulo_registrado").notNull(),
     // Tom combinado para este culto (pode diferir do tom original da música).
     tom: text("tom"),
-    // Quem canta, em texto livre por enquanto (o cadastro de cantores vem na SPEC-0002).
+    // Quem canta: texto como foi escrito (histórico importado) e, quando escolhido da lista,
+    // a pessoa cadastrada (SPEC-0002). O texto acompanha o nome da pessoa ao escolher.
     cantor: text("cantor"),
+    pessoaId: uuid("pessoa_id"),
     observacao: text("observacao"),
   },
   (t) => [
@@ -262,12 +286,42 @@ export const cultoItens = pgTable(
       columns: [t.igrejaId, t.musicaId],
       foreignColumns: [musicas.igrejaId, musicas.id],
     }),
+    foreignKey({
+      name: "culto_itens_pessoa_fk",
+      columns: [t.igrejaId, t.pessoaId],
+      foreignColumns: [pessoas.igrejaId, pessoas.id],
+    }),
     uniqueIndex("culto_itens_posicao_uq").on(t.cultoId, t.fonte, t.posicao),
+    index("culto_itens_pessoa_idx").on(t.pessoaId),
     index("culto_itens_musica_idx").on(t.musicaId),
   ],
 );
 
+// Tom habitual de uma pessoa para uma música (SPEC-0002). Muda só por ação explícita:
+// cantar uma vez em outro tom não altera este registro. O histórico real vem dos cultos.
+export const tonsPreferidos = pgTable(
+  "tons_preferidos",
+  {
+    igrejaId: uuid("igreja_id")
+      .notNull()
+      .default(sql`(current_setting('app.igreja_id', true))::uuid`)
+      .references(() => igrejas.id, { onDelete: "cascade" }),
+    pessoaId: uuid("pessoa_id").notNull(),
+    musicaId: uuid("musica_id").notNull(),
+    tom: text("tom").notNull(),
+    tomAnterior: text("tom_anterior"),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoPor: text("atualizado_por").references(() => user.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.igrejaId, t.pessoaId, t.musicaId] }),
+    foreignKey({ name: "tons_preferidos_pessoa_fk", columns: [t.igrejaId, t.pessoaId], foreignColumns: [pessoas.igrejaId, pessoas.id] }).onDelete("cascade"),
+    foreignKey({ name: "tons_preferidos_musica_fk", columns: [t.igrejaId, t.musicaId], foreignColumns: [musicas.igrejaId, musicas.id] }).onDelete("cascade"),
+  ],
+);
+
 export type Papel = (typeof papel.enumValues)[number];
+export type Pessoa = typeof pessoas.$inferSelect;
 export type Musica = typeof musicas.$inferSelect;
 export type MusicaParte = typeof musicaPartes.$inferSelect;
 export type Culto = typeof cultos.$inferSelect;
