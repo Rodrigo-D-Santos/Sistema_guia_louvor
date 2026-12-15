@@ -231,6 +231,11 @@ export const cultoItens = pgTable(
     musicaId: uuid("musica_id"),
     // Como estava escrito no culto. Preserva o histórico mesmo se a música for renomeada.
     tituloRegistrado: text("titulo_registrado").notNull(),
+    // Tom combinado para este culto (pode diferir do tom original da música).
+    tom: text("tom"),
+    // Quem canta, em texto livre por enquanto (o cadastro de cantores vem na SPEC-0002).
+    cantor: text("cantor"),
+    observacao: text("observacao"),
   },
   (t) => [
     foreignKey({

@@ -1,0 +1,212 @@
+// Repositório de cultos e histórico. Toda função exige ContextoIgreja e filtra por igreja_id
+// (além da RLS do banco).
+
+import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import type { Db } from "./conexao";
+import { naIgreja, type ContextoIgreja, type Tx } from "./contexto";
+import { cultoItens, cultos, musicas, type Culto, type CultoItem } from "./schema";
+import {
+  esquemaAjusteItem,
+  esquemaItem,
+  esquemaNovoCulto,
+  type AjusteItem,
+  type NovoCulto,
+  type NovoItem,
+} from "../dominio/culto";
+import { exigirPermissao } from "../dominio/permissoes";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type CultoComItens = Culto & { itens: CultoItem[] };
+
+/**
+ * A lista "oficial" de um culto: o setlist escrito quando existe; senão, as cifras do documento.
+ * Os dois registros continuam guardados; isto só decide o que mostrar primeiro.
+ */
+export function itensPrincipais(itens: CultoItem[]): CultoItem[] {
+  const setlist = itens.filter((i) => i.fonte === "setlist");
+  const escolhidos = setlist.length > 0 ? setlist : itens.filter((i) => i.fonte === "cifra");
+  return [...escolhidos].sort((a, b) => a.posicao - b.posicao);
+}
+
+/** Cultos da igreja, do mais recente para o mais antigo, com os itens. */
+export async function listarCultos(db: Db, ctx: ContextoIgreja): Promise<CultoComItens[]> {
+  return naIgreja(db, ctx, async (tx) => {
+    const lista = await tx
+      .select()
+      .from(cultos)
+      .where(eq(cultos.igrejaId, ctx.igrejaId))
+      .orderBy(desc(cultos.data), desc(cultos.criadoEm));
+    if (lista.length === 0) return [];
+    const itens = await tx
+      .select()
+      .from(cultoItens)
+      .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), inArray(cultoItens.cultoId, lista.map((c) => c.id))))
+      .orderBy(asc(cultoItens.posicao));
+    return lista.map((c) => ({ ...c, itens: itens.filter((i) => i.cultoId === c.id) }));
+  });
+}
+
+/** Um culto da igreja com os itens; null se não existir nesta igreja. */
+export async function obterCulto(db: Db, ctx: ContextoIgreja, id: string): Promise<CultoComItens | null> {
+  if (!UUID.test(id)) return null;
+  return naIgreja(db, ctx, async (tx) => {
+    const [culto] = await tx
+      .select()
+      .from(cultos)
+      .where(and(eq(cultos.igrejaId, ctx.igrejaId), eq(cultos.id, id)));
+    if (!culto) return null;
+    const itens = await tx
+      .select()
+      .from(cultoItens)
+      .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.cultoId, id)))
+      .orderBy(asc(cultoItens.fonte), asc(cultoItens.posicao));
+    return { ...culto, itens };
+  });
+}
+
+export type Uso = { cultoId: string; data: string; nome: string; ocasiao: string | null };
+
+/** Cultos em que a música aparece (setlist ou cifra), do mais recente para o mais antigo. */
+export async function historicoDaMusica(db: Db, ctx: ContextoIgreja, musicaId: string): Promise<Uso[]> {
+  if (!UUID.test(musicaId)) return [];
+  return naIgreja(db, ctx, (tx) =>
+    tx
+      .selectDistinct({ cultoId: cultos.id, data: cultos.data, nome: cultos.nome, ocasiao: cultos.ocasiao })
+      .from(cultoItens)
+      .innerJoin(cultos, and(eq(cultos.igrejaId, cultoItens.igrejaId), eq(cultos.id, cultoItens.cultoId)))
+      .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.musicaId, musicaId)))
+      .orderBy(desc(cultos.data)),
+  );
+}
+
+export type ResumoUso = { vezes: number; ultima: string };
+
+/** Para cada música: em quantos cultos apareceu e a data do mais recente. */
+export async function resumoDeUso(db: Db, ctx: ContextoIgreja): Promise<Map<string, ResumoUso>> {
+  const linhas = await naIgreja(db, ctx, (tx) =>
+    tx
+      .select({
+        musicaId: cultoItens.musicaId,
+        vezes: sql<number>`count(distinct ${cultoItens.cultoId})::int`,
+        ultima: sql<string>`max(${cultos.data})::text`,
+      })
+      .from(cultoItens)
+      .innerJoin(cultos, and(eq(cultos.igrejaId, cultoItens.igrejaId), eq(cultos.id, cultoItens.cultoId)))
+      .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), isNotNull(cultoItens.musicaId)))
+      .groupBy(cultoItens.musicaId),
+  );
+  return new Map(linhas.map((l) => [l.musicaId!, { vezes: Number(l.vezes), ultima: l.ultima }]));
+}
+
+// ---------------------------------------------------------------- montagem do culto
+
+export class NaoEncontrado extends Error {
+  constructor(oque: "Culto" | "Item" | "Música") {
+    super(`${oque} não ${oque === "Música" ? "encontrada" : "encontrado"} nesta igreja.`);
+    this.name = "NaoEncontrado";
+  }
+}
+
+export async function criarCulto(db: Db, ctx: ContextoIgreja, entrada: NovoCulto): Promise<Culto> {
+  exigirPermissao(ctx.papel, "montar_culto");
+  const dados = esquemaNovoCulto.parse(entrada);
+  const [criado] = await naIgreja(db, ctx, (tx) =>
+    tx.insert(cultos).values({ ...dados, igrejaId: ctx.igrejaId }).returning(),
+  );
+  return criado;
+}
+
+/** Acrescenta uma música do repertório ao fim da ordem do culto. */
+export async function adicionarItem(db: Db, ctx: ContextoIgreja, cultoId: string, entrada: NovoItem): Promise<CultoItem> {
+  exigirPermissao(ctx.papel, "montar_culto");
+  const dados = esquemaItem.parse(entrada);
+  if (!UUID.test(cultoId)) throw new NaoEncontrado("Culto");
+  return naIgreja(db, ctx, async (tx) => {
+    const [culto] = await tx
+      .select({ id: cultos.id })
+      .from(cultos)
+      .where(and(eq(cultos.igrejaId, ctx.igrejaId), eq(cultos.id, cultoId)))
+      .for("update");
+    if (!culto) throw new NaoEncontrado("Culto");
+    const [musica] = await tx
+      .select({ titulo: musicas.titulo })
+      .from(musicas)
+      .where(and(eq(musicas.igrejaId, ctx.igrejaId), eq(musicas.id, dados.musicaId)));
+    if (!musica) throw new NaoEncontrado("Música");
+    const [{ ultima }] = await tx
+      .select({ ultima: sql<number>`coalesce(max(${cultoItens.posicao}), 0)::int` })
+      .from(cultoItens)
+      .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.cultoId, cultoId), eq(cultoItens.fonte, "setlist")));
+    const [item] = await tx
+      .insert(cultoItens)
+      .values({
+        igrejaId: ctx.igrejaId,
+        cultoId,
+        fonte: "setlist",
+        posicao: Number(ultima) + 1,
+        musicaId: dados.musicaId,
+        tituloRegistrado: musica.titulo,
+        tom: dados.tom,
+        cantor: dados.cantor,
+        observacao: dados.observacao,
+      })
+      .returning();
+    return item;
+  });
+}
+
+async function itemDaIgreja(tx: Tx, ctx: ContextoIgreja, itemId: string) {
+  if (!UUID.test(itemId)) throw new NaoEncontrado("Item");
+  const [item] = await tx
+    .select()
+    .from(cultoItens)
+    .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.id, itemId)));
+  if (!item) throw new NaoEncontrado("Item");
+  return item;
+}
+
+/** Tom, cantor e observação de um item. Qualquer papel com "editar_tom_item" pode ajustar (RF-15). */
+export async function ajustarItem(db: Db, ctx: ContextoIgreja, itemId: string, entrada: AjusteItem): Promise<CultoItem> {
+  exigirPermissao(ctx.papel, "editar_tom_item");
+  const dados = esquemaAjusteItem.parse(entrada);
+  return naIgreja(db, ctx, async (tx) => {
+    await itemDaIgreja(tx, ctx, itemId);
+    const [item] = await tx
+      .update(cultoItens)
+      .set(dados)
+      .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.id, itemId)))
+      .returning();
+    return item;
+  });
+}
+
+export async function removerItem(db: Db, ctx: ContextoIgreja, itemId: string): Promise<void> {
+  exigirPermissao(ctx.papel, "montar_culto");
+  await naIgreja(db, ctx, async (tx) => {
+    await itemDaIgreja(tx, ctx, itemId);
+    await tx.delete(cultoItens).where(and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.id, itemId)));
+  });
+}
+
+/** Troca o item de lugar com o vizinho de cima ou de baixo (na mesma lista). */
+export async function moverItem(db: Db, ctx: ContextoIgreja, itemId: string, direcao: "subir" | "descer"): Promise<void> {
+  exigirPermissao(ctx.papel, "montar_culto");
+  await naIgreja(db, ctx, async (tx) => {
+    const item = await itemDaIgreja(tx, ctx, itemId);
+    const irmaos = await tx
+      .select()
+      .from(cultoItens)
+      .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.cultoId, item.cultoId), eq(cultoItens.fonte, item.fonte)))
+      .orderBy(asc(cultoItens.posicao))
+      .for("update");
+    const i = irmaos.findIndex((x) => x.id === item.id);
+    const vizinho = irmaos[direcao === "subir" ? i - 1 : i + 1];
+    if (!vizinho) return;
+    // A posição é única por lista: passa por um valor provisório para trocar as duas.
+    const onde = (id: string) => and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.id, id));
+    await tx.update(cultoItens).set({ posicao: -1 }).where(onde(item.id));
+    await tx.update(cultoItens).set({ posicao: item.posicao }).where(onde(vizinho.id));
+    await tx.update(cultoItens).set({ posicao: vizinho.posicao }).where(onde(item.id));
+  });
+}

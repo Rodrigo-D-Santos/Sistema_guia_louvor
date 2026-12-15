@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { historicoDaMusica } from "@/lib/db/cultos";
 import { obterMusica } from "@/lib/db/musicas";
+import { formatarData } from "@/lib/dominio/datas";
 import { segmentarLinha, TONS_MAIORES } from "@/lib/dominio/graus";
 import { interpretarTom } from "@/lib/dominio/tom";
 import { exigirContexto, obterDb } from "@/lib/servidor";
@@ -24,7 +26,10 @@ export default async function TelaMusica({
   const { igreja, id } = await params;
   const busca = await searchParams;
   const ctx = await exigirContexto(igreja);
-  const musica = await obterMusica(obterDb(), ctx, id);
+  const [musica, usos] = await Promise.all([
+    obterMusica(obterDb(), ctx, id),
+    historicoDaMusica(obterDb(), ctx, id),
+  ]);
   if (!musica) notFound();
 
   // O tom escolhido vem da URL (dá para compartilhar o link já no tom do culto).
@@ -118,6 +123,27 @@ export default async function TelaMusica({
           </article>
         ))}
         {musica.partes.length === 0 && <p className="text-slate-500">Esta música ainda não tem partes anotadas.</p>}
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="font-medium text-slate-700">
+          Histórico{" "}
+          <span className="text-sm font-normal text-slate-500">
+            {usos.length === 0 ? "· ainda não aparece em nenhum culto" : `· ${usos.length} ${usos.length === 1 ? "culto" : "cultos"}`}
+          </span>
+        </h2>
+        {usos.length > 0 && (
+          <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white text-sm">
+            {usos.map((u) => (
+              <li key={u.cultoId}>
+                <Link href={`/${ctx.igrejaSlug}/cultos/${u.cultoId}`} className="flex justify-between gap-4 p-3 hover:bg-slate-50">
+                  <span>{u.nome}</span>
+                  <span className="text-slate-500">{formatarData(u.data)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </main>
   );

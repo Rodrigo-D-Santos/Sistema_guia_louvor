@@ -24,6 +24,16 @@
 - Conversão conforme a [ADR-0005](decisoes/ADR-0005-cifra-em-graus.md), agora implementada. Duas leituras da escrita do Rodrigo ainda precisam ser confirmadas: o baixo `/3` como terça do acorde e o significado de `(n)` colado ao grau.
 - Para conferir localmente com os dados reais: crie um banco `*_dev`, rode `db:migrar`, `db:seed` e `db:importar -- --igreja decima-ieq`, e entre pelo link mágico no console.
 
+## Cultos e acesso rápido (2026-12-15)
+
+- Menu fixo com **Cultos** e **Músicas** em todas as telas da igreja.
+- `/[igreja]/cultos`: lista do mais recente ao mais antigo (os 50 importados aparecem) e formulário **Novo culto** (data sugerida: próximo domingo).
+- `/[igreja]/cultos/[id]`: ordem do culto com tom e quem canta; quem tem `montar_culto` adiciona músicas do repertório, sobe/desce e tira; quem tem `editar_tom_item` (inclui cantor e músico, RF-15) ajusta tom e cantor. O link da música abre já no tom do item. Cultos importados mostram também as "cifras no documento".
+- Tela da música mostra o **histórico** de cultos; a lista de músicas tem **busca** (sem acento) e "quantas vezes / última vez".
+- Migração `0004_itens_com_tom` (colunas `tom`, `cantor`, `observacao` em `culto_itens`, todas opcionais). **Precisa ser aplicada na produção antes do deploy.**
+- Testes em `tests/cultos.test.ts` (montagem, papéis, isolamento e música de outra igreja).
+- Prioridade definida pelo Rodrigo: funcionalidades primeiro; a escrita em graus será refinada depois (regras na ADR-0005).
+
 ## Próxima etapa
 
 Depois da importação, seguir o roadmap. A primeira entrega é a tela da música com as partes em graus e a transposição para o tom do culto, conforme a ADR-0005, que precisa ser aprovada.

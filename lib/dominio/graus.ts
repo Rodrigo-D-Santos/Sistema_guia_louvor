@@ -151,3 +151,6 @@ export function converterConteudo(conteudo: string, tom: string): string {
     .map((l) => converterLinha(l, tom))
     .join("\n");
 }
+
+/** Tons para escolher num culto: os 12 maiores e os 12 menores. */
+export const TODOS_OS_TONS = [...TONS_MAIORES, ...TONS_MAIORES.map((t) => `${t}m`)];

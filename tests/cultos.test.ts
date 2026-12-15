@@ -1,0 +1,151 @@
+// Cultos: montagem, histórico e isolamento entre igrejas, num Postgres real.
+// Mesmo banco descartável de tests/isolamento.test.ts (nome terminando em "_teste").
+
+import { sql } from "drizzle-orm";
+import { migrate } from "drizzle-orm/postgres-js/migrator";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { criarDb, type Db } from "../lib/db/conexao";
+import { contextoPorSlug, type ContextoIgreja } from "../lib/db/contexto";
+import {
+  adicionarItem,
+  ajustarItem,
+  criarCulto,
+  historicoDaMusica,
+  itensPrincipais,
+  listarCultos,
+  moverItem,
+  obterCulto,
+  removerItem,
+  resumoDeUso,
+} from "../lib/db/cultos";
+import { cultoItens, cultos, igrejas, membros, musicas, user } from "../lib/db/schema";
+import { SemPermissao } from "../lib/dominio/permissoes";
+
+const urlAdmin = process.env.TEST_DATABASE_URL_ADMIN;
+const SENHA_APP = process.env.TEST_APP_SENHA ?? "senha-dos-testes";
+const banco = urlAdmin ? new URL(urlAdmin) : null;
+const seguro = banco !== null && banco.pathname.replace("/", "").endsWith("_teste");
+
+describe.skipIf(!seguro)("cultos (Postgres real)", () => {
+  let admin: Db;
+  let app: Db;
+  let ctxA: ContextoIgreja;
+  let ctxB: ContextoIgreja;
+  let ctxCantorA: ContextoIgreja;
+  let ctxLeitorA: ContextoIgreja;
+  let musicaA1: string;
+  let musicaA2: string;
+  let musicaB: string;
+
+  beforeAll(async () => {
+    admin = criarDb(urlAdmin!);
+    await admin.execute(sql`drop schema if exists public cascade`);
+    await admin.execute(sql`drop schema if exists drizzle cascade`);
+    await admin.execute(sql`create schema public`);
+    await migrate(admin, { migrationsFolder: "drizzle" });
+    await admin.execute(sql.raw(`alter role tomguia_app with login password '${SENHA_APP}'`));
+    const urlApp = new URL(urlAdmin!);
+    urlApp.username = "tomguia_app";
+    urlApp.password = SENHA_APP;
+    app = criarDb(urlApp.toString());
+
+    const [a, b] = await admin
+      .insert(igrejas)
+      .values([
+        { slug: "igreja-a", nome: "Igreja A" },
+        { slug: "igreja-b", nome: "Igreja B" },
+      ])
+      .returning();
+    await admin.insert(user).values([
+      { id: "ana", name: "Ana", email: "ana@exemplo.com" },
+      { id: "bruno", name: "Bruno", email: "bruno@exemplo.com" },
+      { id: "carla", name: "Carla", email: "carla@exemplo.com" },
+      { id: "davi", name: "Davi", email: "davi@exemplo.com" },
+    ]);
+    await admin.insert(membros).values([
+      { igrejaId: a.id, usuarioId: "ana", papel: "lider" },
+      { igrejaId: b.id, usuarioId: "bruno", papel: "administrador" },
+      { igrejaId: a.id, usuarioId: "carla", papel: "cantor" },
+      { igrejaId: a.id, usuarioId: "davi", papel: "leitor" },
+    ]);
+    const ms = await admin
+      .insert(musicas)
+      .values([
+        { igrejaId: a.id, titulo: "Primeira da A" },
+        { igrejaId: a.id, titulo: "Segunda da A" },
+        { igrejaId: b.id, titulo: "Da B" },
+      ])
+      .returning();
+    [musicaA1, musicaA2, musicaB] = ms.map((m) => m.id);
+
+    ctxA = (await contextoPorSlug(app, "ana", "igreja-a"))!;
+    ctxB = (await contextoPorSlug(app, "bruno", "igreja-b"))!;
+    ctxCantorA = (await contextoPorSlug(app, "carla", "igreja-a"))!;
+    ctxLeitorA = (await contextoPorSlug(app, "davi", "igreja-a"))!;
+  });
+
+  afterAll(async () => {
+    await (admin as unknown as { $client: { end(): Promise<void> } })?.$client.end();
+    await (app as unknown as { $client: { end(): Promise<void> } })?.$client.end();
+  });
+
+  it("monta um culto: cria, adiciona, ajusta tom, reordena e remove", async () => {
+    const culto = await criarCulto(app, ctxA, { data: "2026-12-20", nome: "Culto de domingo" });
+    expect(culto.igrejaId).toBe(ctxA.igrejaId);
+
+    const i1 = await adicionarItem(app, ctxA, culto.id, { musicaId: musicaA1, tom: "d", cantor: "Ana" });
+    const i2 = await adicionarItem(app, ctxA, culto.id, { musicaId: musicaA2 });
+    expect([i1.posicao, i2.posicao]).toEqual([1, 2]);
+    expect(i1).toMatchObject({ tom: "D", cantor: "Ana", tituloRegistrado: "Primeira da A", fonte: "setlist" });
+
+    // RF-15: o cantor também ajusta o tom do item.
+    await ajustarItem(app, ctxCantorA, i2.id, { tom: "Eb", cantor: "Carla" });
+    await moverItem(app, ctxA, i2.id, "subir");
+    let visto = await obterCulto(app, ctxA, culto.id);
+    expect(itensPrincipais(visto!.itens).map((i) => [i.tituloRegistrado, i.tom])).toEqual([
+      ["Segunda da A", "Eb"],
+      ["Primeira da A", "D"],
+    ]);
+
+    await removerItem(app, ctxA, i2.id);
+    visto = await obterCulto(app, ctxA, culto.id);
+    expect(visto!.itens.map((i) => i.tituloRegistrado)).toEqual(["Primeira da A"]);
+  });
+
+  it("histórico e resumo de uso contam só a própria igreja", async () => {
+    expect((await historicoDaMusica(app, ctxA, musicaA1)).map((u) => u.nome)).toEqual(["Culto de domingo"]);
+    expect((await resumoDeUso(app, ctxA)).get(musicaA1)).toEqual({ vezes: 1, ultima: "2026-12-20" });
+    expect(await historicoDaMusica(app, ctxB, musicaA1)).toEqual([]);
+    expect((await resumoDeUso(app, ctxB)).size).toBe(0);
+  });
+
+  it("outra igreja não vê, não lê e não altera os cultos", async () => {
+    const [culto] = await listarCultos(app, ctxA);
+    expect(await listarCultos(app, ctxB)).toEqual([]);
+    expect(await obterCulto(app, ctxB, culto.id)).toBeNull();
+    await expect(adicionarItem(app, ctxB, culto.id, { musicaId: musicaB })).rejects.toThrow(/não encontrad/);
+    await expect(ajustarItem(app, ctxB, culto.itens[0].id, { tom: "C" })).rejects.toThrow(/não encontrad/);
+    await expect(removerItem(app, ctxB, culto.itens[0].id)).rejects.toThrow(/não encontrad/);
+    const forjado: ContextoIgreja = { ...ctxA, usuarioId: "bruno", papel: "administrador" };
+    expect(await listarCultos(app, forjado)).toEqual([]);
+    await expect(criarCulto(app, forjado, { data: "2026-12-27", nome: "Invasão" })).rejects.toThrow();
+    const [{ total }] = await admin.select({ total: sql<number>`count(*)::int` }).from(cultos);
+    expect(total).toBe(1);
+  });
+
+  it("não usa música de outra igreja no culto", async () => {
+    const [culto] = await listarCultos(app, ctxA);
+    await expect(adicionarItem(app, ctxA, culto.id, { musicaId: musicaB })).rejects.toThrow(/Música não encontrada/);
+    const [{ total }] = await admin.select({ total: sql<number>`count(*)::int` }).from(cultoItens);
+    expect(total).toBe(1);
+  });
+
+  it("respeita os papéis", async () => {
+    const [culto] = await listarCultos(app, ctxA);
+    await expect(criarCulto(app, ctxCantorA, { data: "2026-12-27", nome: "X" })).rejects.toBeInstanceOf(SemPermissao);
+    await expect(adicionarItem(app, ctxCantorA, culto.id, { musicaId: musicaA2 })).rejects.toBeInstanceOf(SemPermissao);
+    await expect(ajustarItem(app, ctxLeitorA, culto.itens[0].id, { tom: "C" })).rejects.toBeInstanceOf(SemPermissao);
+    await expect(criarCulto(app, ctxA, { data: "20/12", nome: "Data errada" })).rejects.toThrow(/data/i);
+    await expect(adicionarItem(app, ctxA, culto.id, { musicaId: musicaA2, tom: "H" })).rejects.toThrow(/Tom inválido/);
+  });
+});
