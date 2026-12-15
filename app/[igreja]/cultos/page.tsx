@@ -7,10 +7,15 @@ import { FormularioCulto } from "./formularios";
 
 export const dynamic = "force-dynamic";
 
-export default async function Cultos({ params }: { params: Promise<{ igreja: string }> }) {
+export default async function Cultos({ params, searchParams }: {
+  params: Promise<{ igreja: string }>;
+  searchParams: Promise<{ arquivados?: string }>;
+}) {
   const { igreja } = await params;
   const ctx = await exigirContexto(igreja);
-  const lista = await listarCultos(obterDb(), ctx);
+  const podeMontar = pode(ctx.papel, "montar_culto");
+  const verArquivo = podeMontar && (await searchParams).arquivados === "1";
+  const lista = await listarCultos(obterDb(), ctx, verArquivo);
   const hoje = hojeEmBrasilia();
   // Próximos em ordem crescente (o mais perto primeiro); anteriores do mais recente ao mais antigo.
   const proximos = lista.filter((c) => c.data >= hoje).reverse();
@@ -20,9 +25,19 @@ export default async function Cultos({ params }: { params: Promise<{ igreja: str
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Cultos</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{verArquivo ? "Cultos arquivados" : "Cultos"}</h1>
+        {podeMontar && <Link href={verArquivo ? base : `${base}?arquivados=1`} className="shrink-0 text-sm text-indigo-700 underline">
+          {verArquivo ? "Voltar aos cultos" : "Arquivados"}
+        </Link>}
       </div>
 
+      {verArquivo ? (
+        lista.length === 0 ? <p>Nenhum culto arquivado.</p> : (
+          <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+            {lista.map((culto) => <li key={culto.id}><LinhaCulto culto={culto} href={`${base}/${culto.id}`} /></li>)}
+          </ul>
+        )
+      ) : <>
       {proximos.length > 0 ? (
         <section className="flex flex-col gap-3">
           <h2 className="text-sm font-medium uppercase tracking-wide text-slate-500">Próximos</h2>
@@ -60,6 +75,7 @@ export default async function Cultos({ params }: { params: Promise<{ igreja: str
           </ul>
         </section>
       )}
+      </>}
     </main>
   );
 }

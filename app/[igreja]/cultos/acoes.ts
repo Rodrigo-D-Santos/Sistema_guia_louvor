@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ZodError } from "zod";
-import { adicionarItem, ajustarItem, criarCulto, moverItem, NaoEncontrado, removerItem } from "@/lib/db/cultos";
+import { adicionarItem, ajustarItem, criarCulto, definirArquivoCulto, moverItem, NaoEncontrado, removerItem } from "@/lib/db/cultos";
 import { SemPermissao } from "@/lib/dominio/permissoes";
 import { exigirContexto, obterDb } from "@/lib/servidor";
 
@@ -12,6 +12,16 @@ import { exigirContexto, obterDb } from "@/lib/servidor";
 export type EstadoFormulario = { erro?: string; valores?: Record<string, string> };
 
 const texto = (dados: FormData, campo: string) => String(dados.get(campo) ?? "");
+
+export async function arquivarCulto(igreja: string, cultoId: string, arquivar: boolean) {
+  const ctx = await exigirContexto(igreja);
+  await definirArquivoCulto(obterDb(), ctx, cultoId, arquivar);
+  const base = `/${ctx.igrejaSlug}/cultos`;
+  revalidatePath(base);
+  revalidatePath(`${base}/${cultoId}`);
+  revalidatePath(`/${ctx.igrejaSlug}/musicas`);
+  redirect(arquivar ? base : `${base}/${cultoId}`);
+}
 
 function mensagem(e: unknown): string | null {
   if (e instanceof ZodError) return e.issues.map((i) => i.message).join(" ");

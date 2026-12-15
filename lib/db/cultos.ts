@@ -1,7 +1,7 @@
 // Repositório de cultos e histórico. Toda função exige ContextoIgreja e filtra por igreja_id
 // (além da RLS do banco).
 
-import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Db } from "./conexao";
 import { naIgreja, type ContextoIgreja, type Tx } from "./contexto";
 import { cultoItens, cultos, musicas, musicaPartes, type Culto, type CultoItem } from "./schema";
@@ -30,12 +30,13 @@ export function itensPrincipais(itens: CultoItem[]): CultoItem[] {
 }
 
 /** Cultos da igreja, do mais recente para o mais antigo, com os itens. */
-export async function listarCultos(db: Db, ctx: ContextoIgreja): Promise<CultoComItens[]> {
+export async function listarCultos(db: Db, ctx: ContextoIgreja, arquivados = false): Promise<CultoComItens[]> {
+  exigirPermissao(ctx.papel, arquivados ? "montar_culto" : "ver_equipe");
   return naIgreja(db, ctx, async (tx) => {
     const lista = await tx
       .select()
       .from(cultos)
-      .where(eq(cultos.igrejaId, ctx.igrejaId))
+      .where(and(eq(cultos.igrejaId, ctx.igrejaId), arquivados ? isNotNull(cultos.arquivadoEm) : isNull(cultos.arquivadoEm)))
       .orderBy(desc(cultos.data), desc(cultos.criadoEm));
     if (lista.length === 0) return [];
     const itens = await tx
@@ -71,7 +72,7 @@ export type Uso = { cultoId: string; data: string; nome: string; ocasiao: string
 export async function obterPalco(db: Db, ctx: ContextoIgreja, id: string) {
   exigirPermissao(ctx.papel, "ver_equipe");
   const culto = await obterCulto(db, ctx, id);
-  if (!culto) return null;
+  if (!culto || culto.arquivadoEm) return null;
 
   const ordem = itensPrincipais(culto.itens);
   const ids = [...new Set(ordem.flatMap((item) => item.musicaId ? [item.musicaId] : []))];
@@ -116,7 +117,7 @@ export async function historicoDaMusica(db: Db, ctx: ContextoIgreja, musicaId: s
       .selectDistinct({ cultoId: cultos.id, data: cultos.data, nome: cultos.nome, ocasiao: cultos.ocasiao })
       .from(cultoItens)
       .innerJoin(cultos, and(eq(cultos.igrejaId, cultoItens.igrejaId), eq(cultos.id, cultoItens.cultoId)))
-      .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.musicaId, musicaId)))
+      .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.musicaId, musicaId), isNull(cultos.arquivadoEm)))
       .orderBy(desc(cultos.data)),
   );
 }
@@ -134,7 +135,7 @@ export async function resumoDeUso(db: Db, ctx: ContextoIgreja): Promise<Map<stri
       })
       .from(cultoItens)
       .innerJoin(cultos, and(eq(cultos.igrejaId, cultoItens.igrejaId), eq(cultos.id, cultoItens.cultoId)))
-      .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), isNotNull(cultoItens.musicaId)))
+      .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), isNotNull(cultoItens.musicaId), isNull(cultos.arquivadoEm)))
       .groupBy(cultoItens.musicaId),
   );
   return new Map(linhas.map((l) => [l.musicaId!, { vezes: Number(l.vezes), ultima: l.ultima }]));
@@ -158,6 +159,18 @@ export async function criarCulto(db: Db, ctx: ContextoIgreja, entrada: NovoCulto
   return criado;
 }
 
+export async function definirArquivoCulto(db: Db, ctx: ContextoIgreja, id: string, arquivar: boolean) {
+  exigirPermissao(ctx.papel, "montar_culto");
+  if (!UUID.test(id)) throw new NaoEncontrado("Culto");
+  await naIgreja(db, ctx, async (tx) => {
+    const [culto] = await tx.update(cultos)
+      .set({ arquivadoEm: arquivar ? sql`coalesce(${cultos.arquivadoEm}, now())` : null })
+      .where(and(eq(cultos.igrejaId, ctx.igrejaId), eq(cultos.id, id)))
+      .returning({ id: cultos.id });
+    if (!culto) throw new NaoEncontrado("Culto");
+  });
+}
+
 /** Acrescenta uma música do repertório ao fim da ordem do culto. */
 export async function adicionarItem(db: Db, ctx: ContextoIgreja, cultoId: string, entrada: NovoItem): Promise<CultoItem> {
   exigirPermissao(ctx.papel, "montar_culto");
@@ -167,7 +180,7 @@ export async function adicionarItem(db: Db, ctx: ContextoIgreja, cultoId: string
     const [culto] = await tx
       .select({ id: cultos.id })
       .from(cultos)
-      .where(and(eq(cultos.igrejaId, ctx.igrejaId), eq(cultos.id, cultoId)))
+      .where(and(eq(cultos.igrejaId, ctx.igrejaId), eq(cultos.id, cultoId), isNull(cultos.arquivadoEm)))
       .for("update");
     if (!culto) throw new NaoEncontrado("Culto");
     const [musica] = await tx
@@ -204,6 +217,10 @@ async function itemDaIgreja(tx: Tx, ctx: ContextoIgreja, itemId: string) {
     .from(cultoItens)
     .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.id, itemId)));
   if (!item) throw new NaoEncontrado("Item");
+  const [ativo] = await tx.select({ id: cultos.id }).from(cultos)
+    .where(and(eq(cultos.igrejaId, ctx.igrejaId), eq(cultos.id, item.cultoId), isNull(cultos.arquivadoEm)))
+    .for("share");
+  if (!ativo) throw new NaoEncontrado("Culto");
   return item;
 }
 

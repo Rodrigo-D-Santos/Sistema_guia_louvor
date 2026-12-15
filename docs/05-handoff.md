@@ -43,6 +43,8 @@
 
 ## Próxima etapa
 
+**Correções no PR:** o formulário de repertório usa uma coluna limitada à largura disponível no celular. A busca ao vivo apresenta o Cifra Club como ação principal, com o Chordify como alternativa e o formulário do player em uma seção opcional. A migração aditiva `0006_arquivar_cultos` permite arquivar e restaurar pela lista de cultos. Um culto arquivado deixa de aparecer no palco e no histórico agregado, mas preserva seus itens. Apply da migração, deploy e arquivamento do registro de produção aguardam aval.
+
 **Deploy da busca e do player:** commit `2e8f71a`, versão `b7ae7e55-5482-48c3-9429-0fb9a79dc627`, sem migração. CI verde com 74 testes, incluindo validação da URL oficial do player. Após o deploy, a entrada respondeu HTTP 200 com Google e o palco sem sessão redirecionou para `/entrar` (HTTP 307). O navegador de teste recebeu a verificação de segurança do Chordify. Falta confirmar a grade de acordes em um celular com sessão iniciada.
 
 **Palco ao vivo:** em **Buscar cifra**, digite nome, artista ou trecho e abra os resultados do Cifra Club ou do Chordify em outra aba. No Chordify, selecione a gravação, copie o código em **⋯ → Incorporar (Embed)**, volte ao palco e clique em **Ver aqui**. O LouvorApp valida o endereço e monta o [player oficial](https://support.chordify.net/hc/en-us/articles/360002155838-How-to-embed-Chordify-on-your-website-or-blog). O material da faixa fica com o provedor e a seleção é temporária. **Voltar à ordem** recupera o item atual do culto. A busca aponta para os resultados, e a escolha da gravação é manual. O tom exibido pelo player corresponde à gravação selecionada.

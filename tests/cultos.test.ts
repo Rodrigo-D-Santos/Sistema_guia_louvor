@@ -10,6 +10,7 @@ import {
   adicionarItem,
   ajustarItem,
   criarCulto,
+  definirArquivoCulto,
   historicoDaMusica,
   itensPrincipais,
   listarCultos,
@@ -166,5 +167,32 @@ describe.skipIf(!seguro)("cultos (Postgres real)", () => {
     expect(palco?.ordem[2].id).toBe(repeticao.id);
     expect(await obterPalco(app, ctxB, culto.id)).toBeNull();
     expect(await obterPalco(app, { ...ctxA, usuarioId: ctxB.usuarioId }, culto.id)).toBeNull();
+  });
+
+  it("arquiva um culto por vez, exclui o duplicado do histórico e restaura o repertório intacto", async () => {
+    const data = "2027-01-03";
+    const ativo = await criarCulto(app, ctxA, { data, nome: "Culto da manhã" });
+    const duplicado = await criarCulto(app, ctxA, { data, nome: "Ficha duplicada" });
+    const item = await adicionarItem(app, ctxA, duplicado.id, { musicaId: musicaA1, tom: "D" });
+    const resumoInicial = (await resumoDeUso(app, ctxA)).get(musicaA1)!;
+
+    await expect(definirArquivoCulto(app, ctxLeitorA, duplicado.id, true)).rejects.toBeInstanceOf(SemPermissao);
+    await expect(listarCultos(app, ctxLeitorA, true)).rejects.toBeInstanceOf(SemPermissao);
+    await expect(definirArquivoCulto(app, ctxB, duplicado.id, true)).rejects.toThrow(/não encontrado/);
+    await expect(definirArquivoCulto(app, { ...ctxA, usuarioId: ctxB.usuarioId }, duplicado.id, true)).rejects.toThrow(/não encontrado/);
+    await definirArquivoCulto(app, ctxA, duplicado.id, true);
+    expect((await listarCultos(app, ctxLeitorA)).filter((culto) => culto.data === data).map((culto) => culto.id)).toEqual([ativo.id]);
+    expect(await listarCultos(app, ctxB, true)).toEqual([]);
+    expect((await listarCultos(app, ctxA, true)).map((culto) => culto.id)).toEqual([duplicado.id]);
+    expect(await obterPalco(app, ctxA, duplicado.id)).toBeNull();
+    expect((await historicoDaMusica(app, ctxA, musicaA1)).some((uso) => uso.cultoId === duplicado.id)).toBe(false);
+    expect((await resumoDeUso(app, ctxA)).get(musicaA1)?.vezes).toBe(resumoInicial.vezes - 1);
+    await expect(ajustarItem(app, ctxA, item.id, { tom: "E" })).rejects.toThrow(/Culto não encontrado/);
+    await expect(adicionarItem(app, ctxA, duplicado.id, { musicaId: musicaA2 })).rejects.toThrow(/Culto não encontrado/);
+
+    await definirArquivoCulto(app, ctxA, duplicado.id, false);
+    expect(await listarCultos(app, ctxA, true)).toEqual([]);
+    expect((await obterCulto(app, ctxA, duplicado.id))?.itens).toMatchObject([{ id: item.id, tom: "D" }]);
+    expect((await resumoDeUso(app, ctxA)).get(musicaA1)).toEqual(resumoInicial);
   });
 });

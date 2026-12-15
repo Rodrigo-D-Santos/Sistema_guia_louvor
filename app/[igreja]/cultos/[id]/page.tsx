@@ -8,7 +8,7 @@ import { formatarData } from "@/lib/dominio/datas";
 import { TODOS_OS_TONS } from "@/lib/dominio/graus";
 import { pode } from "@/lib/dominio/permissoes";
 import { exigirContexto, obterDb } from "@/lib/servidor";
-import { mudarOrdem, salvarItem, tirarItem } from "../acoes";
+import { arquivarCulto, mudarOrdem, salvarItem, tirarItem } from "../acoes";
 import { FormularioItem } from "../formularios";
 
 export const dynamic = "force-dynamic";
@@ -27,8 +27,11 @@ export default async function TelaCulto({
   const culto = await obterCulto(obterDb(), ctx, id);
   if (!culto) notFound();
 
-  const montar = pode(ctx.papel, "montar_culto");
-  const ajustar = pode(ctx.papel, "editar_tom_item");
+  const podeMontar = pode(ctx.papel, "montar_culto");
+  const arquivado = Boolean(culto.arquivadoEm);
+  if (arquivado && !podeMontar) notFound();
+  const montar = !arquivado && podeMontar;
+  const ajustar = !arquivado && pode(ctx.papel, "editar_tom_item");
   const editando = (montar || ajustar) && (await searchParams).editar === "1";
   const repertorio = await listarMusicas(obterDb(), ctx);
   const tomOriginal = new Map(repertorio.map((m) => [m.id, m.tomOriginal]));
@@ -65,7 +68,8 @@ export default async function TelaCulto({
         </div>
       </header>
 
-      {!editando && culto.itens.length > 0 && (
+      {arquivado && <p className="rounded-xl bg-amber-50 p-4 text-amber-900">Culto arquivado. O repertório foi preservado.</p>}
+      {!arquivado && !editando && culto.itens.length > 0 && (
         <Link href={`${base}/palco`} className="flex min-h-14 items-center justify-center rounded-xl bg-indigo-600 px-4 font-semibold text-white hover:bg-indigo-700">
           Abrir modo palco
         </Link>
@@ -118,6 +122,17 @@ export default async function TelaCulto({
         <a href={culto.linkDocumento} target="_blank" rel="noreferrer" className="text-sm text-indigo-700 underline">
           Abrir o documento original
         </a>
+      )}
+      {podeMontar && (arquivado || editando) && (
+        <details className="rounded-xl border border-slate-200 bg-white p-4">
+          <summary className="cursor-pointer font-medium">{arquivado ? "Restaurar culto" : "Arquivar culto"}</summary>
+          <p className="my-3 text-sm text-slate-600">{arquivado
+            ? "O culto voltará à lista e ao histórico."
+            : "O culto sai da lista e do histórico de músicas. É possível restaurá-lo em Cultos → Arquivados."}</p>
+          <form action={arquivarCulto.bind(null, ctx.igrejaSlug, culto.id, !arquivado)}>
+            <button className={botao}>{arquivado ? "Confirmar restauração" : "Confirmar arquivamento"}</button>
+          </form>
+        </details>
       )}
     </main>
   );

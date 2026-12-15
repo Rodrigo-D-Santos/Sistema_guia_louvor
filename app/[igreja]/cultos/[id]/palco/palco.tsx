@@ -109,11 +109,13 @@ export function Palco({ nome, ordem, voltar }: { nome: string; ordem: Item[]; vo
             onChange={(evento) => definirBusca(evento.target.value)}
             className="min-h-12 min-w-0 flex-1 rounded-lg border border-slate-500 bg-slate-900 px-3 text-base"
           />
-          <button type="submit" value="cifraclub" disabled={!busca.trim()} className={botao}>Cifra Club ↗</button>
-          <button type="submit" value="chordify" disabled={!busca.trim()} className={botao}>Chordify ↗</button>
+          <button type="submit" value="cifraclub" disabled={!busca.trim()} className={botao}>Buscar no Cifra Club ↗</button>
+          <button type="submit" value="chordify" disabled={!busca.trim()} className="min-h-11 px-2 text-indigo-200 underline disabled:text-slate-400">Chordify ↗</button>
         </form>
-        <form onSubmit={abrirPlayer} className="mx-auto mt-3 max-w-4xl">
-          <label htmlFor="codigo-chordify" className="block text-sm text-slate-300">Na faixa do Chordify, use ⋯ → Incorporar (Embed) e cole o código aqui.</label>
+        <details className="mx-auto mt-2 max-w-4xl text-sm">
+          <summary className="cursor-pointer py-2 text-slate-300">Já tenho um player do Chordify</summary>
+          <form onSubmit={abrirPlayer}>
+          <label htmlFor="codigo-chordify" className="block text-sm text-slate-300">Cole o código de Incorporar (Embed) da gravação escolhida.</label>
           <div className="mt-1 flex flex-wrap gap-2">
             <input id="codigo-chordify" maxLength={2000} autoComplete="off" placeholder="Código ou endereço do player" value={codigoPlayer}
               onChange={(evento) => { definirCodigoPlayer(evento.target.value); definirErroPlayer(false); }}
@@ -121,8 +123,9 @@ export function Palco({ nome, ordem, voltar }: { nome: string; ordem: Item[]; vo
             <button type="submit" className={botao} disabled={!codigoPlayer.trim()}>Ver aqui</button>
           </div>
           {erroPlayer && <p role="alert" className="mt-2 text-amber-100">Copie o código em Incorporar (Embed). O link da página da música é diferente.</p>}
-          {player && <button type="button" className="mt-1 min-h-11 text-indigo-200 underline" onClick={() => { abrirBusca(false); mostrarPlayer(true); }}>Reabrir última cifra</button>}
-        </form>
+          </form>
+        </details>
+        {player && <button type="button" className="mt-1 min-h-11 text-indigo-200 underline" onClick={() => { abrirBusca(false); mostrarPlayer(true); }}>Reabrir última cifra</button>}
       </div>
       {playerVisivel && player && (
         <section aria-label="Player externo" className="flex min-h-0 flex-1 flex-col">

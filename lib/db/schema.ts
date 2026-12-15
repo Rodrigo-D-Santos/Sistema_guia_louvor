@@ -211,6 +211,7 @@ export const cultos = pgTable(
     ocasiao: text("ocasiao"),
     observacoes: text("observacoes"),
     linkDocumento: text("link_documento"),
+    arquivadoEm: timestamp("arquivado_em", { withTimezone: true }),
     chaveImportacao: text("chave_importacao"),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
   },

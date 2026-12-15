@@ -43,6 +43,13 @@
       "when": 1797341782025,
       "tag": "0005_musica_letra_cifra_links",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797345981168,
+      "tag": "0006_arquivar_cultos",
+      "breakpoints": true
     }
   ]
 }
