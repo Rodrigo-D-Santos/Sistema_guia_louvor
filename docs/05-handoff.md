@@ -50,6 +50,13 @@
 - Verificação: `/entrar` respondeu HTTP 200 e `/decima-ieq/cultos` sem sessão respondeu HTTP 307.
 - Falta testar com sessão iniciada: adicionar uma música pela busca do culto e conferir a letra e o vídeo.
 
+**Planilha antiga "Musicas Igreja" (2026-12-15, migração 0009 aplicada em produção com hash 845285a9… e when 1797364900072, Worker `9aee9863-9d4e-490a-83f5-3be2158feb33`):**
+- Colunas `musicas.link_spotify`, `link_letra` e `clima` (animada/lenta). A tela da música usa esses links quando existem.
+- As 148 linhas da planilha foram cruzadas com o banco: 54 fichas existentes foram completadas só nos campos vazios, e 94 músicas novas entraram com `chave_importacao = 'planilha:<título>|<artista>'`. Medleys ficam com observação "Medley.". Arquivos e gerador em `data/privado/planilha/` (fora do Git).
+- Regra do Rodrigo: quando o culto e a planilha têm o mesmo título, a versão da planilha é a que a igreja cantou. Itens de culto sem música foram ligados quando o título limpo bate com uma só ficha. Eram 53 soltos, agora são 34.
+- A duplicata "Santo Pra Sempre" criada pela busca (artista "Gabriel Guedes de Almeida") foi juntada à ficha antiga. A busca agora aceita artista contido no outro (`mesmaMusica`/`melhorFicha`).
+- Produção: 199 músicas, 137 com vídeo e 131 com Spotify. Há uma ficha antiga com título vazio (id `b195d8af…`), que ainda precisa ser revista.
+
 **Pessoas que cantam e tom habitual (2026-12-15, SPEC-0002, migração 0008 aplicada em produção com hash b8bc1518… e when 1797363615039, Worker `c91df9ee-02bb-4ea6-9999-a2bd66c3c9c6`):**
 - Tabelas `pessoas` e `tons_preferidos` com RLS; `culto_itens.pessoa_id`.
 - Quem tem acesso à igreja (menos leitor) entra sozinho na lista, ligado à conta; dá para cadastrar quem não tem acesso.
