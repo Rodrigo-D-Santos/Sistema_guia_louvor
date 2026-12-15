@@ -31,3 +31,39 @@ export type NovaMusicaValida = z.output<typeof esquemaNovaMusica>;
 export function validarNovaMusica(entrada: NovaMusica): NovaMusicaValida {
   return esquemaNovaMusica.parse(entrada);
 }
+
+const textoOpcional = (max: number) =>
+  z.preprocess(vazioParaNulo, z.string().trim().max(max).nullable()).default(null);
+
+// Só aceitamos endereços http(s): evita "javascript:" e afins virarem link na tela.
+const linkOpcional = z
+  .preprocess(vazioParaNulo, z.string().trim().max(500).nullable())
+  .default(null)
+  .refine((v) => v === null || /^https?:\/\/[^\s]+$/i.test(v), "Link inválido: use um endereço começando com https://.");
+
+const LIMITE_TEXTO_LONGO = 20_000;
+
+export const esquemaEdicaoMusica = esquemaNovaMusica.extend({
+  compasso: textoOpcional(20),
+  observacoes: textoOpcional(4000),
+  cifra: z
+    .preprocess(vazioParaNulo, z.string().max(LIMITE_TEXTO_LONGO, "Cifra longa demais.").nullable())
+    .default(null),
+  tomCifra: esquemaNovaMusica.shape.tomOriginal,
+  linkVideo: linkOpcional,
+  linkAudio: linkOpcional,
+  linkCifra: linkOpcional,
+});
+export type EdicaoMusica = z.input<typeof esquemaEdicaoMusica>;
+
+export const esquemaLetra = z.object({
+  letra: z
+    .preprocess(vazioParaNulo, z.string().max(LIMITE_TEXTO_LONGO, "Letra longa demais.").nullable())
+    .default(null),
+});
+
+export const esquemaParte = z.object({
+  titulo: z.string().trim().min(1, "Dê um nome à parte (ex.: Refrão).").max(200),
+  conteudo: z.string().max(LIMITE_TEXTO_LONGO).default(""),
+});
+export type ParteEntrada = z.input<typeof esquemaParte>;

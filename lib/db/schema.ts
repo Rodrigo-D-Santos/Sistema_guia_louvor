@@ -145,6 +145,16 @@ export const musicas = pgTable(
     // Notas que ainda não têm lugar próprio no modelo (tons de quem canta,
     // links de referência), guardadas como escritas na fonte.
     observacoes: text("observacoes"),
+    // Letra completa e cifra tradicional (acordes sobre a letra), coladas pela equipe para
+    // uso interno da igreja. tomCifra diz em que tom a cifra foi escrita (base da transposição).
+    letra: text("letra"),
+    cifra: text("cifra"),
+    tomCifra: text("tom_cifra"),
+    // Referências externas: só links, nada é copiado desses sites.
+    linkVideo: text("link_video"),
+    linkAudio: text("link_audio"),
+    linkCifra: text("link_cifra"),
+    capaUrl: text("capa_url"),
     // Identifica a origem de um registro importado, para que a importação
     // possa rodar de novo sem duplicar. Nulo para músicas criadas no app.
     chaveImportacao: text("chave_importacao"),

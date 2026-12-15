@@ -5,6 +5,8 @@ import { obterMusica } from "@/lib/db/musicas";
 import { formatarData } from "@/lib/dominio/datas";
 import { segmentarLinha, TONS_MAIORES } from "@/lib/dominio/graus";
 import { interpretarTom } from "@/lib/dominio/tom";
+import { ehLinhaDeAcordes, transporCifra } from "@/lib/dominio/cifra";
+import { pode } from "@/lib/dominio/permissoes";
 import { exigirContexto, obterDb } from "@/lib/servidor";
 import { TamanhoFonte } from "@/app/_ui/tamanho-fonte";
 import { SeloTom } from "@/app/_ui/tom";
@@ -12,6 +14,7 @@ import { SeloTom } from "@/app/_ui/tom";
 export const dynamic = "force-dynamic";
 
 type Modo = "graus" | "acordes" | "ambos";
+type Aba = "graus" | "cifra" | "letra";
 const MODOS: { valor: Modo; rotulo: string }[] = [
   { valor: "graus", rotulo: "Graus" },
   { valor: "acordes", rotulo: "Acordes" },
@@ -23,7 +26,7 @@ export default async function TelaMusica({
   searchParams,
 }: {
   params: Promise<{ igreja: string; id: string }>;
-  searchParams: Promise<{ tom?: string; modo?: string }>;
+  searchParams: Promise<{ tom?: string; modo?: string; aba?: string }>;
 }) {
   const { igreja, id } = await params;
   const busca = await searchParams;
@@ -39,13 +42,24 @@ export default async function TelaMusica({
   const tom = tomPedido ?? musica.tomOriginal;
   const modo: Modo = tom ? (MODOS.find((m) => m.valor === busca.modo)?.valor ?? "acordes") : "graus";
   const base = `/${ctx.igrejaSlug}/musicas/${musica.id}`;
-  const link = (mudanca: { tom?: string; modo?: Modo }) => {
+  // Três jeitos de ler a mesma música: graus (escrita do ministério), cifra colada e letra.
+  const abas = [
+    musica.partes.length > 0 && { valor: "graus", rotulo: "Graus" },
+    musica.cifra && { valor: "cifra", rotulo: "Cifra" },
+    musica.letra && { valor: "letra", rotulo: "Letra" },
+  ].filter(Boolean) as { valor: Aba; rotulo: string }[];
+  const aba: Aba = abas.find((a) => a.valor === busca.aba)?.valor ?? abas[0]?.valor ?? "graus";
+  const link = (mudanca: { tom?: string; modo?: Modo; aba?: Aba }) => {
     const q = new URLSearchParams();
     const t = mudanca.tom ?? tom;
     if (t) q.set("tom", t);
     q.set("modo", mudanca.modo ?? modo);
+    q.set("aba", mudanca.aba ?? aba);
     return `${base}?${q.toString()}`;
   };
+  const tomDaCifra = musica.tomCifra ?? musica.tomOriginal;
+  const cifraNoTom = musica.cifra && tomDaCifra && tom ? transporCifra(musica.cifra, tomDaCifra, tom) : musica.cifra;
+  const podeEditar = pode(ctx.papel, "editar_repertorio") || pode(ctx.papel, "editar_letras");
   const semMenor = (t: string | null) => (t ? t.replace(/m$/, "") : null);
 
   const detalhes = [
@@ -57,10 +71,10 @@ export default async function TelaMusica({
 
   const busque = encodeURIComponent(`${musica.titulo} ${musica.artista ?? ""}`.trim());
   const atalhos = [
-    { rotulo: "Cifra Club", href: `https://www.cifraclub.com.br/?q=${busque}` },
+    { rotulo: "Cifra Club", href: musica.linkCifra ?? `https://www.cifraclub.com.br/?q=${busque}` },
     { rotulo: "Letra", href: `https://www.letras.mus.br/?q=${busque}` },
-    { rotulo: "YouTube", href: `https://www.youtube.com/results?search_query=${busque}` },
-    { rotulo: "Spotify", href: `https://open.spotify.com/search/${busque}` },
+    { rotulo: "YouTube", href: musica.linkVideo ?? `https://www.youtube.com/results?search_query=${busque}` },
+    { rotulo: musica.linkAudio ? "Ouvir" : "Spotify", href: musica.linkAudio ?? `https://open.spotify.com/search/${busque}` },
   ];
   const chip = (ativo: boolean) =>
     `flex h-9 min-w-9 shrink-0 items-center justify-center rounded-lg px-2 text-sm font-medium ${
@@ -75,7 +89,14 @@ export default async function TelaMusica({
         </Link>
         <div className="flex items-start justify-between gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">{musica.titulo || "Sem título"}</h1>
-          <SeloTom tom={tom} grande />
+          <div className="flex shrink-0 items-center gap-2">
+            {podeEditar && (
+              <Link href={`${base}/editar`} className="flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700">
+                Editar
+              </Link>
+            )}
+            <SeloTom tom={tom} grande />
+          </div>
         </div>
         <p className="text-sm text-slate-500">{detalhes.join(" · ")}</p>
         <nav aria-label="Abrir em outros sites" className="mt-1 flex flex-wrap gap-2">
@@ -113,6 +134,21 @@ export default async function TelaMusica({
           })}
         </div>
         <div className="flex items-center justify-between gap-2">
+          {abas.length > 1 && (
+            <div className="flex rounded-lg border border-slate-200 bg-white p-0.5" role="group" aria-label="Ver">
+              {abas.map((a) => (
+                <Link
+                  key={a.valor}
+                  href={link({ aba: a.valor })}
+                  aria-current={aba === a.valor ? "true" : undefined}
+                  className={`rounded-md px-3 py-1.5 text-sm ${aba === a.valor ? "bg-indigo-600 text-white" : "text-slate-600"}`}
+                >
+                  {a.rotulo}
+                </Link>
+              ))}
+            </div>
+          )}
+          {aba === "graus" && (
           <div className="flex rounded-lg border border-slate-200 bg-white p-0.5" role="group" aria-label="Mostrar">
             {MODOS.map((m) => (
               <Link
@@ -127,7 +163,10 @@ export default async function TelaMusica({
               </Link>
             ))}
           </div>
-          <TamanhoFonte alvo="cifra" />
+          )}
+          <span className="ml-auto">
+            <TamanhoFonte alvo="cifra" />
+          </span>
         </div>
       </section>
       {!tom && <p className="text-sm text-slate-500">Escolha um tom para ver os acordes.</p>}
@@ -139,7 +178,27 @@ export default async function TelaMusica({
       )}
 
       <section id="cifra" className="flex flex-col gap-5 [--fonte-cifra:16px]">
-        {musica.partes.map((parte) => (
+        {aba === "cifra" && cifraNoTom && (
+          <pre className="overflow-x-auto rounded-xl border border-slate-200 bg-white p-4 font-mono text-[length:var(--fonte-cifra)] leading-relaxed">
+            {cifraNoTom.split("\n").map((linha, i) =>
+              ehLinhaDeAcordes(linha) ? (
+                <span key={i} className="block font-semibold text-indigo-700">
+                  {linha || " "}
+                </span>
+              ) : (
+                <span key={i} className="block">
+                  {linha || " "}
+                </span>
+              ),
+            )}
+          </pre>
+        )}
+        {aba === "letra" && musica.letra && (
+          <div className="whitespace-pre-line rounded-xl border border-slate-200 bg-white p-5 text-[length:calc(var(--fonte-cifra)*1.15)] leading-relaxed">
+            {musica.letra}
+          </div>
+        )}
+        {aba === "graus" && musica.partes.map((parte) => (
           <article key={parte.id} className="flex flex-col gap-1.5">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-indigo-700">{parte.titulo}</h2>
             <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white p-4 font-mono text-[length:var(--fonte-cifra)] leading-relaxed">
@@ -149,7 +208,19 @@ export default async function TelaMusica({
             </div>
           </article>
         ))}
-        {musica.partes.length === 0 && <p className="text-slate-500">Esta música ainda não tem partes anotadas.</p>}
+        {abas.length === 0 && (
+          <p className="rounded-xl border border-dashed border-slate-300 p-5 text-sm text-slate-600">
+            Esta música ainda não tem graus, cifra nem letra.
+            {podeEditar && (
+              <>
+                {" "}
+                <Link href={`${base}/editar`} className="text-indigo-700 underline">
+                  Adicionar agora
+                </Link>
+              </>
+            )}
+          </p>
+        )}
       </section>
 
       <section className="flex flex-col gap-2">

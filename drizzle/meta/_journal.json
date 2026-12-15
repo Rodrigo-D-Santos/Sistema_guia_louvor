@@ -36,6 +36,13 @@
       "when": 1797340129449,
       "tag": "0004_itens_com_tom",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797341782025,
+      "tag": "0005_musica_letra_cifra_links",
+      "breakpoints": true
     }
   ]
 }
