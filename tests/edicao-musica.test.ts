@@ -5,7 +5,16 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { criarDb, type Db } from "../lib/db/conexao";
 import { contextoPorSlug, type ContextoIgreja } from "../lib/db/contexto";
-import { criarParte, editarLetra, editarMusica, obterMusica, removerParte, salvarParte } from "../lib/db/musicas";
+import {
+  criarMusicaDoCatalogo,
+  criarParte,
+  editarLetra,
+  editarMusica,
+  listarMusicas,
+  obterMusica,
+  removerParte,
+  salvarParte,
+} from "../lib/db/musicas";
 import { igrejas, membros, musicaPartes, musicas, user } from "../lib/db/schema";
 import { SemPermissao } from "../lib/dominio/permissoes";
 
@@ -119,5 +128,19 @@ describe.skipIf(!seguro)("edição de música (Postgres real)", () => {
     expect(m.titulo).toBe("Primeira da A (ao vivo)");
     const [{ total }] = await admin.select({ total: sql<number>`count(*)::int` }).from(musicaPartes);
     expect(total).toBe(1);
+  });
+
+  it("importa do catálogo só na própria igreja e só com permissão", async () => {
+    const dados = {
+      titulo: "Do catálogo",
+      artista: "Banda",
+      bpm: 72,
+      linkAudio: "https://www.deezer.com/track/1",
+      capaUrl: "https://cdn-images.dzcdn.net/x.jpg",
+    };
+    const criada = await criarMusicaDoCatalogo(app, ctxA, dados);
+    expect(criada).toMatchObject({ igrejaId: ctxA.igrejaId, titulo: "Do catálogo", bpm: 72, linkAudio: dados.linkAudio });
+    expect((await listarMusicas(app, ctxB)).map((m) => m.titulo)).not.toContain("Do catálogo");
+    await expect(criarMusicaDoCatalogo(app, ctxCantorA, dados)).rejects.toBeInstanceOf(SemPermissao);
   });
 });

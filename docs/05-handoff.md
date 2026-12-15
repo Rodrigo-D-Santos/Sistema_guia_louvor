@@ -38,7 +38,7 @@
 
 - Redesenho para o celular publicado (versão `2492a9d6`): barra inferior, próximo culto em destaque, culto em modo leitura/edição, selo de tom, barra fixa da cifra, A−/A+, atalhos externos (só links). Corrigida a regra global `a { color }` que anulava cores do Tailwind (agora em `@layer base`).
 - Edição de música em `/[igreja]/musicas/[id]/editar`: dados, links (só http/https), **cifra tradicional colada** com o tom em que está escrita, **letra completa** (cantor também edita) e partes em graus (criar, salvar, remover). A tela da música ganhou abas **Graus / Cifra / Letra**; a cifra é transposta só na tela (`lib/dominio/cifra.ts`).
-- Fontes externas: o Cifra Club proíbe extração automática; letras licenciadas são pagas (Musixmatch) ou fechadas (CCLI). Proposto ao Rodrigo: opção A (catálogo grátis Deezer/iTunes + links + colar internamente) ou B (A + letras licenciadas pagas). Aguardando escolha.
+- Fontes externas: o Cifra Club proíbe extração automática; letras licenciadas são pagas (Musixmatch) ou fechadas (CCLI). Rodrigo escolheu a opção A (gratuita) em 2026-12-15. Implementado: `/[igreja]/musicas/catalogo` busca na API pública da Deezer (`lib/catalogo/deezer.ts`, sem chave; só links/imagens de domínios da Deezer) e importa nome, artista, BPM, capa e link para ouvir; a importação busca a faixa de novo no servidor pelo id.
 - Migração `0005_musica_letra_cifra_links` (colunas opcionais em `musicas`). Aplicar na produção só com aval.
 
 ## Próxima etapa

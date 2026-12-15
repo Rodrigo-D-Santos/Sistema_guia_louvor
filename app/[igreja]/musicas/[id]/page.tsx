@@ -88,7 +88,13 @@ export default async function TelaMusica({
           ← Músicas
         </Link>
         <div className="flex items-start justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{musica.titulo || "Sem título"}</h1>
+          <div className="flex min-w-0 items-center gap-3">
+            {musica.capaUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={musica.capaUrl} alt="" width={56} height={56} className="h-14 w-14 shrink-0 rounded-lg object-cover" />
+            )}
+            <h1 className="text-2xl font-semibold tracking-tight">{musica.titulo || "Sem título"}</h1>
+          </div>
           <div className="flex shrink-0 items-center gap-2">
             {podeEditar && (
               <Link href={`${base}/editar`} className="flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700">

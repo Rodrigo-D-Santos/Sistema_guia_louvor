@@ -139,3 +139,24 @@ export async function removerParte(db: Db, ctx: ContextoIgreja, parteId: string)
     await tx.delete(musicaPartes).where(and(eq(musicaPartes.igrejaId, ctx.igrejaId), eq(musicaPartes.id, parteId)));
   });
 }
+
+export type DadosCatalogo = { titulo: string; artista: string; bpm: number | null; linkAudio: string; capaUrl: string | null };
+
+/** Cria uma música a partir do catálogo externo (só metadados e links). Papel com "editar_repertorio". */
+export async function criarMusicaDoCatalogo(db: Db, ctx: ContextoIgreja, dados: DadosCatalogo): Promise<Musica> {
+  exigirPermissao(ctx.papel, "editar_repertorio");
+  const base = validarNovaMusica({ titulo: dados.titulo, artista: dados.artista, bpm: dados.bpm ?? "" });
+  const [criada] = await naIgreja(db, ctx, (tx) =>
+    tx
+      .insert(musicas)
+      .values({
+        ...base,
+        linkAudio: dados.linkAudio,
+        capaUrl: dados.capaUrl,
+        igrejaId: ctx.igrejaId,
+        criadoPor: ctx.usuarioId,
+      })
+      .returning(),
+  );
+  return criada;
+}

@@ -62,6 +62,10 @@ export default async function Musicas({
           return (
             <li key={m.id}>
               <Link href={`/${ctx.igrejaSlug}/musicas/${m.id}`} className="flex min-h-16 items-center gap-3 px-4 py-2 hover:bg-slate-50">
+                {m.capaUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={m.capaUrl} alt="" width={40} height={40} loading="lazy" className="h-10 w-10 shrink-0 rounded-md object-cover" />
+                )}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{m.titulo || "Sem título"}</span>
                   <span className="block truncate text-sm text-slate-500">
@@ -79,6 +83,14 @@ export default async function Musicas({
           <li className="p-4 text-slate-500">{busca ? `Nada encontrado para “${busca}”.` : "Nenhuma música cadastrada ainda."}</li>
         )}
       </ul>
+
+      <Link
+        href={`/${ctx.igrejaSlug}/musicas/catalogo${busca ? `?q=${encodeURIComponent(busca)}` : ""}`}
+        className="flex min-h-12 items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50/60 px-4 font-medium text-indigo-800"
+      >
+        {busca && lista.length === 0 ? `Procurar “${busca}” no catálogo` : "Buscar músicas no catálogo (Deezer)"}
+        <span aria-hidden>→</span>
+      </Link>
 
       {pode(ctx.papel, "editar_repertorio") && (
         <details className="group rounded-xl border border-slate-200 bg-white">
