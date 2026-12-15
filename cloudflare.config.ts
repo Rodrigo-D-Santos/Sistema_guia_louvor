@@ -1,12 +1,17 @@
 import { bindings, defineConfig, defineWorker } from "cf/config";
 
-const googleClientId = process.env.GOOGLE_CLIENT_ID;
+// ID público do cliente OAuth do Google (projeto "LouvorApp" no Google Cloud).
+// Não é segredo: aparece no navegador durante o login. A chave secreta fica
+// só no Worker (GOOGLE_CLIENT_SECRET), nunca no Git.
+const GOOGLE_CLIENT_ID_PRODUCAO = "165745140304-m8i8fs42v0m0c8qp2vu9ogvb6o23lkut.apps.googleusercontent.com";
 
 // Configuração do Worker na Cloudflare (substitui o wrangler.jsonc).
 // Valores que mudam por máquina ficam em variáveis de ambiente / .env.local,
 // nunca no Git. Passo a passo em docs/15-configuracao-e-deploy.md.
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode }) => {
+  const googleClientId = process.env.GOOGLE_CLIENT_ID || (mode === "production" ? GOOGLE_CLIENT_ID_PRODUCAO : undefined);
+  return {
   worker: defineWorker({
     name: "tomguia",
     entrypoint: "vinext/server/fetch-handler",
@@ -36,4 +41,5 @@ export default defineConfig(({ mode }) => ({
       }),
     },
   }),
-}));
+  };
+});
