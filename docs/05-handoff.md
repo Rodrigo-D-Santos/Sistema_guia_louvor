@@ -49,6 +49,16 @@
 - Para gente de fora entrar, o app OAuth do Google precisa sair do modo de teste (Google Auth Platform → Público → Publicar app) ou ter os e-mails como usuários de teste.
 - Rodrigo aprovou (2026-12-16) os próximos pontos e deu ok para mudar o banco de produção nas funcionalidades aprovadas: indisponibilidade, situação da música, offline/tempo real, estatísticas/sugestões e músicas antigas sem ficha.
 
+## Pontos aprovados em 2026-12-16 (todos em produção)
+
+- **Indisponibilidade (RF-41):** migração 0012 (`indisponibilidades`). Aba Escalas → "Dias em que não posso"; ao escalar, quem não pode vai para um grupo à parte com ⚠, e o item escalado ganha "marcou que não pode". "Já em Vocal" aparece quando a pessoa já tem outra função no culto.
+- **Situação da música (RF-11/RF-28):** migração 0013 (`situacao`, `situacao_em`, `situacao_por`). Na migração, música com graus ou cifra virou "tirada" (102); o resto "não tirada". Filtro na lista de músicas; o culto mostra "Não tirada"/"Em andamento".
+- **Internet ruim e atualização (RF-33/RF-29):** service worker em `app/sw.js/route.ts` (rede primeiro, cópia guardada sem rede, limpa ao sair), manifesto e ícone. Botão "Guardar para usar sem internet" no culto. Culto e palco chamam `router.refresh()` a cada 20–30 s com a tela visível e ninguém digitando. O painel do navegador do Claude não registra service worker; testado no Chrome (cópia guardada e página "Sem internet").
+- **Sugestões e números (RF-26/RF-51):** `/[igreja]/musicas/painel`: boas para voltar, prontas para estrear, mais tocadas por período, por situação e estilo.
+- **Itens antigos sem ficha:** 33 de 34 ligados (11 a fichas existentes, 12 fichas novas `historico:*`, tons e cantores tirados do título). Falta "com muito louvor - Lá" (Cassiane ou Thalles Roberto: decisão do Rodrigo).
+- **Privacidade e termos:** `/privacidade` e `/termos`, públicas, para o Google tirar o login do modo de teste.
+- Worker 52805ee8. Produção com 14 migrações.
+
 ## Próxima etapa
 
 **Publicado em 2026-12-15 com aval do Rodrigo:** commit `1359ed5`, Worker `64954a47-b4c5-4e0b-a5d8-3f7647947fbc`.
