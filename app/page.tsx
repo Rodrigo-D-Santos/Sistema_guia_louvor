@@ -20,6 +20,9 @@ export default async function Inicio() {
           <Link href="/entrar" className="w-fit rounded-full bg-ouro-300 px-6 py-3 font-semibold text-indigo-950 shadow-lg hover:bg-ouro-400">
             Entrar
           </Link>
+          <p className="text-sm text-indigo-200">
+            <Link href="/privacidade" className="underline">Privacidade</Link> · <Link href="/termos" className="underline">Termos de uso</Link>
+          </p>
         </div>
       </main>
     );
