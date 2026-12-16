@@ -55,7 +55,7 @@
 - **Situação da música (RF-11/RF-28):** migração 0013 (`situacao`, `situacao_em`, `situacao_por`). Na migração, música com graus ou cifra virou "tirada" (102); o resto "não tirada". Filtro na lista de músicas; o culto mostra "Não tirada"/"Em andamento".
 - **Internet ruim e atualização (RF-33/RF-29):** service worker em `app/sw.js/route.ts` (rede primeiro, cópia guardada sem rede, limpa ao sair), manifesto e ícone. Botão "Guardar para usar sem internet" no culto. Culto e palco chamam `router.refresh()` a cada 20–30 s com a tela visível e ninguém digitando. O painel do navegador do Claude não registra service worker; testado no Chrome (cópia guardada e página "Sem internet").
 - **Sugestões e números (RF-26/RF-51):** `/[igreja]/musicas/painel`: boas para voltar, prontas para estrear, mais tocadas por período, por situação e estilo.
-- **Itens antigos sem ficha:** 33 de 34 ligados (11 a fichas existentes, 12 fichas novas `historico:*`, tons e cantores tirados do título). Falta "com muito louvor - Lá" (Cassiane ou Thalles Roberto: decisão do Rodrigo).
+- **Itens antigos sem ficha:** 34 de 34 ligados (12 a fichas existentes, 12 fichas novas `historico:*`, tons e cantores tirados do título). "Com muito louvor" ficou na versão do Thalles Roberto; "Eu vejo a glória" (Templo Soul) e "Teu Amor Não Falha" (Nívea Soares) confirmadas pelo Rodrigo como referência aproximada.
 - **Privacidade e termos:** `/privacidade` e `/termos`, públicas, para o Google tirar o login do modo de teste.
 - Worker 52805ee8. Produção com 14 migrações.
 
