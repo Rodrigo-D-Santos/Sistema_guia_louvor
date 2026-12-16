@@ -96,3 +96,17 @@ export function quemServe<T extends { pessoaId: string; nome: string; funcao: st
   }
   return [...porPessoa.values()].sort((a, b) => b.vezes.length - a.vezes.length || a.nome.localeCompare(b.nome));
 }
+
+const dataIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida.");
+
+/** Período em que a pessoa não pode (um dia: início = fim). No máximo um ano de uma vez. */
+export const periodoIndisponivel = z
+  .object({ inicio: dataIso, fim: dataIso, motivo: z.string().trim().max(120).nullable() })
+  .refine((p) => p.fim >= p.inicio, "A data final vem antes da inicial.")
+  .refine((p) => Date.parse(p.fim) - Date.parse(p.inicio) <= 366 * 24 * 60 * 60 * 1000, "Período maior que um ano.")
+  .transform((p) => ({ ...p, motivo: p.motivo || null }));
+
+/** Pessoas que não podem numa data (para separar na hora de escalar). */
+export function indisponiveisEm(lista: { pessoaId: string; inicio: string; fim: string }[], data: string): Set<string> {
+  return new Set(lista.filter((a) => a.inicio <= data && data <= a.fim).map((a) => a.pessoaId));
+}

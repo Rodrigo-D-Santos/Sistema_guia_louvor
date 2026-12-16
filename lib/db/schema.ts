@@ -10,6 +10,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   foreignKey,
   index,
@@ -354,6 +355,29 @@ export const escalas = pgTable(
   ],
 );
 
+// Dias em que a pessoa não pode servir (RF-41): um dia ou um período, com motivo opcional.
+export const indisponibilidades = pgTable(
+  "indisponibilidades",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    igrejaId: uuid("igreja_id")
+      .notNull()
+      .default(sql`(current_setting('app.igreja_id', true))::uuid`)
+      .references(() => igrejas.id, { onDelete: "cascade" }),
+    pessoaId: uuid("pessoa_id").notNull(),
+    inicio: date("inicio").notNull(),
+    fim: date("fim").notNull(),
+    motivo: text("motivo"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    criadoPor: text("criado_por").references(() => user.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    foreignKey({ name: "indisponibilidades_pessoa_fk", columns: [t.igrejaId, t.pessoaId], foreignColumns: [pessoas.igrejaId, pessoas.id] }).onDelete("cascade"),
+    index("indisponibilidades_igreja_periodo_idx").on(t.igrejaId, t.inicio, t.fim),
+    check("indisponibilidades_periodo_ck", sql`${t.fim} >= ${t.inicio}`),
+  ],
+);
+
 // Convite para entrar na equipe (RF-63). O link leva um código aleatório; no banco fica
 // só o hash. Vale uma vez e expira. Aceitar é feito pela função aceitar_convite (0011).
 export const convites = pgTable(
@@ -382,6 +406,7 @@ export const convites = pgTable(
 export type Papel = (typeof papel.enumValues)[number];
 export type Escala = typeof escalas.$inferSelect;
 export type Convite = typeof convites.$inferSelect;
+export type Indisponibilidade = typeof indisponibilidades.$inferSelect;
 export type Pessoa = typeof pessoas.$inferSelect;
 export type Musica = typeof musicas.$inferSelect;
 export type MusicaParte = typeof musicaPartes.$inferSelect;

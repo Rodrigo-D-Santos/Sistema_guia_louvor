@@ -85,6 +85,13 @@
       "when": 1797422737055,
       "tag": "0011_convites",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797423172745,
+      "tag": "0012_indisponibilidades",
+      "breakpoints": true
     }
   ]
 }

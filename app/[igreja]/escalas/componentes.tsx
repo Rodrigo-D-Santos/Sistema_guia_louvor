@@ -2,6 +2,7 @@ import type { ItemEscala } from "@/lib/db/escalas";
 import { agruparPorFuncao, FUNCOES, RESPOSTA, rotuloFuncao, sugerirParaFuncao, type StatusEscala } from "@/lib/dominio/escala";
 import { adicionarNaEscala, removerDaEscala, removerFuncao, responder, salvarFuncoes } from "./acoes";
 import { AdicionarFuncao } from "./adicionar-funcao";
+import { rotuloPessoa } from "./rotulo";
 
 // Peças da escala usadas na tela do culto e na aba Escalas.
 
@@ -47,6 +48,7 @@ export function ResumoEscala({ escala }: { escala: ItemEscala[] }) {
             {g.itens.map((i) => (
               <span key={i.id} className={i.status === "recusado" ? "text-red-600 line-through" : i.minha ? "font-semibold text-indigo-800" : ""}>
                 {i.nome}
+                {i.indisponivel && i.status !== "recusado" && <span className="text-amber-600" title="Marcou que não pode neste dia"> ⚠</span>}
                 {i.status === "confirmado" && <span className="text-emerald-600"> ✓</span>}
               </span>
             ))}
@@ -71,6 +73,7 @@ export function EscalaDoCulto({
   montar,
   pessoas,
   vezesNoMes,
+  indisponiveis = new Set<string>(),
 }: {
   igreja: string;
   cultoId: string;
@@ -79,13 +82,14 @@ export function EscalaDoCulto({
   montar: boolean;
   pessoas: PessoaEquipe[];
   vezesNoMes: Map<string, number>;
+  indisponiveis?: Set<string>;
 }) {
   const grupos = agruparPorFuncao(escala);
   const jaEscalados = Object.fromEntries(grupos.map((g) => [g.funcao, g.itens.map((i) => i.pessoaId)]));
-  const rotulo = (p: PessoaEquipe) => {
-    const n = vezesNoMes.get(p.id) ?? 0;
-    return n > 0 ? `${p.nome} (${n}× no mês)` : p.nome;
-  };
+  const funcoesNoCulto = new Map<string, string[]>();
+  for (const i of escala) funcoesNoCulto.set(i.pessoaId, [...(funcoesNoCulto.get(i.pessoaId) ?? []), rotuloFuncao(i.funcao)]);
+  const rotulo = (p: PessoaEquipe) => rotuloPessoa(p, vezesNoMes.get(p.id) ?? 0, funcoesNoCulto.get(p.id));
+  const naoPodem = pessoas.filter((p) => indisponiveis.has(p.id));
   return (
     <section id="escala" className="flex flex-col gap-2">
       <h2 className="text-sm font-medium uppercase tracking-wide text-slate-500">Escala</h2>
@@ -98,8 +102,9 @@ export function EscalaDoCulto({
       {grupos.length > 0 && (
         <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           {grupos.map(({ funcao: f, itens }) => {
-            const livres = pessoas.filter((p) => !itens.some((i) => i.pessoaId === p.id));
+            const livres = pessoas.filter((p) => !itens.some((i) => i.pessoaId === p.id) && !indisponiveis.has(p.id));
             const { daFuncao, outras } = sugerirParaFuncao(livres, f, vezesNoMes);
+            const bloqueados = naoPodem.filter((p) => !itens.some((i) => i.pessoaId === p.id));
             return (
               <li key={f} className="flex min-w-0 flex-col gap-3 px-4 py-3">
                 <div className="flex items-center justify-between gap-2">
@@ -118,6 +123,9 @@ export function EscalaDoCulto({
                     <div key={i.id} className="flex min-w-0 flex-col gap-2">
                       <div className="flex min-w-0 items-center gap-2">
                         <span className={`min-w-0 flex-1 truncate ${i.minha ? "font-semibold text-indigo-800" : ""}`}>{i.nome}</span>
+                        {i.indisponivel && i.status !== "recusado" && (
+                          <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">marcou que não pode</span>
+                        )}
                         <Situacao status={i.status} />
                       </div>
                       {(responde || montar) && (
@@ -133,7 +141,7 @@ export function EscalaDoCulto({
                     </div>
                   );
                 })}
-                {montar && daFuncao.length + outras.length > 0 && (
+                {montar && daFuncao.length + outras.length + bloqueados.length > 0 && (
                   <form action={adicionarNaEscala.bind(null, igreja, cultoId)} className="flex min-w-0 gap-2">
                     <input type="hidden" name="funcao" value={f} />
                     <select name="pessoa" required aria-label={`Mais uma pessoa em ${rotuloFuncao(f)}`} defaultValue="" className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 text-sm">
@@ -146,6 +154,11 @@ export function EscalaDoCulto({
                       {outras.length > 0 && (
                         <optgroup label="Outras pessoas">
                           {outras.map((p) => <option key={p.id} value={p.id}>{rotulo(p)}</option>)}
+                        </optgroup>
+                      )}
+                      {bloqueados.length > 0 && (
+                        <optgroup label="Marcaram que não podem neste dia">
+                          {bloqueados.map((p) => <option key={p.id} value={p.id}>⚠ {p.nome}</option>)}
                         </optgroup>
                       )}
                     </select>
@@ -163,6 +176,8 @@ export function EscalaDoCulto({
           pessoas={pessoas}
           vezesNoMes={Object.fromEntries(vezesNoMes)}
           jaEscalados={jaEscalados}
+          indisponiveis={[...indisponiveis]}
+          funcoesNoCulto={Object.fromEntries(funcoesNoCulto)}
         />
       )}
     </section>

@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { convitesPendentes } from "@/lib/db/convites";
-import { minhaPessoa, proximasEscalas } from "@/lib/db/escalas";
+import { ausencias, minhaPessoa, proximasEscalas } from "@/lib/db/escalas";
 import { listarPessoas } from "@/lib/db/pessoas";
 import { hojeEmBrasilia, partesData } from "@/lib/dominio/datas";
 import { ROTULO_PAPEL } from "@/lib/dominio/convite";
-import { mesDaEscala, quemServe, rotuloFuncao } from "@/lib/dominio/escala";
+import { indisponiveisEm, mesDaEscala, quemServe, rotuloFuncao } from "@/lib/dominio/escala";
 import { pode } from "@/lib/dominio/permissoes";
 import { exigirContexto, obterDb } from "@/lib/servidor";
-import { cadastrarNaEquipe, desfazerConvite, gerarConvite } from "./acoes";
+import { apagarAusencia, cadastrarNaEquipe, desfazerConvite, gerarConvite, marcarAusencia } from "./acoes";
+import { FormAusencia } from "./ausencia";
 import { ChipsFuncoes, FuncoesDaPessoa, Resposta, ResumoEscala, Situacao } from "./componentes";
 import { Convidar } from "./convidar";
 
@@ -30,13 +31,17 @@ export default async function TelaEscalas({
   const administrar = pode(ctx.papel, "administrar");
   const hoje = hojeEmBrasilia();
   const mes = mesDaEscala(mesPedido, hoje);
-  const [eu, proximas, doMes, equipe, pendentes] = await Promise.all([
+  const [eu, proximas, doMes, equipe, pendentes, ausentesNoMes] = await Promise.all([
     minhaPessoa(db, ctx),
     proximasEscalas(db, ctx, hoje, 30),
     proximasEscalas(db, ctx, mes.desde, 40, mes.ate),
     montar ? listarPessoas(db, ctx) : Promise.resolve([]),
     administrar ? convitesPendentes(db, ctx) : Promise.resolve([]),
+    montar ? ausencias(db, ctx, mes.desde, mes.ate) : Promise.resolve([]),
   ]);
+  const minhasAusencias = eu ? await ausencias(db, ctx, hoje, "9999-12-31", eu.id) : [];
+  const diaMes = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  const periodo = (a: { inicio: string; fim: string }) => (a.inicio === a.fim ? diaMes(a.inicio) : `${diaMes(a.inicio)} a ${diaMes(a.fim)}`);
   const minhas = proximas.flatMap((c) => c.escala.filter((i) => i.minha).map((i) => ({ culto: c, item: i })));
   const servem = quemServe(doMes);
   const cultos = `/${ctx.igrejaSlug}/cultos`;
@@ -117,6 +122,11 @@ export default async function TelaEscalas({
                   )}
                 </div>
                 <ResumoEscala escala={c.escala} />
+                {montar && !passou && (() => {
+                  const fora = indisponiveisEm(ausentesNoMes, c.data);
+                  const nomes = [...new Set(ausentesNoMes.filter((a) => fora.has(a.pessoaId)).map((a) => a.nome))];
+                  return nomes.length > 0 ? <p className="text-xs text-amber-700">Não podem: {nomes.join(", ")}</p> : null;
+                })()}
               </div>
             </article>
           );
@@ -142,6 +152,33 @@ export default async function TelaEscalas({
         <section className="flex flex-col gap-2">
           <h2 className="text-sm font-medium uppercase tracking-wide text-slate-500">O que eu faço na equipe</h2>
           <FuncoesDaPessoa igreja={ctx.igrejaSlug} pessoa={eu} />
+        </section>
+      )}
+
+      {eu && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-sm font-medium uppercase tracking-wide text-slate-500">Dias em que não posso</h2>
+          {minhasAusencias.length > 0 && (
+            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white text-sm">
+              {minhasAusencias.map((a) => (
+                <li key={a.id} className="flex items-center gap-2 px-3 py-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="font-medium">{periodo(a)}</span>
+                    {a.motivo && <span className="text-slate-500"> · {a.motivo}</span>}
+                  </span>
+                  <form action={apagarAusencia.bind(null, ctx.igrejaSlug, a.id)}>
+                    <button className="min-h-9 rounded-lg border border-slate-300 px-3 text-slate-600">Tirar</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+          <details open={minhasAusencias.length === 0} className="rounded-xl border border-slate-200 bg-white p-3">
+            <summary className="cursor-pointer text-sm font-medium text-indigo-800">+ Marcar dias em que não posso servir</summary>
+            <div className="mt-3">
+              <FormAusencia acao={marcarAusencia.bind(null, ctx.igrejaSlug, eu.id)} hoje={hoje} />
+            </div>
+          </details>
         </section>
       )}
 

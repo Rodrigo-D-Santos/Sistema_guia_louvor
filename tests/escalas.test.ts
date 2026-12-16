@@ -9,8 +9,11 @@ import { criarCulto, NaoEncontrado } from "../lib/db/cultos";
 import {
   definirFuncoes,
   escalaDoCulto,
+  ausencias,
   escalar,
+  marcarIndisponivel,
   minhaPessoa,
+  removerIndisponibilidade,
   proximasEscalas,
   responderEscala,
   tirarDaEscala,
@@ -128,5 +131,31 @@ describe.skipIf(!seguro)("escalas (Postgres real)", () => {
     expect(await escalaDoCulto(app, lider, culto.id)).toHaveLength(2);
     await tirarFuncaoDaEscala(app, lider, culto.id, "Vocal");
     expect(await escalaDoCulto(app, lider, culto.id)).toEqual([]);
+  });
+
+  it("a pessoa marca dias em que não pode; o líder vê ao escalar", async () => {
+    const carla = (await minhaPessoa(app, cantora))!;
+    const rui = (await listarPessoas(app, lider)).find((p) => p.nome === "Rui")!;
+    await marcarIndisponivel(app, cantora, carla.id, { inicio: "2027-02-14", motivo: "viagem" });
+    await marcarIndisponivel(app, cantora, carla.id, { inicio: "2027-03-01", fim: "2027-03-10" });
+    await expect(marcarIndisponivel(app, cantora, rui.id, { inicio: "2027-02-14" })).rejects.toBeInstanceOf(SemPermissao);
+    await expect(marcarIndisponivel(app, cantora, carla.id, { inicio: "2027-03-10", fim: "2027-03-01" })).rejects.toThrow();
+    await marcarIndisponivel(app, lider, rui.id, { inicio: "2027-02-14" });
+
+    const fev = await ausencias(app, lider, "2027-02-01", "2027-02-28");
+    expect(fev.map((a) => [a.nome, a.inicio, a.motivo])).toEqual([["Carla", "2027-02-14", "viagem"], ["Rui", "2027-02-14", null]]);
+    expect(await ausencias(app, outra, "2027-01-01", "2027-12-31")).toEqual([]);
+    expect((await ausencias(app, cantora, "2027-01-01", "2027-12-31", carla.id))).toHaveLength(2);
+
+    const culto = await criarCulto(app, lider, { data: "2027-03-05", nome: "Culto no período", ocasiao: "", observacoes: "" });
+    await escalar(app, lider, culto.id, carla.id, "Vocal");
+    await escalar(app, lider, culto.id, rui.id, "Baixo");
+    const escala = await escalaDoCulto(app, lider, culto.id);
+    expect(escala.map((i) => [i.nome, i.indisponivel])).toEqual([["Carla", true], ["Rui", false]]);
+
+    const [primeira] = await ausencias(app, cantora, "2027-02-01", "2027-02-28", carla.id);
+    await expect(removerIndisponibilidade(app, leitor, primeira.id)).rejects.toBeInstanceOf(SemPermissao);
+    await removerIndisponibilidade(app, cantora, primeira.id);
+    expect(await ausencias(app, lider, "2027-02-14", "2027-02-14")).toHaveLength(1);
   });
 });

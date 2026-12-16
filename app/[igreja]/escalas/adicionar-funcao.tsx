@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FUNCOES, rotuloFuncao, sugerirParaFuncao } from "@/lib/dominio/escala";
+import { rotuloPessoa } from "./rotulo";
 
 type PessoaEquipe = { id: string; nome: string; funcoes: string[] };
 
@@ -13,19 +14,22 @@ export function AdicionarFuncao({
   pessoas,
   vezesNoMes,
   jaEscalados,
+  indisponiveis,
+  funcoesNoCulto,
 }: {
   acao: (dados: FormData) => Promise<void>;
   pessoas: PessoaEquipe[];
   vezesNoMes: Record<string, number>;
   jaEscalados: Record<string, string[]>;
+  indisponiveis: string[];
+  funcoesNoCulto: Record<string, string[]>;
 }) {
   const [funcao, setFuncao] = useState<string>(FUNCOES[0]);
-  const livres = pessoas.filter((p) => !(jaEscalados[funcao] ?? []).includes(p.id));
+  const fora = new Set(jaEscalados[funcao] ?? []);
+  const livres = pessoas.filter((p) => !fora.has(p.id) && !indisponiveis.includes(p.id));
+  const bloqueados = pessoas.filter((p) => !fora.has(p.id) && indisponiveis.includes(p.id));
   const { daFuncao, outras } = sugerirParaFuncao(livres, funcao, new Map(Object.entries(vezesNoMes)));
-  const rotulo = (p: PessoaEquipe) => {
-    const n = vezesNoMes[p.id] ?? 0;
-    return n > 0 ? `${p.nome} (${n}× no mês)` : p.nome;
-  };
+  const rotulo = (p: PessoaEquipe) => rotuloPessoa(p, vezesNoMes[p.id] ?? 0, funcoesNoCulto[p.id]);
   return (
     <form action={acao} className="flex flex-col gap-2 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3">
       <span className="text-sm font-medium text-indigo-900">Adicionar à escala</span>
@@ -51,6 +55,11 @@ export function AdicionarFuncao({
           {outras.length > 0 && (
             <optgroup label="Outras pessoas">
               {outras.map((p) => <option key={p.id} value={p.id}>{rotulo(p)}</option>)}
+            </optgroup>
+          )}
+          {bloqueados.length > 0 && (
+            <optgroup label="Marcaram que não podem neste dia">
+              {bloqueados.map((p) => <option key={p.id} value={p.id}>⚠ {p.nome}</option>)}
             </optgroup>
           )}
         </select>

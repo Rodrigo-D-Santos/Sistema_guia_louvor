@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agruparPorFuncao, listaDeFuncoes, mesDaEscala, quemServe, rotuloFuncao, sugerirParaFuncao } from "../lib/dominio/escala";
+import { agruparPorFuncao, indisponiveisEm, listaDeFuncoes, mesDaEscala, periodoIndisponivel, quemServe, rotuloFuncao, sugerirParaFuncao } from "../lib/dominio/escala";
 
 describe("escala (regras puras)", () => {
   it("valida funções, tira repetidas e ordena como a escala", () => {
@@ -49,5 +49,14 @@ describe("escala (regras puras)", () => {
       ] },
     ]);
     expect(r.map((p) => [p.nome, p.vezes.length])).toEqual([["Ana", 2], ["Bia", 1]]);
+  });
+
+  it("valida o período em que a pessoa não pode e acha quem não pode num dia", () => {
+    expect(periodoIndisponivel.parse({ inicio: "2027-01-02", fim: "2027-01-02", motivo: "" }).motivo).toBeNull();
+    expect(periodoIndisponivel.safeParse({ inicio: "2027-01-05", fim: "2027-01-02", motivo: null }).success).toBe(false);
+    expect(periodoIndisponivel.safeParse({ inicio: "2027-01-01", fim: "2028-06-01", motivo: null }).success).toBe(false);
+    const lista = [{ pessoaId: "a", inicio: "2027-01-01", fim: "2027-01-10" }, { pessoaId: "b", inicio: "2027-01-12", fim: "2027-01-12" }];
+    expect([...indisponiveisEm(lista, "2027-01-10")]).toEqual(["a"]);
+    expect([...indisponiveisEm(lista, "2027-01-11")]).toEqual([]);
   });
 });

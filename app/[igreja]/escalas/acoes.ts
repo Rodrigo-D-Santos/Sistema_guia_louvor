@@ -2,7 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { definirFuncoes, escalar, responderEscala, tirarDaEscala, tirarFuncaoDaEscala } from "@/lib/db/escalas";
+import {
+  definirFuncoes,
+  escalar,
+  marcarIndisponivel,
+  removerIndisponibilidade,
+  responderEscala,
+  tirarDaEscala,
+  tirarFuncaoDaEscala,
+} from "@/lib/db/escalas";
 import { cancelarConvite, criarConvite } from "@/lib/db/convites";
 import { criarPessoa } from "@/lib/db/pessoas";
 import { STATUS_ESCALA, type StatusEscala } from "@/lib/dominio/escala";
@@ -83,5 +91,30 @@ export async function gerarConvite(igreja: string, _anterior: EstadoConvite, dad
 export async function desfazerConvite(igreja: string, id: string): Promise<void> {
   const ctx = await exigirContexto(igreja);
   await cancelarConvite(obterDb(), ctx, id);
+  revalidar(ctx.igrejaSlug);
+}
+
+export type EstadoAusencia = { ok?: boolean; erro?: string };
+
+/** "Não posso nestes dias": um dia (só a data inicial) ou um período. */
+export async function marcarAusencia(igreja: string, pessoaId: string, _anterior: EstadoAusencia, dados: FormData): Promise<EstadoAusencia> {
+  const ctx = await exigirContexto(igreja);
+  try {
+    await marcarIndisponivel(obterDb(), ctx, pessoaId, {
+      inicio: String(dados.get("inicio") ?? ""),
+      fim: String(dados.get("fim") ?? ""),
+      motivo: String(dados.get("motivo") ?? ""),
+    });
+  } catch (e) {
+    const zod = e as { issues?: { message: string }[] };
+    return { erro: zod.issues?.[0]?.message ?? "Não foi possível salvar." };
+  }
+  revalidar(ctx.igrejaSlug);
+  return { ok: true };
+}
+
+export async function apagarAusencia(igreja: string, id: string): Promise<void> {
+  const ctx = await exigirContexto(igreja);
+  await removerIndisponibilidade(obterDb(), ctx, id);
   revalidar(ctx.igrejaSlug);
 }

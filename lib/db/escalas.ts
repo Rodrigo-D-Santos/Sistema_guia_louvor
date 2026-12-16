@@ -6,8 +6,8 @@ import type { Db } from "./conexao";
 import { naIgreja, type ContextoIgreja } from "./contexto";
 import { NaoEncontrado } from "./cultos";
 import { incluirMembros, pessoaDaIgreja } from "./pessoas";
-import { cultos, escalas, pessoas, type Pessoa } from "./schema";
-import { funcao, listaDeFuncoes, type StatusEscala } from "../dominio/escala";
+import { cultos, escalas, indisponibilidades, pessoas, type Pessoa } from "./schema";
+import { funcao, listaDeFuncoes, periodoIndisponivel, type StatusEscala } from "../dominio/escala";
 import { exigirPermissao, pode, SemPermissao } from "../dominio/permissoes";
 
 export type ItemEscala = {
@@ -18,6 +18,8 @@ export type ItemEscala = {
   funcao: string;
   status: StatusEscala;
   minha: boolean;
+  /** A pessoa marcou que não pode no dia deste culto. */
+  indisponivel: boolean;
 };
 
 export type CultoComEscala = { id: string; data: string; nome: string; ocasiao: string | null; escala: ItemEscala[] };
@@ -55,6 +57,11 @@ const colunasItem = (usuarioId: string) => ({
   funcao: escalas.funcao,
   status: escalas.status,
   minha: sql<boolean>`coalesce(${pessoas.usuarioId} = ${usuarioId}, false)`,
+  indisponivel: sql<boolean>`exists (
+    select 1 from indisponibilidades i
+      join cultos c on c.igreja_id = i.igreja_id and c.id = ${escalas.cultoId}
+     where i.igreja_id = ${escalas.igrejaId} and i.pessoa_id = ${escalas.pessoaId}
+       and c.data between i.inicio and i.fim)`,
 });
 
 export async function escalaDoCulto(db: Db, ctx: ContextoIgreja, cultoId: string): Promise<ItemEscala[]> {
@@ -153,4 +160,58 @@ export async function responderEscala(db: Db, ctx: ContextoIgreja, escalaId: str
     await tx.update(escalas).set({ status, respondidoEm: status === "pendente" ? null : new Date() })
       .where(and(eq(escalas.igrejaId, ctx.igrejaId), eq(escalas.id, escalaId)));
   });
+}
+
+export type Ausencia = { id: string; pessoaId: string; nome: string; inicio: string; fim: string; motivo: string | null };
+
+/** Marca dias em que a pessoa não pode servir. A própria pessoa marca as suas; o líder marca de qualquer um. */
+export async function marcarIndisponivel(
+  db: Db,
+  ctx: ContextoIgreja,
+  pessoaId: string,
+  dados: { inicio: string; fim?: string | null; motivo?: string | null },
+): Promise<void> {
+  exigirPermissao(ctx.papel, "ver_equipe");
+  const p = periodoIndisponivel.parse({ inicio: dados.inicio, fim: dados.fim || dados.inicio, motivo: dados.motivo || null });
+  await naIgreja(db, ctx, async (tx) => {
+    const pessoa = await pessoaDaIgreja(tx, ctx, pessoaId);
+    if (!pessoa) throw new NaoEncontrado("Pessoa");
+    if (pessoa.usuarioId !== ctx.usuarioId && !pode(ctx.papel, "montar_escala")) throw new SemPermissao("montar_escala");
+    await tx.insert(indisponibilidades).values({ igrejaId: ctx.igrejaId, pessoaId, ...p, criadoPor: ctx.usuarioId });
+  });
+}
+
+export async function removerIndisponibilidade(db: Db, ctx: ContextoIgreja, id: string): Promise<void> {
+  exigirPermissao(ctx.papel, "ver_equipe");
+  await naIgreja(db, ctx, async (tx) => {
+    const [linha] = await tx.select({ usuarioId: pessoas.usuarioId }).from(indisponibilidades)
+      .innerJoin(pessoas, and(eq(pessoas.igrejaId, indisponibilidades.igrejaId), eq(pessoas.id, indisponibilidades.pessoaId)))
+      .where(and(eq(indisponibilidades.igrejaId, ctx.igrejaId), eq(indisponibilidades.id, id)));
+    if (!linha) throw new NaoEncontrado("Pessoa");
+    if (linha.usuarioId !== ctx.usuarioId && !pode(ctx.papel, "montar_escala")) throw new SemPermissao("montar_escala");
+    await tx.delete(indisponibilidades).where(and(eq(indisponibilidades.igrejaId, ctx.igrejaId), eq(indisponibilidades.id, id)));
+  });
+}
+
+/** Ausências que tocam o período [desde, ate], de todos (ou de uma pessoa). */
+export async function ausencias(db: Db, ctx: ContextoIgreja, desde: string, ate: string, pessoaId?: string): Promise<Ausencia[]> {
+  exigirPermissao(ctx.papel, "ver_equipe");
+  return naIgreja(db, ctx, (tx) =>
+    tx.select({
+      id: indisponibilidades.id,
+      pessoaId: indisponibilidades.pessoaId,
+      nome: pessoas.nome,
+      inicio: indisponibilidades.inicio,
+      fim: indisponibilidades.fim,
+      motivo: indisponibilidades.motivo,
+    }).from(indisponibilidades)
+      .innerJoin(pessoas, and(eq(pessoas.igrejaId, indisponibilidades.igrejaId), eq(pessoas.id, indisponibilidades.pessoaId)))
+      .where(and(
+        eq(indisponibilidades.igrejaId, ctx.igrejaId),
+        lte(indisponibilidades.inicio, ate),
+        gte(indisponibilidades.fim, desde),
+        pessoaId ? eq(indisponibilidades.pessoaId, pessoaId) : undefined,
+      ))
+      .orderBy(asc(indisponibilidades.inicio), asc(pessoas.nome)),
+  );
 }

@@ -4,7 +4,7 @@ import { SeloTom } from "@/app/_ui/tom";
 import { buscarNoCatalogo, type FaixaCatalogo } from "@/lib/catalogo/deezer";
 import { obterCulto, resumoDeUso, type ResumoUso } from "@/lib/db/cultos";
 import { listarMusicas } from "@/lib/db/musicas";
-import { escalaDoCulto, vezesNoMes } from "@/lib/db/escalas";
+import { ausencias, escalaDoCulto, vezesNoMes } from "@/lib/db/escalas";
 import { listarPessoas, tonsDasPessoas } from "@/lib/db/pessoas";
 import type { CultoItem, Musica } from "@/lib/db/schema";
 import { combinaComBusca, lerFiltroUso, mesmaMusica, type FiltroUso } from "@/lib/dominio/busca";
@@ -62,6 +62,9 @@ export default async function TelaCulto({
   const montarEscala = editando && !arquivado && pode(ctx.papel, "montar_escala");
   const pessoas = (editando && ajustar) || montarEscala ? await listarPessoas(obterDb(), ctx) : [];
   const cargaNoMes = montarEscala ? await vezesNoMes(obterDb(), ctx, culto.data) : new Map<string, number>();
+  const naoPodem = montarEscala
+    ? new Set((await ausencias(obterDb(), ctx, culto.data, culto.data)).map((a) => a.pessoaId))
+    : new Set<string>();
   // Quem está escalado para cantar aparece primeiro em "Quem canta" (RF-44).
   const vozes = new Set(
     escala.filter((e) => FUNCOES_DE_VOZ.includes(e.funcao as Funcao) && e.status !== "recusado").map((e) => e.pessoaId),
@@ -151,6 +154,7 @@ export default async function TelaCulto({
           montar={montarEscala}
           pessoas={pessoas.map((p) => ({ id: p.id, nome: p.nome, funcoes: p.funcoes }))}
           vezesNoMes={cargaNoMes}
+          indisponiveis={naoPodem}
         />
       )}
       {editando && montar && (
