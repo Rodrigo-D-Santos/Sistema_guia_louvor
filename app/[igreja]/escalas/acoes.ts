@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { definirFuncoes, escalar, responderEscala, tirarDaEscala, tirarFuncaoDaEscala } from "@/lib/db/escalas";
+import { cancelarConvite, criarConvite } from "@/lib/db/convites";
 import { criarPessoa } from "@/lib/db/pessoas";
 import { STATUS_ESCALA, type StatusEscala } from "@/lib/dominio/escala";
 import { exigirContexto, obterDb } from "@/lib/servidor";
@@ -60,4 +61,27 @@ export async function responder(igreja: string, cultoId: string, escalaId: strin
   if (!STATUS_ESCALA.includes(status)) return;
   await responderEscala(obterDb(), ctx, escalaId, status);
   revalidar(ctx.igrejaSlug, cultoId);
+}
+
+export type EstadoConvite = { codigo?: string; erro?: string };
+
+/** Gera o link de convite (o código só volta aqui, para o administrador copiar). */
+export async function gerarConvite(igreja: string, _anterior: EstadoConvite, dados: FormData): Promise<EstadoConvite> {
+  const ctx = await exigirContexto(igreja);
+  try {
+    const codigo = await criarConvite(obterDb(), ctx, {
+      papel: String(dados.get("papel") ?? ""),
+      pessoaId: String(dados.get("pessoa") ?? "") || null,
+    });
+    revalidar(ctx.igrejaSlug);
+    return { codigo };
+  } catch (e) {
+    return { erro: e instanceof Error && !e.message.includes("[") ? e.message : "Não foi possível gerar o convite." };
+  }
+}
+
+export async function desfazerConvite(igreja: string, id: string): Promise<void> {
+  const ctx = await exigirContexto(igreja);
+  await cancelarConvite(obterDb(), ctx, id);
+  revalidar(ctx.igrejaSlug);
 }

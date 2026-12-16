@@ -2,14 +2,24 @@
 
 import { useState } from "react";
 import { authCliente } from "@/lib/auth/cliente";
+import { NOME_COOKIE_CONVITE } from "@/lib/dominio/convite";
 
-export function BotaoGoogle() {
+/** Com convite, guarda o código num cookie curto: o servidor só aceita a conta nova se ele valer. */
+export function BotaoGoogle({ convite }: { convite?: string } = {}) {
   const [estado, setEstado] = useState<"livre" | "enviando" | "erro">("livre");
 
   async function entrar() {
     setEstado("enviando");
     try {
-      const { error } = await authCliente.signIn.social({ provider: "google", callbackURL: "/" });
+      if (convite) {
+        const seguro = location.protocol === "https:" ? "; secure" : "";
+        document.cookie = `${NOME_COOKIE_CONVITE}=${encodeURIComponent(convite)}; path=/; max-age=1800; samesite=lax${seguro}`;
+      }
+      const { error } = await authCliente.signIn.social({
+        provider: "google",
+        callbackURL: convite ? `/convite/${convite}` : "/",
+        errorCallbackURL: "/entrar",
+      });
       if (error) setEstado("erro");
     } catch {
       setEstado("erro");

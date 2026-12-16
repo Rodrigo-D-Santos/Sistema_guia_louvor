@@ -22,6 +22,7 @@ export async function incluirMembros(tx: Tx, ctx: ContextoIgreja) {
     select m.igreja_id, trim(u.name), u.id
       from membros m join "user" u on u.id = m.usuario_id
      where m.igreja_id = ${ctx.igrejaId} and m.papel <> 'leitor' and trim(coalesce(u.name, '')) <> ''
+       and not exists (select 1 from pessoas p where p.igreja_id = m.igreja_id and p.usuario_id = m.usuario_id)
     on conflict (igreja_id, lower(nome)) do update
       set usuario_id = coalesce(pessoas.usuario_id, excluded.usuario_id)
       where pessoas.usuario_id is null`);

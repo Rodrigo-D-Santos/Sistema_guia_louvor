@@ -354,8 +354,34 @@ export const escalas = pgTable(
   ],
 );
 
+// Convite para entrar na equipe (RF-63). O link leva um código aleatório; no banco fica
+// só o hash. Vale uma vez e expira. Aceitar é feito pela função aceitar_convite (0011).
+export const convites = pgTable(
+  "convites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    igrejaId: uuid("igreja_id")
+      .notNull()
+      .default(sql`(current_setting('app.igreja_id', true))::uuid`)
+      .references(() => igrejas.id, { onDelete: "cascade" }),
+    codigoHash: text("codigo_hash").notNull().unique(),
+    papel: papel("papel").notNull(),
+    pessoaId: uuid("pessoa_id"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    criadoPor: text("criado_por").references(() => user.id, { onDelete: "set null" }),
+    expiraEm: timestamp("expira_em", { withTimezone: true }).notNull(),
+    usadoPor: text("usado_por").references(() => user.id, { onDelete: "set null" }),
+    usadoEm: timestamp("usado_em", { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({ name: "convites_pessoa_fk", columns: [t.igrejaId, t.pessoaId], foreignColumns: [pessoas.igrejaId, pessoas.id] }).onDelete("cascade"),
+    index("convites_igreja_idx").on(t.igrejaId),
+  ],
+);
+
 export type Papel = (typeof papel.enumValues)[number];
 export type Escala = typeof escalas.$inferSelect;
+export type Convite = typeof convites.$inferSelect;
 export type Pessoa = typeof pessoas.$inferSelect;
 export type Musica = typeof musicas.$inferSelect;
 export type MusicaParte = typeof musicaPartes.$inferSelect;

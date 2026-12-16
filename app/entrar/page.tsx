@@ -19,7 +19,9 @@ export default async function Entrar({ searchParams }: Props) {
       </h1>
       {error && (
         <p role="alert" className="text-sm text-red-700">
-          Não foi possível entrar. Use a conta cadastrada no LouvorApp e tente novamente.
+          {error === "sem_convite"
+            ? "Você ainda não tem acesso. Peça ao líder do louvor um link de convite e abra o link no celular."
+            : "Não foi possível entrar. Use a conta cadastrada no LouvorApp e tente novamente."}
         </p>
       )}
       {google && <BotaoGoogle />}

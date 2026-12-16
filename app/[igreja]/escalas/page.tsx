@@ -1,12 +1,15 @@
 import Link from "next/link";
+import { convitesPendentes } from "@/lib/db/convites";
 import { minhaPessoa, proximasEscalas } from "@/lib/db/escalas";
 import { listarPessoas } from "@/lib/db/pessoas";
 import { hojeEmBrasilia, partesData } from "@/lib/dominio/datas";
+import { ROTULO_PAPEL } from "@/lib/dominio/convite";
 import { mesDaEscala, quemServe, rotuloFuncao } from "@/lib/dominio/escala";
 import { pode } from "@/lib/dominio/permissoes";
 import { exigirContexto, obterDb } from "@/lib/servidor";
-import { cadastrarNaEquipe } from "./acoes";
+import { cadastrarNaEquipe, desfazerConvite, gerarConvite } from "./acoes";
 import { ChipsFuncoes, FuncoesDaPessoa, Resposta, ResumoEscala, Situacao } from "./componentes";
+import { Convidar } from "./convidar";
 
 export const dynamic = "force-dynamic";
 
@@ -24,13 +27,15 @@ export default async function TelaEscalas({
   const ctx = await exigirContexto(igreja);
   const db = obterDb();
   const montar = pode(ctx.papel, "montar_escala");
+  const administrar = pode(ctx.papel, "administrar");
   const hoje = hojeEmBrasilia();
   const mes = mesDaEscala(mesPedido, hoje);
-  const [eu, proximas, doMes, equipe] = await Promise.all([
+  const [eu, proximas, doMes, equipe, pendentes] = await Promise.all([
     minhaPessoa(db, ctx),
     proximasEscalas(db, ctx, hoje, 30),
     proximasEscalas(db, ctx, mes.desde, 40, mes.ate),
     montar ? listarPessoas(db, ctx) : Promise.resolve([]),
+    administrar ? convitesPendentes(db, ctx) : Promise.resolve([]),
   ]);
   const minhas = proximas.flatMap((c) => c.escala.filter((i) => i.minha).map((i) => ({ culto: c, item: i })));
   const servem = quemServe(doMes);
@@ -155,6 +160,34 @@ export default async function TelaEscalas({
               <button className="flex min-h-10 items-center justify-center self-start rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white">Cadastrar</button>
             </form>
           </details>
+        </section>
+      )}
+
+      {administrar && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-sm font-medium uppercase tracking-wide text-slate-500">Convidar para o app</h2>
+          <div className="rounded-xl border border-slate-200 bg-white p-3">
+            <Convidar
+              acao={gerarConvite.bind(null, ctx.igrejaSlug)}
+              semAcesso={equipe.filter((p) => !p.usuarioId)}
+              igrejaNome={ctx.igrejaNome}
+            />
+          </div>
+          {pendentes.length > 0 && (
+            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white text-sm">
+              {pendentes.map((c) => (
+                <li key={c.id} className="flex items-center gap-2 px-3 py-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{c.pessoaNome ?? "Pessoa nova"} · {ROTULO_PAPEL[c.papel]}</span>
+                    <span className="block text-xs text-slate-500">aguardando · vence em {c.expiraEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</span>
+                  </span>
+                  <form action={desfazerConvite.bind(null, ctx.igrejaSlug, c.id)}>
+                    <button className="min-h-9 rounded-lg border border-red-200 px-3 text-red-700">Cancelar</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
     </main>

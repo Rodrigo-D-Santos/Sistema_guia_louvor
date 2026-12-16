@@ -1,8 +1,9 @@
 // Login com Better Auth (ADR-0003). Usuários e sessões ficam no nosso banco.
 //
 // - Entrada por link mágico enviado por e-mail (sem senha para esquecer).
-// - Cadastro aberto está DESLIGADO: só entra quem já existe na tabela "user"
-//   (criado pelo seed ou, a partir da Entrega 1, por convite).
+// - Cadastro aberto está DESLIGADO: só entra quem já existe na tabela "user" ou quem
+//   chega por um convite válido (o link /convite/... grava o código num cookie, e o
+//   cadastro pelo Google só é aceito se esse convite existir e não tiver vencido).
 // - Google entra quando GOOGLE_CLIENT_ID/SECRET estiverem configurados.
 
 import { betterAuth } from "better-auth";
@@ -10,6 +11,8 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins/magic-link";
 import type { Db } from "../db/conexao";
+import { verConvite } from "../db/convites";
+import { codigoDoCookie } from "../dominio/convite";
 import { account, session, user, verification } from "../db/schema";
 import { enviarEmail } from "./email";
 
@@ -45,15 +48,20 @@ export function criarAuth(db: Db, config: ConfigAuth) {
     emailAndPassword: { enabled: false },
     onAPIError: { errorURL: new URL("/entrar", config.baseURL).toString() },
     user: {
-      validateUserInfo: ({ user, source }) => {
+      validateUserInfo: async ({ user, source }, contexto) => {
         if (source.oauth?.providerId !== "google") return;
         if (!googleVerificaEndereco(user.email, user.emailVerified, source.oauth.profile?.hd)) {
           return { error: "google_email_invalido" };
         }
+        if (source.action === "create-user") {
+          const cabecalho = contexto?.headers?.get("cookie") ?? contexto?.request?.headers.get("cookie");
+          const codigo = codigoDoCookie(cabecalho);
+          if (!codigo || !(await verConvite(db, codigo))) return { error: "sem_convite" };
+        }
       },
     },
     socialProviders: config.google
-      ? { google: { ...config.google, disableSignUp: true } }
+      ? { google: { ...config.google } }
       : undefined,
     plugins: [
       ...(config.linkMagicoLocal
