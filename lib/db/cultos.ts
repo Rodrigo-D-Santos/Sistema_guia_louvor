@@ -146,6 +146,24 @@ export async function resumoDeUso(db: Db, ctx: ContextoIgreja): Promise<Map<stri
   return new Map(linhas.map((l) => [l.musicaId!, { vezes: Number(l.vezes), ultima: l.ultima }]));
 }
 
+/** Quantos cultos usaram cada música entre duas datas (para o painel por período). */
+export async function usoNoPeriodo(db: Db, ctx: ContextoIgreja, desde: string, ate: string): Promise<Map<string, number>> {
+  const linhas = await naIgreja(db, ctx, (tx) =>
+    tx
+      .select({ musicaId: cultoItens.musicaId, vezes: sql<number>`count(distinct ${cultoItens.cultoId})::int` })
+      .from(cultoItens)
+      .innerJoin(cultos, and(eq(cultos.igrejaId, cultoItens.igrejaId), eq(cultos.id, cultoItens.cultoId)))
+      .where(and(
+        eq(cultoItens.igrejaId, ctx.igrejaId),
+        isNotNull(cultoItens.musicaId),
+        isNull(cultos.arquivadoEm),
+        sql`${cultos.data} between ${desde}::date and ${ate}::date`,
+      ))
+      .groupBy(cultoItens.musicaId),
+  );
+  return new Map(linhas.map((l) => [l.musicaId!, Number(l.vezes)]));
+}
+
 // ---------------------------------------------------------------- montagem do culto
 
 export class NaoEncontrado extends Error {

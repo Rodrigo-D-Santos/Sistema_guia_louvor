@@ -47,6 +47,13 @@ export default async function Musicas({
         <h1 className="text-2xl font-semibold tracking-tight">Músicas</h1>
         <p className="text-sm text-slate-500">{todas.length} no repertório</p>
       </div>
+      <Link
+        href={`/${ctx.igrejaSlug}/musicas/painel`}
+        className="flex min-h-12 items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 text-sm font-medium text-amber-900"
+      >
+        Sugestões e números: boas para voltar, prontas para estrear, mais tocadas
+        <span aria-hidden>→</span>
+      </Link>
 
       <form role="search" className="sticky top-12 z-10 -mx-4 flex gap-2 bg-slate-50/95 px-4 py-2 backdrop-blur">
         <input
