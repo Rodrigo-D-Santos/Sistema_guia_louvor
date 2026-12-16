@@ -1,0 +1,100 @@
+// Service worker do LouvorApp (RF-33): guarda no aparelho as páginas abertas e os cultos
+// salvos para leitura, para o culto funcionar com internet ruim. Sempre tenta a rede
+// primeiro; sem rede, mostra a última versão guardada. Ao sair da conta, tudo é apagado.
+
+const VERSAO = "v1";
+
+const CODIGO = `
+const PAGINAS = "louvor-paginas-${VERSAO}";
+const ESTATICOS = "louvor-estaticos-${VERSAO}";
+const ESPERA_REDE_MS = 4000;
+
+self.addEventListener("install", () => self.skipWaiting());
+
+self.addEventListener("activate", (evento) => {
+  evento.waitUntil((async () => {
+    const nomes = await caches.keys();
+    await Promise.all(nomes.filter((n) => n.startsWith("louvor-") && n !== PAGINAS && n !== ESTATICOS).map((n) => caches.delete(n)));
+    await self.clients.claim();
+  })());
+});
+
+const ehEstatico = (url) =>
+  url.origin === self.location.origin
+    ? url.pathname.startsWith("/assets/") || /\\.(?:css|js|woff2?|png|svg|ico)$/.test(url.pathname) && !url.pathname.startsWith("/sw.js")
+    : url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
+
+const comTempo = (promessa, ms) =>
+  new Promise((ok, falha) => {
+    const t = setTimeout(() => falha(new Error("tempo")), ms);
+    promessa.then((r) => { clearTimeout(t); ok(r); }, (e) => { clearTimeout(t); falha(e); });
+  });
+
+const SEM_REDE = \`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sem internet · LouvorApp</title><body style="font-family:system-ui;padding:2rem;max-width:32rem;margin:auto">
+<h1>Sem internet</h1><p>Esta página ainda não foi guardada no aparelho.</p>
+<p>Com internet, abra o culto e toque em <b>Guardar para usar sem internet</b>.</p>
+<p><a href="javascript:history.back()">Voltar</a></p></body></html>\`;
+
+async function pagina(pedido) {
+  const cache = await caches.open(PAGINAS);
+  try {
+    const resposta = await comTempo(fetch(pedido), ESPERA_REDE_MS);
+    if (resposta.ok && !resposta.redirected && resposta.type === "basic") await cache.put(pedido.url, resposta.clone());
+    return resposta;
+  } catch {
+    const guardada = await cache.match(pedido.url, { ignoreVary: true });
+    return guardada ?? new Response(SEM_REDE, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
+  }
+}
+
+async function estatico(pedido) {
+  const cache = await caches.open(ESTATICOS);
+  const guardado = await cache.match(pedido);
+  if (guardado) return guardado;
+  const resposta = await fetch(pedido);
+  if (resposta.ok || resposta.type === "opaque") await cache.put(pedido, resposta.clone());
+  return resposta;
+}
+
+self.addEventListener("fetch", (evento) => {
+  const pedido = evento.request;
+  if (pedido.method !== "GET") return;
+  const url = new URL(pedido.url);
+  if (url.origin === self.location.origin && (url.pathname.startsWith("/api/") || url.pathname.startsWith("/@") || url.pathname.startsWith("/node_modules/"))) return;
+  if (pedido.mode === "navigate") return evento.respondWith(pagina(pedido));
+  if (ehEstatico(url)) return evento.respondWith(estatico(pedido));
+});
+
+self.addEventListener("message", (evento) => {
+  const { tipo, urls } = evento.data ?? {};
+  if (tipo === "limpar") {
+    evento.waitUntil(caches.keys().then((ns) => Promise.all(ns.filter((n) => n.startsWith("louvor-")).map((n) => caches.delete(n)))));
+  }
+  if (tipo === "guardar" && Array.isArray(urls)) {
+    evento.waitUntil((async () => {
+      const cache = await caches.open(PAGINAS);
+      let ok = 0;
+      for (const u of urls) {
+        const alvo = new URL(u, self.location.origin);
+        if (alvo.origin !== self.location.origin) continue;
+        try {
+          const r = await fetch(alvo, { credentials: "same-origin" });
+          if (r.ok && !r.redirected) { await cache.put(alvo.href, r); ok++; }
+        } catch {}
+      }
+      evento.source?.postMessage({ tipo: "guardado", ok, total: urls.length });
+    })());
+  }
+});
+`;
+
+export function GET() {
+  return new Response(CODIGO, {
+    headers: {
+      "Content-Type": "text/javascript; charset=utf-8",
+      "Cache-Control": "no-cache",
+      "Service-Worker-Allowed": "/",
+    },
+  });
+}

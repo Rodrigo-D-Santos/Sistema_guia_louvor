@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { obterPalco } from "@/lib/db/cultos";
 import { distancia, transporCifra } from "@/lib/dominio/cifra";
 import { exigirContexto, obterDb } from "@/lib/servidor";
+import { AtualizacaoAutomatica } from "@/app/_ui/offline";
 import { Palco } from "./palco";
 
 export const dynamic = "force-dynamic";
@@ -27,5 +28,10 @@ export default async function TelaPalco({ params }: { params: Promise<{ igreja: 
     };
   });
 
-  return <Palco nome={culto.nome} ordem={ordem} voltar={`/${ctx.igrejaSlug}/cultos/${id}`} />;
+  return (
+    <>
+      <AtualizacaoAutomatica segundos={30} />
+      <Palco nome={culto.nome} ordem={ordem} voltar={`/${ctx.igrejaSlug}/cultos/${id}`} />
+    </>
+  );
 }

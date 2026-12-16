@@ -27,6 +27,7 @@ import {
 } from "../acoes";
 import { EscalaDoCulto } from "../../escalas/componentes";
 import { SeloSituacao } from "@/app/_ui/situacao";
+import { AtualizacaoAutomatica, GuardarCulto } from "@/app/_ui/offline";
 import type { Situacao } from "@/lib/dominio/musica";
 import { EditorItem } from "./editor-item";
 import { BotaoAdicionar } from "../formularios";
@@ -120,6 +121,20 @@ export default async function TelaCulto({
           Abrir modo palco
         </Link>
       )}
+      {!arquivado && !editando && culto.itens.length > 0 && (
+        <GuardarCulto
+          urls={[
+            base,
+            `${base}/palco`,
+            ...culto.itens.flatMap((i) => {
+              if (!i.musicaId) return [];
+              const t = i.tom ?? tomOriginal.get(i.musicaId) ?? null;
+              return [`/${ctx.igrejaSlug}/musicas/${i.musicaId}${t ? `?tom=${encodeURIComponent(t)}` : ""}`];
+            }),
+          ]}
+        />
+      )}
+      {!editando && <AtualizacaoAutomatica />}
 
       {culto.observacoes && (
         <p className="whitespace-pre-line rounded-xl bg-amber-50 p-4 text-sm text-amber-900">{culto.observacoes}</p>
