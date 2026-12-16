@@ -26,6 +26,8 @@ import {
   tirarItem,
 } from "../acoes";
 import { EscalaDoCulto } from "../../escalas/componentes";
+import { SeloSituacao } from "@/app/_ui/situacao";
+import type { Situacao } from "@/lib/dominio/musica";
 import { EditorItem } from "./editor-item";
 import { BotaoAdicionar } from "../formularios";
 
@@ -54,6 +56,7 @@ export default async function TelaCulto({
   const editando = (montar || ajustar) && busca.editar === "1";
   const repertorio = await listarMusicas(obterDb(), ctx);
   const tomOriginal = new Map(repertorio.map((m) => [m.id, m.tomOriginal]));
+  const situacoes = new Map(repertorio.map((m) => [m.id, m.situacao]));
 
   const setlist = culto.itens.filter((i) => i.fonte === "setlist");
   const cifras = culto.itens.filter((i) => i.fonte === "cifra");
@@ -123,7 +126,7 @@ export default async function TelaCulto({
       )}
 
       {(setlist.length > 0 || (cifras.length === 0 && editando)) && (
-        <Lista titulo="Ordem do culto" itens={setlist} numerada editavel={editavel} tomOriginal={tomOriginal} />
+        <Lista titulo="Ordem do culto" itens={setlist} numerada editavel={editavel} tomOriginal={tomOriginal} situacoes={situacoes} />
       )}
       {setlist.length === 0 &&
         cifras.length === 0 &&
@@ -272,12 +275,15 @@ function Lista({
   numerada,
   editavel,
   tomOriginal,
+  situacoes,
 }: {
   titulo: string;
   itens: CultoItem[];
   numerada: boolean;
   editavel: Editavel;
   tomOriginal: Map<string, string | null>;
+  /** Situação do arranjo de cada música (RF-28): o que ainda falta tirar fica à vista. */
+  situacoes?: Map<string, Situacao>;
 }) {
   const { igreja, cultoId } = editavel;
   const ordenados = [...itens].sort((a, b) => a.posicao - b.posicao);
@@ -308,6 +314,10 @@ function Lista({
                   <span className={`block truncate ${link ? "font-medium" : "text-slate-500"}`}>{item.tituloRegistrado}</span>
                   {detalhe && <span className="block truncate text-sm text-slate-500">{detalhe}</span>}
                 </span>
+                {(() => {
+                  const st = item.musicaId ? situacoes?.get(item.musicaId) : undefined;
+                  return st === "nao_tirada" || st === "em_andamento" ? <SeloSituacao situacao={st} /> : null;
+                })()}
                 {link && <SeloTom tom={tom} grande />}
               </>
             );

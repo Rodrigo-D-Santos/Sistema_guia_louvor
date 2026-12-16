@@ -5,7 +5,7 @@ import { ZodError } from "zod";
 import { redirect } from "next/navigation";
 import { FONTE_LRCLIB } from "@/lib/catalogo/enriquecer";
 import { buscarLetra } from "@/lib/catalogo/lrclib";
-import { criarParte, editarLetra, editarMusica, MusicaNaoEncontrada, obterMusica, preencherLetraAutomatica, removerParte, salvarParte } from "@/lib/db/musicas";
+import { criarParte, definirSituacao, editarLetra, editarMusica, MusicaNaoEncontrada, obterMusica, preencherLetraAutomatica, removerParte, salvarParte } from "@/lib/db/musicas";
 import { SemPermissao } from "@/lib/dominio/permissoes";
 import { exigirContexto, obterDb } from "@/lib/servidor";
 
@@ -100,4 +100,10 @@ export async function puxarLetra(igreja: string, id: string): Promise<void> {
   }
   atualizar(igreja, id);
   redirect(`/${igreja}/musicas/${id}?aba=letra${achou || musica.letra ? "" : "&letra=nao-achou"}`);
+}
+
+export async function mudarSituacao(igreja: string, id: string, situacao: string): Promise<void> {
+  const ctx = await exigirContexto(igreja);
+  await definirSituacao(obterDb(), ctx, id, situacao);
+  atualizar(ctx.igrejaSlug, id);
 }

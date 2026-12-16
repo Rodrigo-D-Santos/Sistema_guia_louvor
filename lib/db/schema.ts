@@ -129,6 +129,9 @@ export const membros = pgTable(
 // 3. Repertório (primeira tabela de domínio; as demais entram na Entrega 1)
 // ---------------------------------------------------------------------------
 
+// Situação do arranjo (RF-11): o repertório do culto pode sair antes de tudo estar tirado.
+export const situacaoMusica = pgEnum("situacao_musica", ["nao_tirada", "em_andamento", "tirada", "revisada"]);
+
 export const musicas = pgTable(
   "musicas",
   {
@@ -142,6 +145,9 @@ export const musicas = pgTable(
     // Grafia preservada como digitada (ex.: "C#", "Db", "Em"). Ver RN-07.
     tomOriginal: text("tom_original"),
     bpm: integer("bpm"),
+    situacao: situacaoMusica("situacao").notNull().default("nao_tirada"),
+    situacaoEm: timestamp("situacao_em", { withTimezone: true }),
+    situacaoPor: text("situacao_por").references(() => user.id, { onDelete: "set null" }),
     // Ex.: "4/4", "6/8". Texto livre, como veio da fonte.
     compasso: text("compasso"),
     // Notas que ainda não têm lugar próprio no modelo (tons de quem canta,

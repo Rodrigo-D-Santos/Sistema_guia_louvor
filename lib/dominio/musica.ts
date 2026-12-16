@@ -67,3 +67,14 @@ export const esquemaParte = z.object({
   conteudo: z.string().max(LIMITE_TEXTO_LONGO).default(""),
 });
 export type ParteEntrada = z.input<typeof esquemaParte>;
+
+/** Situação do arranjo (RF-11), na ordem em que a música fica pronta. */
+export const SITUACOES = ["nao_tirada", "em_andamento", "tirada", "revisada"] as const;
+export type Situacao = (typeof SITUACOES)[number];
+export const situacaoValida = z.enum(SITUACOES);
+export const ROTULO_SITUACAO: Record<Situacao, string> = {
+  nao_tirada: "Não tirada",
+  em_andamento: "Em andamento",
+  tirada: "Tirada",
+  revisada: "Revisada",
+};

@@ -33,6 +33,7 @@ import {
   esquemaEdicaoMusica,
   esquemaLetra,
   esquemaParte,
+  situacaoValida,
   validarNovaMusica,
   type EdicaoMusica,
   type NovaMusica,
@@ -196,4 +197,15 @@ export async function criarMusicaDoCatalogo(db: Db, ctx: ContextoIgreja, dados: 
       .returning(),
   );
   return criada;
+}
+
+/** Marca a situação do arranjo (não tirada, em andamento, tirada, revisada), com quem e quando. */
+export async function definirSituacao(db: Db, ctx: ContextoIgreja, id: string, situacao: string): Promise<void> {
+  exigirPermissao(ctx.papel, "editar_repertorio");
+  const valida = situacaoValida.parse(situacao);
+  await naIgreja(db, ctx, async (tx) => {
+    await exigirMusica(tx, ctx, id);
+    await tx.update(musicas).set({ situacao: valida, situacaoEm: new Date(), situacaoPor: ctx.usuarioId })
+      .where(and(eq(musicas.igrejaId, ctx.igrejaId), eq(musicas.id, id)));
+  });
 }

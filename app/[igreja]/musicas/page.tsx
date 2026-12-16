@@ -5,6 +5,8 @@ import { formatarData } from "@/lib/dominio/datas";
 import { pode } from "@/lib/dominio/permissoes";
 import { exigirContexto, obterDb } from "@/lib/servidor";
 import { SeloTom } from "@/app/_ui/tom";
+import { SeloSituacao } from "@/app/_ui/situacao";
+import { ROTULO_SITUACAO, SITUACOES, type Situacao } from "@/lib/dominio/musica";
 import { FormularioMusica } from "./formulario";
 
 export const dynamic = "force-dynamic";
@@ -18,16 +20,26 @@ export default async function Musicas({
   searchParams,
 }: {
   params: Promise<{ igreja: string }>;
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; situacao?: string }>;
 }) {
   const { igreja } = await params;
-  const busca = (await searchParams).q?.trim() ?? "";
+  const filtros = await searchParams;
+  const busca = filtros.q?.trim() ?? "";
+  const situacao = SITUACOES.find((st) => st === filtros.situacao) as Situacao | undefined;
   const ctx = await exigirContexto(igreja);
   const [todas, uso] = await Promise.all([listarMusicas(obterDb(), ctx), resumoDeUso(obterDb(), ctx)]);
   const termo = normalizar(busca);
-  const lista = termo
-    ? todas.filter((m) => normalizar(`${m.titulo} ${m.artista ?? ""}`).includes(termo))
-    : todas;
+  const lista = todas.filter(
+    (m) => (!termo || normalizar(`${m.titulo} ${m.artista ?? ""}`).includes(termo)) && (!situacao || m.situacao === situacao),
+  );
+  const contagem = new Map(SITUACOES.map((st) => [st, todas.filter((m) => m.situacao === st).length]));
+  const filtro = (st?: Situacao) => {
+    const q = new URLSearchParams();
+    if (busca) q.set("q", busca);
+    if (st) q.set("situacao", st);
+    const t = q.toString();
+    return `/${ctx.igrejaSlug}/musicas${t ? `?${t}` : ""}`;
+  };
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
@@ -45,8 +57,17 @@ export default async function Musicas({
           aria-label="Buscar música"
           className="min-h-11 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-base"
         />
+        {situacao && <input type="hidden" name="situacao" value={situacao} />}
         <button className="min-h-11 rounded-lg bg-slate-900 px-4 text-white">Buscar</button>
       </form>
+      <nav aria-label="Filtrar por situação" className="-mx-4 flex gap-2 overflow-x-auto px-4 text-sm">
+        <Link href={filtro()} className={`shrink-0 rounded-full border px-3 py-1 ${!situacao ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-300 bg-white"}`}>Todas</Link>
+        {SITUACOES.map((st) => (
+          <Link key={st} href={filtro(st)} className={`shrink-0 rounded-full border px-3 py-1 ${situacao === st ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-300 bg-white"}`}>
+            {ROTULO_SITUACAO[st]} ({contagem.get(st)})
+          </Link>
+        ))}
+      </nav>
       {busca && (
         <p className="text-sm text-slate-500">
           {lista.length} {lista.length === 1 ? "resultado" : "resultados"} para “{busca}” ·{" "}
@@ -74,6 +95,7 @@ export default async function Musicas({
                       .join(" · ")}
                   </span>
                 </span>
+                {m.situacao !== "tirada" && <SeloSituacao situacao={m.situacao} />}
                 <SeloTom tom={m.tomOriginal} />
               </Link>
             </li>

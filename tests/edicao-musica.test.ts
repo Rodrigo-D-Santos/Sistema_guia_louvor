@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { criarDb, type Db } from "../lib/db/conexao";
 import { contextoPorSlug, type ContextoIgreja } from "../lib/db/contexto";
 import {
+  definirSituacao,
   criarMusicaDoCatalogo,
   criarParte,
   editarLetra,
@@ -110,6 +111,17 @@ describe.skipIf(!seguro)("edição de música (Postgres real)", () => {
     expect((await obterMusica(app, ctxA, musicaA1))!.letra).toBe("Linha 1\nLinha 2");
     await expect(editarMusica(app, ctxCantorA, musicaA1, { titulo: "X" })).rejects.toBeInstanceOf(SemPermissao);
     await expect(editarLetra(app, ctxLeitorA, musicaA1, "x")).rejects.toBeInstanceOf(SemPermissao);
+  });
+
+  it("marca a situação do arranjo com quem e quando; cantor e outra igreja não marcam", async () => {
+    expect((await obterMusica(app, ctxA, musicaA2))!.situacao).toBe("nao_tirada");
+    await definirSituacao(app, ctxA, musicaA2, "em_andamento");
+    const m = await obterMusica(app, ctxA, musicaA2);
+    expect(m).toMatchObject({ situacao: "em_andamento", situacaoPor: ctxA.usuarioId });
+    expect(m!.situacaoEm).toBeInstanceOf(Date);
+    await expect(definirSituacao(app, ctxA, musicaA2, "pronta")).rejects.toThrow();
+    await expect(definirSituacao(app, ctxCantorA, musicaA2, "tirada")).rejects.toBeInstanceOf(SemPermissao);
+    await expect(definirSituacao(app, ctxB, musicaA2, "tirada")).rejects.toThrow(/não encontrada/);
   });
 
   it("recusa link que não é http(s)", async () => {

@@ -11,7 +11,9 @@ import { pode } from "@/lib/dominio/permissoes";
 import { exigirContexto, obterDb } from "@/lib/servidor";
 import { TamanhoFonte } from "@/app/_ui/tamanho-fonte";
 import { SeloTom } from "@/app/_ui/tom";
-import { puxarLetra } from "./acoes";
+import { SeloSituacao } from "@/app/_ui/situacao";
+import { ROTULO_SITUACAO, SITUACOES } from "@/lib/dominio/musica";
+import { mudarSituacao, puxarLetra } from "./acoes";
 
 export const dynamic = "force-dynamic";
 
@@ -111,6 +113,24 @@ export default async function TelaMusica({
           </div>
         </div>
         <p className="text-sm text-slate-500">{detalhes.join(" · ")}</p>
+        {pode(ctx.papel, "editar_repertorio") ? (
+          <div role="group" aria-label="Situação do arranjo" className="flex flex-wrap items-center gap-1 text-sm">
+            <span className="mr-1 text-slate-500">Situação:</span>
+            {SITUACOES.map((st) =>
+              st === musica.situacao ? (
+                <SeloSituacao key={st} situacao={st} />
+              ) : (
+                <form key={st} action={mudarSituacao.bind(null, ctx.igrejaSlug, musica.id, st)}>
+                  <button className="rounded-full border border-slate-200 px-2 py-0.5 text-xs text-slate-500 hover:border-slate-400">
+                    {ROTULO_SITUACAO[st]}
+                  </button>
+                </form>
+              ),
+            )}
+          </div>
+        ) : (
+          <div className="flex items-center gap-1 text-sm"><span className="text-slate-500">Situação:</span><SeloSituacao situacao={musica.situacao} /></div>
+        )}
         <nav aria-label="Abrir em outros sites" className="mt-1 flex flex-wrap gap-2">
           {atalhos.map((a) => (
             <a
