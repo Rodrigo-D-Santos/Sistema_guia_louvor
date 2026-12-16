@@ -41,6 +41,14 @@
 - Fontes externas: o Cifra Club proíbe extração automática; letras licenciadas são pagas (Musixmatch) ou fechadas (CCLI). Rodrigo escolheu a opção A (gratuita) em 2026-12-15. Implementado: `/[igreja]/musicas/catalogo` busca na API pública da Deezer (`lib/catalogo/deezer.ts`, sem chave; só links/imagens de domínios da Deezer) e importa nome, artista, BPM, capa e link para ouvir; a importação busca a faixa de novo no servidor pelo id.
 - Migração `0005_musica_letra_cifra_links` aplicada na produção em 2026-12-15 com aval do Rodrigo (103 músicas e 386 partes intactas); site publicado (versão `a969a4e2`).
 
+## Convite da equipe (2026-12-16)
+
+- Migração 0011 (tabela `convites`, funções `convite_valido` e `aceitar_convite`) aplicada em produção; Worker 0b9a2fea.
+- O administrador gera o link na aba Escalas ("Convidar para o app"), com papel e, se quiser, a pessoa já cadastrada. O link `/convite/<código>` vale uma vez, por 14 dias; o banco guarda só o hash.
+- O cadastro pelo Google só cria conta nova se o cookie `louvor_convite` trouxer um convite válido (`validateUserInfo` em `lib/auth/index.ts`). Sem convite, `/entrar?error=sem_convite`.
+- Para gente de fora entrar, o app OAuth do Google precisa sair do modo de teste (Google Auth Platform → Público → Publicar app) ou ter os e-mails como usuários de teste.
+- Rodrigo aprovou (2026-12-16) os próximos pontos e deu ok para mudar o banco de produção nas funcionalidades aprovadas: indisponibilidade, situação da música, offline/tempo real, estatísticas/sugestões e músicas antigas sem ficha.
+
 ## Próxima etapa
 
 **Publicado em 2026-12-15 com aval do Rodrigo:** commit `1359ed5`, Worker `64954a47-b4c5-4e0b-a5d8-3f7647947fbc`.
