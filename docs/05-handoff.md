@@ -161,7 +161,7 @@ npm ci
 
 O PR #1 contém o código em andamento. Para desenvolver, configure um Postgres **local** e o arquivo de ambiente conforme o [guia de desenvolvimento](15-configuracao-e-deploy.md). O banco de produção e o Hyperdrive já existem. A senha do banco fica no gerenciador de Rodrigo e o segredo de sessão está no Worker. O arquivo DPAPI da máquina anterior é local e dispensável no novo computador.
 
-Para publicar mudanças, autentique o novo computador com `npx cf auth login`. O login Google está configurado e verificado (2026-12-15): Client ID público em `cloudflare.config.ts`, `GOOGLE_CLIENT_SECRET` como segredo do Worker. O app no Google Cloud (projeto "LouvorApp") está em modo de teste; para outra pessoa entrar, inclua o e-mail dela em Público-alvo → Usuários de teste e cadastre-a na igreja. Para importar em outra máquina, copie os arquivos da biblioteca do projeto para `data/privado/`.
+Para publicar mudanças, autentique o novo computador com `npx cf auth login`. O login Google está configurado e verificado (2026-12-15): Client ID público em `cloudflare.config.ts`, `GOOGLE_CLIENT_SECRET` como segredo do Worker. O app no Google Cloud (projeto "LouvorApp") está em modo de teste; para outra pessoa entrar, inclua o e-mail dela em Público-alvo → Usuários de teste e cadastre-a na igreja. Para importar em outra máquina, copie os arquivos da biblioteca do projeto Claude (pasta `louvorapp-dados-privados/`, cópia completa de `data/privado/` feita em 2026-12-17) para `data/privado/`. Segredos não ficam no repositório nem nessa pasta: os do Worker estão na Cloudflare, a senha do banco no gerenciador do Rodrigo (pode ser redefinida no Supabase), e o arquivo `.env.tomguia-db.dpapi` só abre na máquina antiga.
 
 ## Referências
 
