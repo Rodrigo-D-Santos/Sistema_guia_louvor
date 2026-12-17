@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ZodError } from "zod";
-import { adicionarDoCatalogo, adicionarItem, ajustarItem, apagarCulto, criarCulto, definirArquivoCulto, moverItem, NaoEncontrado, removerItem } from "@/lib/db/cultos";
+import { adicionarDoCatalogo, adicionarItem, ajustarItem, apagarCulto, criarCulto, CultoEncerrado, definirArquivoCulto, definirResponsavel, duplicarCulto, encerrarCulto, moverItem, NaoEncontrado, reabrirCulto, removerItem } from "@/lib/db/cultos";
 import { obterFaixa } from "@/lib/catalogo/deezer";
 import { criarPessoa, definirTomHabitual } from "@/lib/db/pessoas";
 import { enriquecerFaixa } from "@/lib/catalogo/enriquecer";
@@ -36,7 +36,7 @@ export async function apagarCultoDeVez(igreja: string, cultoId: string): Promise
 
 function mensagem(e: unknown): string | null {
   if (e instanceof ZodError) return e.issues.map((i) => i.message).join(" ");
-  if (e instanceof SemPermissao || e instanceof NaoEncontrado) return e.message;
+  if (e instanceof SemPermissao || e instanceof NaoEncontrado || e instanceof CultoEncerrado) return e.message;
   return null;
 }
 
@@ -151,4 +151,64 @@ export async function adicionarFaixaAoCulto(igreja: string, cultoId: string, fai
   revalidatePath(`/${igreja}/cultos/${cultoId}`);
   revalidatePath(`/${igreja}/musicas`);
   return { ok: "Adicionada" };
+}
+
+// ---------------------------------------------------------------- ciclo do culto
+
+export async function mudarResponsavel(igreja: string, cultoId: string, dados: FormData): Promise<void> {
+  const ctx = await exigirContexto(igreja);
+  const pessoaId = texto(dados, "responsavel");
+  await definirResponsavel(obterDb(), ctx, cultoId, pessoaId || null);
+  revalidatePath(`/${igreja}/cultos/${cultoId}`);
+}
+
+export async function duplicar(igreja: string, cultoId: string, _anterior: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
+  const ctx = await exigirContexto(igreja);
+  let id: string;
+  try {
+    id = (await duplicarCulto(obterDb(), ctx, cultoId, {
+      data: texto(dados, "data"),
+      nome: texto(dados, "nome") || null,
+      ocasiao: texto(dados, "ocasiao") || null,
+    })).id;
+  } catch (e) {
+    const erro = mensagem(e);
+    if (erro) return { erro };
+    throw e;
+  }
+  revalidatePath(`/${igreja}/cultos`);
+  redirect(`/${igreja}/cultos/${id}?editar=1`);
+}
+
+/** Os campos "tocado:<itemId>" trazem o tom em que cada música foi tocada. */
+export async function encerrar(igreja: string, cultoId: string, _anterior: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
+  const ctx = await exigirContexto(igreja);
+  const tocados: Record<string, string> = {};
+  for (const [campo, valor] of dados.entries()) {
+    if (campo.startsWith("tocado:")) tocados[campo.slice(7)] = String(valor);
+  }
+  try {
+    await encerrarCulto(obterDb(), ctx, cultoId, tocados);
+  } catch (e) {
+    const erro = mensagem(e);
+    if (erro) return { erro };
+    throw e;
+  }
+  revalidatePath(`/${igreja}/cultos/${cultoId}`);
+  revalidatePath(`/${igreja}/cultos`);
+  revalidatePath(`/${igreja}/musicas`);
+  redirect(`/${igreja}/cultos/${cultoId}`);
+}
+
+export async function reabrir(igreja: string, cultoId: string): Promise<void> {
+  const ctx = await exigirContexto(igreja);
+  await reabrirCulto(obterDb(), ctx, cultoId);
+  revalidatePath(`/${igreja}/cultos/${cultoId}`);
+}
+
+/** Depois de encerrar: aceitar a sugestão e tornar este o tom habitual (ação explícita). */
+export async function aceitarHabitual(igreja: string, cultoId: string, pessoaId: string, musicaId: string, tom: string): Promise<void> {
+  const ctx = await exigirContexto(igreja);
+  await definirTomHabitual(obterDb(), ctx, pessoaId, musicaId, tom);
+  revalidatePath(`/${igreja}/cultos/${cultoId}`);
 }
