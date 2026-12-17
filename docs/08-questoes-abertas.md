@@ -1,6 +1,28 @@
-# TomGuia — questões abertas
+# LouvorApp — questões abertas
 
 **Status:** nenhuma resposta inferida foi tratada como aprovação.
+
+## Respostas do relato de 2026-12-14
+
+| ID | Resposta | Situação |
+| --- | --- | --- |
+| Q-01 | Contas individuais para os integrantes. | Respondida. |
+| Q-03 | Anotações servem à equipe ("os músicos podem ir vendo e se ajudando"). Notas pessoais não foram pedidas. | Parcial: confirmar se também haverá notas pessoais. |
+| Q-04 | Organizador monta o culto; tom pode ser preenchido por organizador, músico ou cantor. Papéis: administrador, líder, músico, cantor (leitor sem prioridade). | Respondida (ADR-0004 aceita). |
+| Q-06 | Escopo ampliado (escala, links, letras, estatísticas, VS, tempo real). | Recorte proposto no roadmap, a aprovar. |
+| Q-12 | Uma igreja no início, arquitetura pronta para várias. | Respondida; ver ADR-0004. |
+| Q-13 | Next.js na Cloudflare, Postgres (Supabase só como banco), Drizzle, Better Auth. | Respondida (ADR-0003 aceita). |
+
+Novas questões:
+
+| ID | Pergunta |
+| --- | --- |
+| Q-16 | Letras e graus ficam na mesma anotação ou separados (visão do cantor x do músico)? |
+| Q-17 | Cantor pode mudar tom de item que não canta? |
+| Q-18 | Escala: funções fixas do sistema ou definidas por igreja? Confirmação de presença obrigatória? |
+| Q-19 | Respondida em 2026-12-14: Cloudflare para a aplicação; Postgres no Supabase só como banco; login com Better Auth; tempo real adiado (ADR-0003). |
+| Q-20 | Nome do produto para venda (LouvorApp segue como sugestão). |
+| Q-21 | Respondida em 2026-12-14: Google OAuth via Better Auth com cadastro fechado no piloto. O envio de link mágico em produção aguarda domínio e provedor de e-mail. Ver [ADR-0006](decisoes/ADR-0006-google-oauth.md) e [publicação](16-publicacao-passos.md). |
 
 ## Resolver antes da primeira implementação
 
@@ -33,6 +55,6 @@
 - YouTube/Spotify: forma de referência desejada e condições aplicáveis.
 - Letras/cifras: necessidade real, origem do conteúdo e permissões para cada uso.
 - Google Docs: importação manual suficiente ou necessidade de integração.
-- Nome TomGuia: disponibilidade e adequação se houver uso público/comercial.
+- Nome LouvorApp: disponibilidade e adequação se houver uso público/comercial.
 
 Nenhuma dessas pesquisas foi realizada nesta entrega. A documentação não conclui que uso interno, iframe ou publicação privada dispensa autorizações.

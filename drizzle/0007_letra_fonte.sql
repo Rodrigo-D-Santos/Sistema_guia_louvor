@@ -1,0 +1,1 @@
+ALTER TABLE "musicas" ADD COLUMN "letra_fonte" text;

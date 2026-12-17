@@ -1,0 +1,1 @@
+ALTER TABLE "cultos" ADD COLUMN "arquivado_em" timestamp with time zone;

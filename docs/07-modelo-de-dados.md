@@ -1,4 +1,4 @@
-# TomGuia — modelo conceitual
+# LouvorApp — modelo conceitual
 
 **Status:** proposta sem schema físico, migrações ou contrato de API.
 

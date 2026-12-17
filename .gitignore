@@ -11,3 +11,13 @@ __pycache__/
 .DS_Store
 Thumbs.db
 *.log
+node_modules
+.next
+next-env.d.ts
+/dist/
+.vinext/
+.cloudflare/
+*.tsbuildinfo
+
+# Dados reais da igreja (nomes, links de documentos, trechos de letras). Repositório é público.
+/data/privado/

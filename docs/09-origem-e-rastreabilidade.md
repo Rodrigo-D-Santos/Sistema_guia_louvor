@@ -1,4 +1,4 @@
-# TomGuia — origem e rastreabilidade
+# LouvorApp — origem e rastreabilidade
 
 ## Fontes efetivamente usadas
 
@@ -9,6 +9,12 @@
 5. URL de destino fornecida por Rodrigo: Sistema_guia_louvor.
 
 Não foi encontrada pasta do sistema musical na árvore consultada do repositório de ideias. Nenhum Google Docs musical foi lido ou importado. Não houve pesquisa externa de integrações, direitos ou ferramentas.
+
+## Atualização 2026-12-14
+
+Fontes adicionais: relato detalhado de Rodrigo em 2026-12-14 (processo de tirar músicas, tons, BPM, VS, letras, links, escolha, estatísticas, escala, multi-igreja, Next.js); leitura do repositório `site-igreja-10ieq` (decisões de hospedagem, UI e fluxo); consultas a documentação oficial (Next.js 16.5, cotas do YouTube Data API, mudanças de 2026 na Spotify Web API, pausa de projetos gratuitos do Supabase). O projeto "Criação de Sites" não estava acessível diretamente, mas o artefato "Arquitetura do site: hoje x Next.js" (dez/2026), produzido nele, foi lido.
+
+Destino: [requisitos ampliados](12-requisitos-2026-12.md) (RF-11 a RF-63, RNF-07 a RNF-10), [diagnóstico](11-diagnostico-2026-12-14.md), [arquitetura proposta](13-arquitetura-proposta.md), ADR-0003 a ADR-0005.
 
 ## Necessidades relatadas e destino documental
 
@@ -35,7 +41,7 @@ Não foi encontrada pasta do sistema musical na árvore consultada do repositór
 
 ## Escolhas editoriais do assistente
 
-Nome sugerido TomGuia; organização dos documentos; IDs de requisitos/regras/specs; primeira entrega candidata; arquitetura candidata; detalhes de snapshots, estados e preferências. Permanecem revisáveis.
+Nome sugerido LouvorApp; organização dos documentos; IDs de requisitos/regras/specs; primeira entrega candidata; arquitetura candidata; detalhes de snapshots, estados e preferências. Permanecem revisáveis.
 
 ## Política de atualização
 

@@ -1,4 +1,4 @@
-# TomGuia — plano de validação
+# LouvorApp — plano de validação
 
 **Estado:** plano futuro. Nenhum cenário abaixo foi executado como teste de software nesta publicação.
 
