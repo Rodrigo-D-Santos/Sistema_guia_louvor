@@ -41,6 +41,12 @@ export async function salvarDados(igreja: string, id: string, _a: Estado, d: For
       linkVideo: texto(d, "linkVideo"),
       linkAudio: texto(d, "linkAudio"),
       linkCifra: texto(d, "linkCifra"),
+      linkSpotify: texto(d, "linkSpotify"),
+      linkLetra: texto(d, "linkLetra"),
+      clima: texto(d, "clima"),
+      temas: texto(d, "temas"),
+      mapa: texto(d, "mapa"),
+      notasVs: texto(d, "notasVs"),
     });
   } catch (e) {
     return falha(e);

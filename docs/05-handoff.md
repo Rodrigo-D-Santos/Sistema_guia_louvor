@@ -49,6 +49,14 @@
 - Para gente de fora entrar, o app OAuth do Google precisa sair do modo de teste (Google Auth Platform → Público → Publicar app) ou ter os e-mails como usuários de teste.
 - Rodrigo aprovou (2026-12-16) os próximos pontos e deu ok para mudar o banco de produção nas funcionalidades aprovadas: indisponibilidade, situação da música, offline/tempo real, estatísticas/sugestões e músicas antigas sem ficha.
 
+## Ciclo do culto e música pronta para tocar (2026-12-17)
+
+Detalhes e porquês na [ADR-0007](decisoes/ADR-0007-ciclo-do-culto.md). Migração `0014_ciclo_do_culto` (só aditiva).
+- **Culto:** responsável ("À frente"), **Avisar a equipe** (texto pronto para WhatsApp/compartilhar, o app não envia sozinho), **Usar como base para outro culto** (duplicar), **Encerrar culto** (confere o tom tocado de cada música, congela o culto e alimenta o histórico de tons) e sugestão de "tornar habitual". Só o administrador reabre.
+- **Música:** temas, mapa da música, notas de VS, clima, Spotify e link da letra editáveis; "Ouvir aqui" com o player oficial; filtros por tema, clima e já tocadas/nunca tocadas.
+- **Palco:** Letra / Graus / Acordes / Cifra (escolha guardada no aparelho), BPM, mapa, notas de VS e pedal Bluetooth (setas e Page Up/Down).
+- 131 testes, typecheck e build passando. Conferido no navegador com dados de exemplo (culto, lista filtrada por tema e palco em Acordes).
+
 ## Pontos aprovados em 2026-12-16 (todos em produção)
 
 - **Indisponibilidade (RF-41):** migração 0012 (`indisponibilidades`). Aba Escalas → "Dias em que não posso"; ao escalar, quem não pode vai para um grupo à parte com ⚠, e o item escalado ganha "marcou que não pode". "Já em Vocal" aparece quando a pessoa já tem outra função no culto.

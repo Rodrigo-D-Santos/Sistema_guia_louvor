@@ -78,7 +78,8 @@ export async function tonsDasPessoas(
   if (musicaIds.length === 0) return resultado;
   const { vezes, habituais } = await naIgreja(db, ctx, async (tx) => {
     const vezes = await tx
-      .select({ pessoaId: pessoas.id, musicaId: cultoItens.musicaId, tom: cultoItens.tom, data: cultos.data, culto: cultos.nome })
+      // O tom que vale para o histórico é o tocado (culto encerrado); senão, o planejado.
+      .select({ pessoaId: pessoas.id, musicaId: cultoItens.musicaId, tom: sql<string>`coalesce(${cultoItens.tomExecutado}, ${cultoItens.tom})`, data: cultos.data, culto: cultos.nome })
       .from(cultoItens)
       .innerJoin(cultos, and(eq(cultos.igrejaId, cultoItens.igrejaId), eq(cultos.id, cultoItens.cultoId)))
       .innerJoin(pessoas, and(

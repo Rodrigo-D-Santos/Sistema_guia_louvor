@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { melhorPlayer } from "@/lib/dominio/ciclo-culto";
 import { linksDeBusca } from "@/lib/dominio/busca";
 import { notFound } from "next/navigation";
 import { historicoDaMusica } from "@/lib/db/cultos";
@@ -75,6 +76,8 @@ export default async function TelaMusica({
     musica.clima === "animada" ? "Animada" : musica.clima === "lenta" ? "Lenta" : null,
   ].filter(Boolean);
 
+  // Ouvir sem sair do app (RF-22): só o player oficial de cada serviço, nada de áudio nosso.
+  const player = melhorPlayer([musica.linkVideo, musica.linkSpotify, musica.linkAudio]);
   // Links prontos sem cadastro: o salvo pela equipe, senão a busca do site já com título e artista.
   const externos = linksDeBusca(musica.titulo, musica.artista);
   const atalhos = [
@@ -203,6 +206,34 @@ export default async function TelaMusica({
       </section>
       {!tom && <p className="text-sm text-slate-500">Escolha um tom para ver os acordes.</p>}
 
+      {(musica.temas.length > 0 || musica.mapa || musica.notasVs) && (
+        <section className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4 text-sm">
+          {musica.temas.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {musica.temas.map((t) => (
+                <Link key={t} href={`/${ctx.igrejaSlug}/musicas?tema=${encodeURIComponent(t)}`} className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-800">
+                  #{t}
+                </Link>
+              ))}
+            </div>
+          )}
+          {musica.mapa && <p><span className="text-slate-500">Mapa:</span> {musica.mapa}</p>}
+          {musica.notasVs && <p className="whitespace-pre-line"><span className="text-slate-500">VS / som:</span> {musica.notasVs}</p>}
+        </section>
+      )}
+      {player && (
+        <details className="rounded-xl border border-slate-200 bg-white p-4">
+          <summary className="cursor-pointer font-medium text-indigo-800">▶ Ouvir aqui ({player.fonte})</summary>
+          <iframe
+            src={player.src}
+            title={`${musica.titulo} no ${player.fonte}`}
+            loading="lazy"
+            height={player.altura}
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+            className="mt-3 w-full rounded-lg border-0"
+          />
+        </details>
+      )}
       {musica.observacoes && (
         <p className="whitespace-pre-line break-words rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
           <TextoComLinks texto={musica.observacoes} />

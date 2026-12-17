@@ -13,13 +13,20 @@ import { FUNCOES_DE_VOZ, type Funcao } from "@/lib/dominio/escala";
 import { TODOS_OS_TONS } from "@/lib/dominio/graus";
 import { pode } from "@/lib/dominio/permissoes";
 import { chaveTons, type TonsDaPessoa } from "@/lib/dominio/tons-pessoa";
-import { exigirContexto, obterDb } from "@/lib/servidor";
+import { exigirContexto, obterDb, urlPublica } from "@/lib/servidor";
+import { linkWhatsapp, sugestoesDeHabitual, textoAviso } from "@/lib/dominio/ciclo-culto";
+import { hojeEmBrasilia, proximoDomingo } from "@/lib/dominio/datas";
+import { ROTULO_SITUACAO } from "@/lib/dominio/musica";
+import { AvisarEquipe, FormularioDuplicar, FormularioEncerrar } from "./ciclo";
 import {
   adicionarDoRepertorio,
   adicionarFaixaAoCulto,
   apagarCultoDeVez,
+  aceitarHabitual,
   arquivarCulto,
   cadastrarPessoa,
+  mudarResponsavel,
+  reabrir,
   mudarOrdem,
   salvarComoHabitual,
   salvarItem,
@@ -51,8 +58,10 @@ export default async function TelaCulto({
   const podeMontar = pode(ctx.papel, "montar_culto");
   const arquivado = Boolean(culto.arquivadoEm);
   if (arquivado && !podeMontar) notFound();
-  const montar = !arquivado && podeMontar;
-  const ajustar = !arquivado && pode(ctx.papel, "editar_tom_item");
+  // Encerrado (RF-16): a ordem e os tons viram histórico; ninguém edita mais.
+  const encerrado = Boolean(culto.encerradoEm);
+  const montar = !arquivado && !encerrado && podeMontar;
+  const ajustar = !arquivado && !encerrado && pode(ctx.papel, "editar_tom_item");
   const busca = await searchParams;
   const editando = (montar || ajustar) && busca.editar === "1";
   const repertorio = await listarMusicas(obterDb(), ctx);
@@ -63,8 +72,9 @@ export default async function TelaCulto({
   const cifras = culto.itens.filter((i) => i.fonte === "cifra");
   const base = `/${ctx.igrejaSlug}/cultos/${culto.id}`;
   const escala = await escalaDoCulto(obterDb(), ctx, culto.id);
-  const montarEscala = editando && !arquivado && pode(ctx.papel, "montar_escala");
-  const pessoas = (editando && ajustar) || montarEscala ? await listarPessoas(obterDb(), ctx) : [];
+  const montarEscala = editando && !arquivado && !encerrado && pode(ctx.papel, "montar_escala");
+  const pessoas = await listarPessoas(obterDb(), ctx);
+  const responsavel = pessoas.find((p) => p.id === culto.responsavelId) ?? null;
   const cargaNoMes = montarEscala ? await vezesNoMes(obterDb(), ctx, culto.data) : new Map<string, number>();
   const naoPodem = montarEscala
     ? new Set((await ausencias(obterDb(), ctx, culto.data, culto.data)).map((a) => a.pessoaId))
@@ -87,6 +97,34 @@ export default async function TelaCulto({
     tons,
   };
 
+  const ordem = [...(setlist.length > 0 ? setlist : cifras)].sort((a, b) => a.posicao - b.posicao);
+  const aviso = textoAviso({
+    nome: culto.nome,
+    data: culto.data,
+    ocasiao: culto.ocasiao,
+    responsavel: responsavel?.nome ?? null,
+    itens: ordem.map((i) => {
+      const st = i.musicaId ? situacoes.get(i.musicaId) : undefined;
+      return {
+        titulo: i.tituloRegistrado,
+        tom: i.tomExecutado ?? i.tom ?? (i.musicaId ? tomOriginal.get(i.musicaId) ?? null : null),
+        cantor: i.cantor,
+        situacao: st === "nao_tirada" || st === "em_andamento" ? ROTULO_SITUACAO[st].toLowerCase() : null,
+      };
+    }),
+    escala: escala.filter((e) => e.status !== "recusado").map((e) => ({ funcao: e.funcao, nome: e.nome })),
+    link: `${urlPublica()}${base}`,
+  });
+  // Depois de encerrado: sugerir atualizar o tom habitual de quem cantou (nunca muda sozinho).
+  const sugestoes =
+    encerrado && pode(ctx.papel, "editar_tom_item")
+      ? sugestoesDeHabitual(
+          ordem.map((i) => ({ pessoaId: i.pessoaId, musicaId: i.musicaId, titulo: i.tituloRegistrado, cantor: i.cantor, tomExecutado: i.tomExecutado })),
+          await tonsDasPessoas(obterDb(), ctx, [...new Set(ordem.flatMap((i) => (i.musicaId ? [i.musicaId] : [])))], culto.id),
+        )
+      : [];
+  const passou = culto.data <= hojeEmBrasilia();
+
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
       <header className="flex flex-col gap-2">
@@ -100,6 +138,7 @@ export default async function TelaCulto({
               {formatarData(culto.data)}
               {culto.ocasiao ? ` · ${culto.ocasiao}` : ""}
             </p>
+            {responsavel && <p className="text-sm text-slate-600">À frente: <strong className="font-medium">{responsavel.nome}</strong></p>}
           </div>
           {(montar || ajustar) && (
             <Link
@@ -115,6 +154,34 @@ export default async function TelaCulto({
       </header>
 
       {arquivado && <p className="rounded-xl bg-amber-50 p-4 text-amber-900">Culto arquivado. O repertório foi preservado.</p>}
+      {encerrado && !arquivado && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">
+          <span>Culto encerrado. A ordem e os tons tocados estão guardados no histórico.</span>
+          {pode(ctx.papel, "administrar") && (
+            <form action={reabrir.bind(null, ctx.igrejaSlug, culto.id)}>
+              <button className="text-xs text-emerald-800 underline">Reabrir (engano)</button>
+            </form>
+          )}
+        </div>
+      )}
+      {sugestoes.length > 0 && (
+        <section className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <h2 className="text-sm font-medium text-amber-900">Atualizar o tom habitual?</h2>
+          {sugestoes.map((s) => (
+            <form
+              key={`${s.pessoaId}:${s.musicaId}`}
+              action={aceitarHabitual.bind(null, ctx.igrejaSlug, culto.id, s.pessoaId, s.musicaId, s.tom)}
+              className="flex flex-wrap items-center gap-2 text-sm text-amber-950"
+            >
+              <span className="min-w-0 flex-1">
+                {s.cantor} cantou <strong>{s.titulo}</strong> em <strong>{s.tom}</strong>
+                {s.motivo === "repetiu" ? ` de novo (habitual: ${s.habitual})` : " (ainda sem tom habitual)"}.
+              </span>
+              <button className="min-h-9 rounded-lg bg-amber-600 px-3 text-white">Tornar {s.tom} o habitual</button>
+            </form>
+          ))}
+        </section>
+      )}
       {!arquivado && !editando && culto.itens.length > 0 && (
         <Link href={`${base}/palco`} className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-800 to-indigo-600 px-4 font-semibold text-white shadow-lg shadow-indigo-900/20 hover:from-indigo-900 hover:to-indigo-700">
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden><path d="M8 5v14l11-7z" /></svg>
@@ -174,6 +241,33 @@ export default async function TelaCulto({
           vezesNoMes={cargaNoMes}
           indisponiveis={naoPodem}
         />
+      )}
+      {editando && montar && (
+        <form action={mudarResponsavel.bind(null, ctx.igrejaSlug, culto.id)} className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-4">
+          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-slate-600">
+            Quem está à frente do louvor
+            <select name="responsavel" defaultValue={culto.responsavelId ?? ""} className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900">
+              <option value="">Ninguém definido</option>
+              {pessoas.map((p) => (
+                <option key={p.id} value={p.id}>{p.nome}</option>
+              ))}
+            </select>
+          </label>
+          <button className={botao}>Salvar</button>
+        </form>
+      )}
+      {!editando && !arquivado && ordem.length > 0 && <AvisarEquipe texto={aviso} whatsapp={linkWhatsapp(aviso)} />}
+      {!editando && !arquivado && podeMontar && !encerrado && passou && setlist.length > 0 && (
+        <FormularioEncerrar
+          igreja={ctx.igrejaSlug}
+          cultoId={culto.id}
+          itens={[...setlist]
+            .sort((a, b) => a.posicao - b.posicao)
+            .map((i) => ({ id: i.id, titulo: i.tituloRegistrado, tom: i.tom ?? (i.musicaId ? tomOriginal.get(i.musicaId) ?? null : null), cantor: i.cantor }))}
+        />
+      )}
+      {!editando && podeMontar && ordem.length > 0 && (
+        <FormularioDuplicar igreja={ctx.igrejaSlug} cultoId={culto.id} dataSugerida={proximoDomingo()} ocasiao={culto.ocasiao} />
       )}
       {editando && montar && (
         <details className="rounded-xl border border-slate-200 bg-white p-4">
@@ -311,7 +405,7 @@ function Lista({
         <ol className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           {ordenados.map((item, i) => {
             const original = item.musicaId ? (tomOriginal.get(item.musicaId) ?? null) : null;
-            const tom = item.tom ?? original;
+            const tom = item.tomExecutado ?? item.tom ?? original;
             const link = item.musicaId
               ? `/${igreja}/musicas/${item.musicaId}${tom ? `?tom=${encodeURIComponent(tom)}` : ""}`
               : null;

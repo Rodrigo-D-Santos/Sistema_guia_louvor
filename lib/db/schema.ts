@@ -169,6 +169,12 @@ export const musicas = pgTable(
     linkLetra: text("link_letra"),
     // "animada" ou "lenta": ajuda a escolher músicas para o momento do culto.
     clima: text("clima"),
+    // Etiquetas livres da igreja (RF-23): temas como "cruz", "Espírito Santo", "ceia". Minúsculas.
+    temas: text("temas").array().notNull().default(sql`'{}'::text[]`),
+    // Mapa da música na ordem tocada (RF-14), ex.: "Intro · V1 · Pré · Refrão · V2 · Refrão 2x · Ponte · Final".
+    mapa: text("mapa"),
+    // Apoio ao VS, nível 1 (RF-30): "click 4 tempos", "pad no tom", "VS entra no refrão".
+    notasVs: text("notas_vs"),
     capaUrl: text("capa_url"),
     // Identifica a origem de um registro importado, para que a importação
     // possa rodar de novo sem duplicar. Nulo para músicas criadas no app.
@@ -227,10 +233,20 @@ export const cultos = pgTable(
     observacoes: text("observacoes"),
     linkDocumento: text("link_documento"),
     arquivadoEm: timestamp("arquivado_em", { withTimezone: true }),
+    // Quem está à frente do louvor neste culto (RF-27).
+    responsavelId: uuid("responsavel_id"),
+    // Culto encerrado (RF-16): a ordem e os tons ficam congelados como histórico.
+    encerradoEm: timestamp("encerrado_em", { withTimezone: true }),
+    encerradoPor: text("encerrado_por").references(() => user.id, { onDelete: "set null" }),
     chaveImportacao: text("chave_importacao"),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    foreignKey({
+      name: "cultos_responsavel_fk",
+      columns: [t.igrejaId, t.responsavelId],
+      foreignColumns: [pessoas.igrejaId, pessoas.id],
+    }),
     index("cultos_igreja_data_idx").on(t.igrejaId, t.data),
     uniqueIndex("cultos_igreja_id_uq").on(t.igrejaId, t.id),
     uniqueIndex("cultos_importacao_uq").on(t.igrejaId, t.chaveImportacao),
@@ -287,6 +303,11 @@ export const cultoItens = pgTable(
     cantor: text("cantor"),
     pessoaId: uuid("pessoa_id"),
     observacao: text("observacao"),
+    // Tom em que a música foi de fato tocada (gravado ao encerrar o culto). "tom" é o planejado.
+    tomExecutado: text("tom_executado"),
+    // Rastreabilidade (RNF-08): quem mexeu por último no tom/cantor e quando.
+    alteradoEm: timestamp("alterado_em", { withTimezone: true }),
+    alteradoPor: text("alterado_por").references(() => user.id, { onDelete: "set null" }),
   },
   (t) => [
     foreignKey({

@@ -6,7 +6,7 @@ import type { Db } from "./conexao";
 import { naIgreja, type ContextoIgreja, type Tx } from "./contexto";
 import type { DadosCatalogo } from "./musicas";
 import { gravarTomHabitual, obterTomHabitual, pessoaDaIgreja } from "./pessoas";
-import { cultoItens, cultos, musicas, musicaPartes, type Culto, type CultoItem } from "./schema";
+import { cultoItens, cultos, musicas, musicaPartes, pessoas, type Culto, type CultoItem } from "./schema";
 import {
   esquemaAjusteItem,
   esquemaItem,
@@ -19,6 +19,7 @@ import { melhorFicha } from "../dominio/busca";
 import { nomePadraoCulto } from "../dominio/datas";
 import { validarNovaMusica } from "../dominio/musica";
 import { exigirPermissao } from "../dominio/permissoes";
+import { tomOpcional } from "../dominio/culto";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -86,6 +87,10 @@ export async function obterPalco(db: Db, ctx: ContextoIgreja, id: string) {
       id: musicas.id,
       tomOriginal: musicas.tomOriginal,
       tomCifra: musicas.tomCifra,
+      bpm: musicas.bpm,
+      compasso: musicas.compasso,
+      mapa: musicas.mapa,
+      notasVs: musicas.notasVs,
       cifra: musicas.cifra,
       letra: musicas.letra,
       parte: { id: musicaPartes.id, titulo: musicaPartes.titulo, conteudo: musicaPartes.conteudo },
@@ -106,7 +111,7 @@ export async function obterPalco(db: Db, ctx: ContextoIgreja, id: string) {
     ordem: ordem.map((item) => ({
       id: item.id,
       titulo: item.tituloRegistrado,
-      tomCombinado: item.tom,
+      tomCombinado: item.tomExecutado ?? item.tom,
       cantor: item.cantor,
       observacao: item.observacao,
       musica: item.musicaId ? porId.get(item.musicaId) ?? null : null,
@@ -177,9 +182,12 @@ export async function criarCulto(db: Db, ctx: ContextoIgreja, entrada: NovoCulto
   exigirPermissao(ctx.papel, "montar_culto");
   const dados = esquemaNovoCulto.parse(entrada);
   const nome = dados.nome ?? nomePadraoCulto(dados.data, dados.ocasiao);
-  const [criado] = await naIgreja(db, ctx, (tx) =>
-    tx.insert(cultos).values({ ...dados, nome, igrejaId: ctx.igrejaId }).returning(),
-  );
+  const [criado] = await naIgreja(db, ctx, async (tx) => {
+    // Quem cria costuma ser quem está à frente (RF-27); dá para trocar depois.
+    const [eu] = await tx.select({ id: pessoas.id }).from(pessoas)
+      .where(and(eq(pessoas.igrejaId, ctx.igrejaId), eq(pessoas.usuarioId, ctx.usuarioId))).limit(1);
+    return tx.insert(cultos).values({ ...dados, nome, igrejaId: ctx.igrejaId, responsavelId: eu?.id ?? null }).returning();
+  });
   return criado;
 }
 
@@ -193,6 +201,13 @@ export async function definirArquivoCulto(db: Db, ctx: ContextoIgreja, id: strin
       .returning({ id: cultos.id });
     if (!culto) throw new NaoEncontrado("Culto");
   });
+}
+
+export class CultoEncerrado extends Error {
+  constructor() {
+    super("Este culto já foi encerrado: a ordem e os tons viraram histórico e não mudam mais.");
+    this.name = "CultoEncerrado";
+  }
 }
 
 export class CultoImportado extends Error {
@@ -294,11 +309,12 @@ export async function adicionarDoCatalogo(
 
 async function travarCultoAtivo(tx: Tx, ctx: ContextoIgreja, cultoId: string) {
   const [culto] = await tx
-    .select({ id: cultos.id })
+    .select({ id: cultos.id, encerradoEm: cultos.encerradoEm })
     .from(cultos)
     .where(and(eq(cultos.igrejaId, ctx.igrejaId), eq(cultos.id, cultoId), isNull(cultos.arquivadoEm)))
     .for("update");
   if (!culto) throw new NaoEncontrado("Culto");
+  if (culto.encerradoEm) throw new CultoEncerrado();
 }
 
 async function inserirNoFim(
@@ -335,10 +351,11 @@ async function itemDaIgreja(tx: Tx, ctx: ContextoIgreja, itemId: string) {
     .from(cultoItens)
     .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.id, itemId)));
   if (!item) throw new NaoEncontrado("Item");
-  const [ativo] = await tx.select({ id: cultos.id }).from(cultos)
+  const [ativo] = await tx.select({ id: cultos.id, encerradoEm: cultos.encerradoEm }).from(cultos)
     .where(and(eq(cultos.igrejaId, ctx.igrejaId), eq(cultos.id, item.cultoId), isNull(cultos.arquivadoEm)))
     .for("share");
   if (!ativo) throw new NaoEncontrado("Culto");
+  if (ativo.encerradoEm) throw new CultoEncerrado();
   return item;
 }
 
@@ -363,7 +380,7 @@ export async function ajustarItem(db: Db, ctx: ContextoIgreja, itemId: string, e
     }
     const [item] = await tx
       .update(cultoItens)
-      .set(dados)
+      .set({ ...dados, alteradoEm: new Date(), alteradoPor: ctx.usuarioId })
       .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.id, itemId)))
       .returning();
     return item;
@@ -415,5 +432,113 @@ export async function moverItem(db: Db, ctx: ContextoIgreja, itemId: string, dir
     await tx.update(cultoItens).set({ posicao: -1 }).where(onde(item.id));
     await tx.update(cultoItens).set({ posicao: item.posicao }).where(onde(vizinho.id));
     await tx.update(cultoItens).set({ posicao: vizinho.posicao }).where(onde(item.id));
+  });
+}
+
+// ---------------------------------------------------------------- ciclo do culto (RF-10, RF-16, RF-27)
+
+/** Quem está à frente do louvor neste culto (RF-27). null tira. Papel com "montar_culto". */
+export async function definirResponsavel(db: Db, ctx: ContextoIgreja, cultoId: string, pessoaId: string | null): Promise<void> {
+  exigirPermissao(ctx.papel, "montar_culto");
+  if (!UUID.test(cultoId)) throw new NaoEncontrado("Culto");
+  await naIgreja(db, ctx, async (tx) => {
+    await travarCultoAtivo(tx, ctx, cultoId);
+    if (pessoaId && !(await pessoaDaIgreja(tx, ctx, pessoaId))) throw new NaoEncontrado("Pessoa");
+    await tx.update(cultos).set({ responsavelId: pessoaId })
+      .where(and(eq(cultos.igrejaId, ctx.igrejaId), eq(cultos.id, cultoId)));
+  });
+}
+
+export const esquemaDuplicar = esquemaNovoCulto.pick({ data: true, nome: true, ocasiao: true });
+
+/**
+ * Novo culto a partir de outro (RF-10): mesma ordem, músicas, tons e quem canta.
+ * Não copia escala, responsável nem observações, que mudam de um culto para o outro.
+ * Se a origem só tem as "cifras do documento" (cultos importados), elas viram a ordem.
+ */
+export async function duplicarCulto(
+  db: Db,
+  ctx: ContextoIgreja,
+  origemId: string,
+  entrada: { data: string; nome?: string | null; ocasiao?: string | null },
+): Promise<Culto> {
+  exigirPermissao(ctx.papel, "montar_culto");
+  if (!UUID.test(origemId)) throw new NaoEncontrado("Culto");
+  const dados = esquemaDuplicar.parse({ nome: null, ocasiao: null, ...entrada });
+  return naIgreja(db, ctx, async (tx) => {
+    const [origem] = await tx.select().from(cultos)
+      .where(and(eq(cultos.igrejaId, ctx.igrejaId), eq(cultos.id, origemId)));
+    if (!origem) throw new NaoEncontrado("Culto");
+    const itens = await tx.select().from(cultoItens)
+      .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.cultoId, origemId)));
+    const ordem = itensPrincipais(itens);
+    const ocasiao = dados.ocasiao ?? origem.ocasiao;
+    const [eu] = await tx.select({ id: pessoas.id }).from(pessoas)
+      .where(and(eq(pessoas.igrejaId, ctx.igrejaId), eq(pessoas.usuarioId, ctx.usuarioId))).limit(1);
+    const [novo] = await tx.insert(cultos).values({
+      igrejaId: ctx.igrejaId,
+      data: dados.data,
+      nome: dados.nome ?? nomePadraoCulto(dados.data, ocasiao),
+      ocasiao,
+      responsavelId: eu?.id ?? null,
+    }).returning();
+    if (ordem.length > 0) {
+      await tx.insert(cultoItens).values(ordem.map((item, i) => ({
+        igrejaId: ctx.igrejaId,
+        cultoId: novo.id,
+        fonte: "setlist" as const,
+        posicao: i + 1,
+        musicaId: item.musicaId,
+        tituloRegistrado: item.tituloRegistrado,
+        // O tom de partida é o que foi tocado (se encerrado) ou o planejado.
+        tom: item.tomExecutado ?? item.tom,
+        cantor: item.cantor,
+        pessoaId: item.pessoaId,
+        observacao: item.observacao,
+      })));
+    }
+    return novo;
+  });
+}
+
+/**
+ * Encerra o culto (RF-16): grava o tom em que cada música foi de fato tocada e congela
+ * a ordem. Sem informar, o tocado é o planejado. Depois disso o culto não muda mais
+ * (cadastros podem mudar; o histórico, não). Papel com "montar_culto".
+ */
+export async function encerrarCulto(
+  db: Db,
+  ctx: ContextoIgreja,
+  cultoId: string,
+  tocados: Record<string, string | null | undefined> = {},
+): Promise<void> {
+  exigirPermissao(ctx.papel, "montar_culto");
+  if (!UUID.test(cultoId)) throw new NaoEncontrado("Culto");
+  const validos = Object.fromEntries(
+    Object.entries(tocados).map(([id, tom]) => [id, tomOpcional.parse(tom ?? null)]),
+  );
+  await naIgreja(db, ctx, async (tx) => {
+    await travarCultoAtivo(tx, ctx, cultoId);
+    const itens = await tx.select().from(cultoItens)
+      .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.cultoId, cultoId)));
+    for (const item of itens) {
+      const tom = validos[item.id] ?? item.tom;
+      await tx.update(cultoItens).set({ tomExecutado: tom })
+        .where(and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.id, item.id)));
+    }
+    await tx.update(cultos).set({ encerradoEm: new Date(), encerradoPor: ctx.usuarioId })
+      .where(and(eq(cultos.igrejaId, ctx.igrejaId), eq(cultos.id, cultoId)));
+  });
+}
+
+/** Desfaz um encerramento feito por engano. Só administrador. Os tons tocados ficam guardados. */
+export async function reabrirCulto(db: Db, ctx: ContextoIgreja, cultoId: string): Promise<void> {
+  exigirPermissao(ctx.papel, "administrar");
+  if (!UUID.test(cultoId)) throw new NaoEncontrado("Culto");
+  await naIgreja(db, ctx, async (tx) => {
+    const [c] = await tx.update(cultos).set({ encerradoEm: null, encerradoPor: null })
+      .where(and(eq(cultos.igrejaId, ctx.igrejaId), eq(cultos.id, cultoId)))
+      .returning({ id: cultos.id });
+    if (!c) throw new NaoEncontrado("Culto");
   });
 }

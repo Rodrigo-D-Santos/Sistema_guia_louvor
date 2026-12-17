@@ -1,6 +1,7 @@
 // Validação de uma música nova. Usado pelo servidor (nunca confiar no formulário).
 
 import { z } from "zod";
+import { esquemaClima, normalizarTemas } from "./ciclo-culto";
 import { interpretarTom } from "./tom";
 
 const vazioParaNulo = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
@@ -53,6 +54,14 @@ export const esquemaEdicaoMusica = esquemaNovaMusica.extend({
   linkVideo: linkOpcional,
   linkAudio: linkOpcional,
   linkCifra: linkOpcional,
+  linkSpotify: linkOpcional,
+  linkLetra: linkOpcional,
+  clima: esquemaClima,
+  // Texto separado por vírgulas na tela; lista limpa no banco (RF-23).
+  temas: z.union([z.string(), z.array(z.string())]).optional().transform((v) => (v === undefined ? undefined : normalizarTemas(v))),
+  // Mapa da música e notas para o VS (RF-14 e VS nível 1).
+  mapa: textoOpcional(500),
+  notasVs: textoOpcional(1000),
 });
 export type EdicaoMusica = z.input<typeof esquemaEdicaoMusica>;
 

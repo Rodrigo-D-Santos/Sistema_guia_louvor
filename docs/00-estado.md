@@ -1,6 +1,6 @@
 # LouvorApp — estado
 
-- **Atualização:** 2026-12-15.
+- **Atualização:** 2026-12-17.
 - **Fase:** definição.
 - **Responsável:** Rodrigo.
 - **Repositório:** [Sistema_guia_louvor](https://github.com/Rodrigo-D-Santos/Sistema_guia_louvor).
@@ -64,6 +64,8 @@ Veja os impactos em [questões abertas](08-questoes-abertas.md).
 - CI no GitHub Actions (tipos, testes com Postgres, build).
 
 ## Próxima ação
+
+**2026-12-17: ciclo do culto e música pronta para tocar** ([ADR-0007](decisoes/ADR-0007-ciclo-do-culto.md), migração 0014). Responsável, avisar a equipe, duplicar, encerrar com tom tocado e histórico, temas e filtros, mapa e notas de VS, player oficial, palco por papel com pedal. Próximos candidatos: gestão de membros e papéis numa tela (hoje o convite define o papel), notificação de escala/repertório (precisa de domínio/provedor de e-mail ou push), VS nível 2 (qual arquivo/multitrack por item).
 
 **Novo culto → Montar repertório (publicado em 2026-12-15, Worker `64954a47`, migração 0007 aplicada).** Novo culto pede só a data, mostra o dia da semana e oferece atalhos de ocasião (Santa Ceia, Primícias, Família, Missões ou texto livre). Sem nome, o culto se chama pela ocasião ou "Culto de <dia>". Ao criar, abre direto a montagem. Na tela do culto, uma busca só procura no repertório da igreja e no catálogo Deezer, com filtros Todas / Já tocadas / Ainda não tocadas. Um toque adiciona a versão: a ficha da igreja com mesmo título e artista é reaproveitada, ou uma nova é criada com nome, artista, BPM, capa e link da Deezer. Tom e cantor se ajustam depois na lista. A tela da música mostra links prontos para Cifra Club, Letras, YouTube e Spotify, com a busca já preenchida com título e artista, sem cadastro. Depois, com aval do Rodrigo, foi incluída a letra automática pelo LRCLIB, marcada com a fonte e editável, com cobertura de 81% no inventário. O vídeo exato do YouTube é buscado quando a chave `YOUTUBE_API_KEY` existe. A migração 0007 acrescenta uma coluna opcional. O acesso grátis do Odesli foi desativado (HTTP 401, testado em 2026-12-15). O Spotify exige Premium e um app de desenvolvedor.
 

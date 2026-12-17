@@ -36,6 +36,9 @@ export function metodosDeEntrada() {
   return { google: Boolean(vinculoGoogle()), linkMagico: linkMagicoLocal() };
 }
 
+/** Endereço público do app (para links mandados à equipe). */
+export const urlPublica = () => vars.BETTER_AUTH_URL.replace(/\/$/, "");
+
 /** Um cliente de banco por requisição (o Hyperdrive mantém o pool de verdade). */
 export const obterDb = cache(() => criarDb(vars.HYPERDRIVE.connectionString));
 

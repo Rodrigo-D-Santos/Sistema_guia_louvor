@@ -84,6 +84,37 @@ export default async function EditarMusica({ params }: { params: Promise<{ igrej
                 Cifra de referência
                 <input name="linkCifra" type="url" defaultValue={musica.linkCifra ?? ""} placeholder="https://" className={campo} />
               </label>
+              <label className={`${rotulo} sm:col-span-3`}>
+                Spotify da versão
+                <input name="linkSpotify" type="url" defaultValue={musica.linkSpotify ?? ""} placeholder="https://open.spotify.com/track/…" className={campo} />
+              </label>
+              <label className={`${rotulo} sm:col-span-3`}>
+                Letra de referência
+                <input name="linkLetra" type="url" defaultValue={musica.linkLetra ?? ""} placeholder="https://" className={campo} />
+              </label>
+            </div>
+            <div className="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-6">
+              <p className="text-sm font-medium text-slate-700 sm:col-span-6">Para escolher e para tocar</p>
+              <label className={`${rotulo} sm:col-span-2`}>
+                Clima
+                <select name="clima" defaultValue={musica.clima ?? ""} className={campo}>
+                  <option value="">Não definido</option>
+                  <option value="animada">Animada</option>
+                  <option value="lenta">Lenta / worship</option>
+                </select>
+              </label>
+              <label className={`${rotulo} sm:col-span-4`}>
+                Temas (separe por vírgula)
+                <input name="temas" defaultValue={musica.temas.join(", ")} placeholder="cruz, Espírito Santo, ceia" className={campo} />
+              </label>
+              <label className={`${rotulo} sm:col-span-6`}>
+                Mapa da música (ordem tocada)
+                <input name="mapa" defaultValue={musica.mapa ?? ""} placeholder="Intro · V1 · Pré · Refrão · V2 · Refrão 2x · Ponte · Final" className={campo} />
+              </label>
+              <label className={`${rotulo} sm:col-span-6`}>
+                Notas para o VS / som
+                <textarea name="notasVs" rows={2} defaultValue={musica.notasVs ?? ""} placeholder="Click 4 tempos antes. Pad no tom. VS entra no refrão." className={campo} />
+              </label>
             </div>
             <div className="flex flex-col gap-2 border-t border-slate-100 pt-3">
               <p className="text-sm font-medium text-slate-700">Cifra tradicional (acordes em cima da letra)</p>
