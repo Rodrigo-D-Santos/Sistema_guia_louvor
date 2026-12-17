@@ -83,8 +83,8 @@ describe.skipIf(!seguro)("ciclo do culto (Postgres real)", () => {
   });
 
   afterAll(async () => {
-    await admin?.$client.end();
-    await app?.$client.end();
+    await (admin as unknown as { $client: { end(): Promise<void> } })?.$client.end();
+    await (app as unknown as { $client: { end(): Promise<void> } })?.$client.end();
   });
 
   it("quem cria o culto fica como responsável, e o líder pode trocar (só por pessoa da igreja)", async () => {
