@@ -37,7 +37,7 @@ export default async function TelaPalco({ params }: { params: Promise<{ igreja: 
   return (
     <>
       <AtualizacaoAutomatica segundos={30} />
-      <Palco nome={culto.nome} ordem={ordem} voltar={`/${ctx.igrejaSlug}/cultos/${id}`} />
+      <Palco cultoId={id} nome={culto.nome} ordem={ordem} voltar={`/${ctx.igrejaSlug}/cultos/${id}`} />
     </>
   );
 }
