@@ -122,6 +122,46 @@ export async function preencherLetraAutomatica(
   });
 }
 
+/** Músicas da igreja ainda sem vídeo, em ordem de título (para completar o player). */
+export async function musicasSemVideo(
+  db: Db,
+  ctx: ContextoIgreja,
+  limite: number,
+  pular = 0,
+): Promise<{ total: number; lote: { id: string; titulo: string; artista: string | null }[] }> {
+  exigirPermissao(ctx.papel, "editar_repertorio");
+  return naIgreja(db, ctx, async (tx) => {
+    const filtro = and(eq(musicas.igrejaId, ctx.igrejaId), isNull(musicas.linkVideo));
+    const [{ total }] = await tx.select({ total: sql<number>`count(*)::int` }).from(musicas).where(filtro);
+    const lote = await tx
+      .select({ id: musicas.id, titulo: musicas.titulo, artista: musicas.artista })
+      .from(musicas)
+      .where(filtro)
+      .orderBy(asc(musicas.titulo), asc(musicas.id))
+      .limit(Math.max(0, Math.min(limite, 100)))
+      .offset(Math.max(0, Math.trunc(pular)));
+    return { total: Number(total), lote };
+  });
+}
+
+/**
+ * Vídeo achado automaticamente. Só grava se a ficha ainda não tem vídeo, para nunca
+ * sobrescrever o que a equipe colou. Devolve true se gravou.
+ */
+export async function preencherVideoAutomatico(db: Db, ctx: ContextoIgreja, id: string, link: string): Promise<boolean> {
+  exigirPermissao(ctx.papel, "editar_repertorio");
+  if (!/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(link)) throw new Error("Link de vídeo inválido.");
+  return naIgreja(db, ctx, async (tx) => {
+    await exigirMusica(tx, ctx, id);
+    const feitas = await tx
+      .update(musicas)
+      .set({ linkVideo: link })
+      .where(and(eq(musicas.igrejaId, ctx.igrejaId), eq(musicas.id, id), isNull(musicas.linkVideo)))
+      .returning({ id: musicas.id });
+    return feitas.length > 0;
+  });
+}
+
 export async function criarParte(db: Db, ctx: ContextoIgreja, musicaId: string, entrada: ParteEntrada): Promise<MusicaParte> {
   exigirPermissao(ctx.papel, "editar_repertorio");
   const dados = esquemaParte.parse(entrada);

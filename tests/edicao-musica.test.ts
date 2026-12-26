@@ -12,8 +12,10 @@ import {
   editarLetra,
   editarMusica,
   listarMusicas,
+  musicasSemVideo,
   obterMusica,
   preencherLetraAutomatica,
+  preencherVideoAutomatico,
   removerParte,
   salvarParte,
 } from "../lib/db/musicas";
@@ -172,5 +174,22 @@ describe.skipIf(!seguro)("edição de música (Postgres real)", () => {
 
     await editarLetra(app, ctxCantorA, sem.id, "Letra sintética revisada");
     expect(await obterMusica(app, ctxA, sem.id)).toMatchObject({ letra: "Letra sintética revisada", letraFonte: null });
+  });
+
+  it("vídeo automático: lista só as sem vídeo da própria igreja, nunca sobrescreve e exige permissão", async () => {
+    const { total, lote } = await musicasSemVideo(app, ctxA, 50);
+    expect(lote.map((m) => m.id)).not.toContain(musicaA1); // já tem vídeo colado
+    expect(lote.map((m) => m.id)).not.toContain(musicaB);
+    expect(total).toBe(lote.length);
+    const alvo = lote[0].id;
+    const link = "https://www.youtube.com/watch?v=abcdefghijk";
+    await expect(preencherVideoAutomatico(app, ctxB, alvo, link)).rejects.toThrow(/não encontrada/);
+    await expect(preencherVideoAutomatico(app, ctxCantorA, alvo, link)).rejects.toBeInstanceOf(SemPermissao);
+    await expect(musicasSemVideo(app, ctxLeitorA, 10)).rejects.toBeInstanceOf(SemPermissao);
+    await expect(preencherVideoAutomatico(app, ctxA, alvo, "javascript:alert(1)")).rejects.toThrow(/inválido/);
+    expect(await preencherVideoAutomatico(app, ctxA, alvo, link)).toBe(true);
+    expect(await preencherVideoAutomatico(app, ctxA, musicaA1, link)).toBe(false);
+    expect((await obterMusica(app, ctxA, musicaA1))!.linkVideo).toBe("https://youtu.be/abc");
+    expect((await musicasSemVideo(app, ctxA, 50)).total).toBe(total - 1);
   });
 });

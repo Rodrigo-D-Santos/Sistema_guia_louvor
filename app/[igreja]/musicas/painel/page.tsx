@@ -12,6 +12,8 @@ import {
   prontasParaEstrear,
 } from "@/lib/dominio/estatisticas";
 import { ROTULO_SITUACAO, SITUACOES } from "@/lib/dominio/musica";
+import { pode } from "@/lib/dominio/permissoes";
+import { completarVideos } from "./acoes";
 import { exigirContexto, obterDb } from "@/lib/servidor";
 
 export const metadata: Metadata = { title: "Sugestões e números" };
@@ -25,12 +27,13 @@ export default async function Painel({
   searchParams,
 }: {
   params: Promise<{ igreja: string }>;
-  searchParams: Promise<{ periodo?: string }>;
+  searchParams: Promise<{ periodo?: string; videos?: string; pular?: string }>;
 }) {
   const { igreja } = await params;
   const ctx = await exigirContexto(igreja);
   const hoje = hojeEmBrasilia();
-  const periodo = inicioDoPeriodo((await searchParams).periodo, hoje);
+  const sp = await searchParams;
+  const periodo = inicioDoPeriodo(sp.periodo, hoje);
   const db = obterDb();
   const [musicas, uso, noPeriodo] = await Promise.all([
     listarMusicas(db, ctx),
@@ -45,6 +48,15 @@ export default async function Painel({
   const climas = contarPor(musicas, (m) => (m.clima === "animada" || m.clima === "lenta" ? m.clima : "sem"), ["animada", "lenta", "sem"] as const);
   const tocadasNoPeriodo = noPeriodo.size;
   const maior = top[0]?.vezes ?? 1;
+  const podeCompletar = pode(ctx.papel, "editar_repertorio");
+  const semVideo = musicas.filter((m) => !m.linkVideo).length;
+  const pularVideos = Math.min(Math.max(0, Number(sp.pular) || 0), semVideo);
+  const resultadoVideos =
+    sp.videos === "sem-chave"
+      ? "A busca de vídeos não está configurada neste servidor."
+      : sp.videos !== undefined
+        ? `${Number(sp.videos) || 0} ${Number(sp.videos) === 1 ? "vídeo colocado" : "vídeos colocados"}.`
+        : null;
 
   const Item = ({ id, titulo, artista, extra }: { id: string; titulo: string; artista: string | null; extra: string }) => (
     <li>
@@ -125,6 +137,26 @@ export default async function Painel({
           </ol>
         )}
       </section>
+
+      {podeCompletar && (
+        <section id="videos" className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4">
+          <h2 className="text-sm font-medium uppercase tracking-wide text-slate-500">Vídeos para ouvir</h2>
+          <p className="text-sm text-slate-600">
+            {semVideo === 0
+              ? "Todas as músicas já têm vídeo."
+              : `${semVideo} ${semVideo === 1 ? "música ainda não tem" : "músicas ainda não têm"} vídeo do YouTube. Cada toque procura até 20; o vídeo achado pode ser trocado em Editar.`}
+          </p>
+          {resultadoVideos && <p role="status" className="text-sm text-emerald-700">{resultadoVideos}</p>}
+          {semVideo > 0 && (
+            <form action={completarVideos.bind(null, ctx.igrejaSlug)}>
+              <input type="hidden" name="pular" value={pularVideos} />
+              <button className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+                Procurar vídeos
+              </button>
+            </form>
+          )}
+        </section>
+      )}
 
       <section className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-4">

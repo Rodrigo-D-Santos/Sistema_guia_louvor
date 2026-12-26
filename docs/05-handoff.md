@@ -49,6 +49,12 @@
 - Para gente de fora entrar, o app OAuth do Google precisa sair do modo de teste (Google Auth Platform → Público → Publicar app) ou ter os e-mails como usuários de teste.
 - Rodrigo aprovou (2026-12-16) os próximos pontos e deu ok para mudar o banco de produção nas funcionalidades aprovadas: indisponibilidade, situação da música, offline/tempo real, estatísticas/sugestões e músicas antigas sem ficha.
 
+## Vídeos em todas as músicas (2026-12-19)
+
+- Computador novo do Rodrigo: repositório em `C:\Projetos\Sistema_guia_louvor`, `cf auth login` feito; falta `.env.local` (senhas com o Rodrigo).
+- **Procurar vídeos** em Músicas → Sugestões e números (`app/[igreja]/musicas/painel/acoes.ts`): até 20 músicas sem vídeo por toque, pela YouTube Data API (segredo `YOUTUBE_API_KEY` já no Worker; cota ~100 buscas/dia). Grava só onde não há vídeo. Publicado no Worker `65864d1e`, sem migração.
+- Spotify automático depende de Premium no app de desenvolvedor (regra do Spotify de fev/2026). Puxar cifra de sites continua fora (Cifra Club proíbe); proposta em aberto: colar cifra → rascunho em graus para revisão.
+
 ## Ciclo do culto e música pronta para tocar (2026-12-17)
 
 Detalhes e porquês na [ADR-0007](decisoes/ADR-0007-ciclo-do-culto.md). Migração `0014_ciclo_do_culto` (só aditiva).
