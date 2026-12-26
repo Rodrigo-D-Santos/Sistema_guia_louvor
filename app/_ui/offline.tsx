@@ -70,8 +70,28 @@ export function GuardarCulto({ urls }: { urls: string[] }) {
 }
 
 /**
+ * Confere se o servidor responde de fato. `navigator.onLine` continua `true` com Wi-Fi sem
+ * internet ou dados móveis caídos, e aí um `router.refresh()` falha e o roteador recarrega a
+ * página inteira (que volta à primeira música do palco). Só atualiza quando a rede responde.
+ */
+async function servidorResponde(ms = 3000): Promise<boolean> {
+  if (!navigator.onLine) return false;
+  const controle = new AbortController();
+  const t = window.setTimeout(() => controle.abort(), ms);
+  try {
+    const r = await fetch(`/manifest.webmanifest?ping=${Date.now()}`, { cache: "no-store", signal: controle.signal });
+    return r.ok;
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(t);
+  }
+}
+
+/**
  * Atualização sem recarregar (RF-29): de tempos em tempos, com a tela visível e ninguém
  * digitando, pede a versão nova ao servidor. Mudança de tom ou de ordem aparece sozinha.
+ * Sem resposta do servidor, não tenta: fica com o que já está na tela.
  */
 export function AtualizacaoAutomatica({ segundos = 20 }: { segundos?: number }) {
   const router = useRouter();
@@ -80,8 +100,15 @@ export function AtualizacaoAutomatica({ segundos = 20 }: { segundos?: number }) 
       const el = document.activeElement;
       return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
     };
-    const tick = () => {
-      if (document.visibilityState === "visible" && navigator.onLine && !ocupado()) router.refresh();
+    let conferindo = false;
+    const tick = async () => {
+      if (conferindo || document.visibilityState !== "visible" || !navigator.onLine || ocupado()) return;
+      conferindo = true;
+      try {
+        if (await servidorResponde()) router.refresh();
+      } finally {
+        conferindo = false;
+      }
     };
     const id = window.setInterval(tick, segundos * 1000);
     document.addEventListener("visibilitychange", tick);

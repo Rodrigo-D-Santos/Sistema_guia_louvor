@@ -49,6 +49,11 @@
 - Para gente de fora entrar, o app OAuth do Google precisa sair do modo de teste (Google Auth Platform → Público → Publicar app) ou ter os e-mails como usuários de teste.
 - Rodrigo aprovou (2026-12-16) os próximos pontos e deu ok para mudar o banco de produção nas funcionalidades aprovadas: indisponibilidade, situação da música, offline/tempo real, estatísticas/sugestões e músicas antigas sem ficha.
 
+## Palco sem internet (2026-12-20)
+
+- Sintoma: perdendo a internet no meio do culto, o palco recarregava e voltava à primeira música. Causa: `navigator.onLine` segue `true` com Wi-Fi sem internet; o `router.refresh()` da atualização automática falhava e o vinext fazia navegação completa, servida do cache pelo service worker.
+- Correção: `AtualizacaoAutomatica` só atualiza se `/manifest.webmanifest` responde; o palco guarda a música atual em `localStorage` (`louvor:palco:posicao:<culto>`, `lib/dominio/palco.ts`). Publicado no Worker `e43003b6`, sem migração.
+
 ## Vídeos em todas as músicas (2026-12-19)
 
 - Computador novo do Rodrigo: repositório em `C:\Projetos\Sistema_guia_louvor`, `cf auth login` feito; falta `.env.local` (senhas com o Rodrigo).

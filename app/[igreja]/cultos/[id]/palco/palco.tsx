@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { enderecoPlayerChordify } from "@/lib/dominio/chordify";
+import { chavePosicaoPalco, lerPosicao, textoPosicao } from "@/lib/dominio/palco";
 
 type Item = {
   id: string;
@@ -41,7 +42,7 @@ function visoesDo(item: Item | undefined): Visao[] {
 const VOLTAR = new Set(["ArrowLeft", "PageUp", "ArrowUp"]);
 const AVANCAR = new Set(["ArrowRight", "PageDown", "ArrowDown"]);
 
-export function Palco({ nome, ordem, voltar }: { nome: string; ordem: Item[]; voltar: string }) {
+export function Palco({ cultoId, nome, ordem, voltar }: { cultoId: string; nome: string; ordem: Item[]; voltar: string }) {
   const [indice, selecionar] = useState(0);
   const [preferida, definirPreferida] = useState<Visao>("letra");
   const [busca, definirBusca] = useState("");
@@ -59,6 +60,25 @@ export function Palco({ nome, ordem, voltar }: { nome: string; ordem: Item[]; vo
     const salva = window.localStorage.getItem(CHAVE_VISAO);
     if (salva && salva in ROTULO_VISAO) definirPreferida(salva as Visao);
   }, []);
+
+  // Se a página recarregar no meio do culto (ex.: a internet caiu), volta para a música em que estava.
+  const posicaoRestaurada = useRef(false);
+  useEffect(() => {
+    if (posicaoRestaurada.current) return;
+    posicaoRestaurada.current = true;
+    let guardado: string | null = null;
+    try {
+      guardado = window.localStorage.getItem(chavePosicaoPalco(cultoId));
+    } catch {}
+    selecionar(lerPosicao(ordem.map((i) => i.id), guardado));
+  }, [cultoId, ordem]);
+
+  useEffect(() => {
+    if (!posicaoRestaurada.current || !item) return;
+    try {
+      window.localStorage.setItem(chavePosicaoPalco(cultoId), textoPosicao(item.id, indice));
+    } catch {}
+  }, [cultoId, indice, item]);
 
   function escolherVisao(v: Visao) {
     definirPreferida(v);
