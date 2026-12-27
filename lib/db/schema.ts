@@ -430,6 +430,45 @@ export const convites = pgTable(
   ],
 );
 
+// Aparelhos que recebem avisos (Web Push). É da conta, não de uma igreja: o mesmo celular serve
+// a todas as igrejas da pessoa. Gravação só pela função registrar_aparelho (0015).
+export const aparelhos = pgTable(
+  "aparelhos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    usuarioId: text("usuario_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    // Endereço de entrega dado pelo navegador (Google, Apple, Mozilla ou Microsoft).
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("aparelhos_usuario_idx").on(t.usuarioId)],
+);
+
+// Lembretes de escolher as músicas já enviados: um por líder e etapa (dias antes do culto).
+export const lembretes = pgTable(
+  "lembretes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    igrejaId: uuid("igreja_id")
+      .notNull()
+      .default(sql`(current_setting('app.igreja_id', true))::uuid`)
+      .references(() => igrejas.id, { onDelete: "cascade" }),
+    cultoId: uuid("culto_id").notNull(),
+    pessoaId: uuid("pessoa_id").notNull(),
+    etapa: integer("etapa").notNull(),
+    enviadoEm: timestamp("enviado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ name: "lembretes_culto_fk", columns: [t.igrejaId, t.cultoId], foreignColumns: [cultos.igrejaId, cultos.id] }).onDelete("cascade"),
+    foreignKey({ name: "lembretes_pessoa_fk", columns: [t.igrejaId, t.pessoaId], foreignColumns: [pessoas.igrejaId, pessoas.id] }).onDelete("cascade"),
+    uniqueIndex("lembretes_culto_pessoa_etapa_uq").on(t.cultoId, t.pessoaId, t.etapa),
+  ],
+);
+
 export type Papel = (typeof papel.enumValues)[number];
 export type Escala = typeof escalas.$inferSelect;
 export type Convite = typeof convites.$inferSelect;

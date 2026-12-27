@@ -6,7 +6,7 @@ import type { Db } from "./conexao";
 import { naIgreja, type ContextoIgreja, type Tx } from "./contexto";
 import type { DadosCatalogo } from "./musicas";
 import { gravarTomHabitual, obterTomHabitual, pessoaDaIgreja } from "./pessoas";
-import { cultoItens, cultos, musicas, musicaPartes, pessoas, type Culto, type CultoItem } from "./schema";
+import { cultoItens, cultos, escalas, musicas, musicaPartes, pessoas, type Culto, type CultoItem } from "./schema";
 import {
   esquemaAjusteItem,
   esquemaItem,
@@ -18,7 +18,8 @@ import {
 import { melhorFicha } from "../dominio/busca";
 import { nomePadraoCulto } from "../dominio/datas";
 import { validarNovaMusica } from "../dominio/musica";
-import { exigirPermissao } from "../dominio/permissoes";
+import { lideresDoCulto } from "../dominio/lembrete";
+import { exigirPermissao, pode, SemPermissao } from "../dominio/permissoes";
 import { tomOpcional } from "../dominio/culto";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -239,10 +240,10 @@ export async function apagarCulto(db: Db, ctx: ContextoIgreja, id: string): Prom
 
 /** Acrescenta uma música do repertório ao fim da ordem do culto. */
 export async function adicionarItem(db: Db, ctx: ContextoIgreja, cultoId: string, entrada: NovoItem): Promise<CultoItem> {
-  exigirPermissao(ctx.papel, "montar_culto");
   const dados = esquemaItem.parse(entrada);
   if (!UUID.test(cultoId)) throw new NaoEncontrado("Culto");
   return naIgreja(db, ctx, async (tx) => {
+    await exigirMontarRepertorio(tx, ctx, cultoId);
     await travarCultoAtivo(tx, ctx, cultoId);
     const [musica] = await tx
       .select({ titulo: musicas.titulo })
@@ -258,7 +259,8 @@ export type FaixaParaCulto = DadosCatalogo;
 /**
  * Um toque na busca do culto: reaproveita a ficha da igreja com mesmo título e artista
  * (ver mesmaMusica) ou cria a ficha com os metadados do catálogo, e põe no fim da ordem.
- * Criar ficha exige também "editar_repertorio". Tudo numa transação: ou entra inteiro ou nada.
+ * O líder do culto também pode trazer música nova, mesmo sem "editar_repertorio": a ficha nasce
+ * só com os dados do catálogo. Tudo numa transação: ou entra inteiro ou nada.
  */
 export async function adicionarDoCatalogo(
   db: Db,
@@ -266,10 +268,10 @@ export async function adicionarDoCatalogo(
   cultoId: string,
   faixa: FaixaParaCulto,
 ): Promise<{ item: CultoItem; musicaId: string; criada: boolean }> {
-  exigirPermissao(ctx.papel, "montar_culto");
   if (!UUID.test(cultoId)) throw new NaoEncontrado("Culto");
   const base = validarNovaMusica({ titulo: faixa.titulo, artista: faixa.artista, bpm: faixa.bpm ?? "" });
   return naIgreja(db, ctx, async (tx) => {
+    await exigirMontarRepertorio(tx, ctx, cultoId);
     await travarCultoAtivo(tx, ctx, cultoId);
     const fichas = await tx
       .select({ id: musicas.id, titulo: musicas.titulo, artista: musicas.artista, letra: musicas.letra, linkVideo: musicas.linkVideo })
@@ -278,7 +280,6 @@ export async function adicionarDoCatalogo(
     let ficha = melhorFicha(fichas, faixa);
     const criada = !ficha;
     if (!ficha) {
-      exigirPermissao(ctx.papel, "editar_repertorio");
       [ficha] = await tx
         .insert(musicas)
         .values({
@@ -304,6 +305,54 @@ export async function adicionarDoCatalogo(
     }
     const item = await inserirNoFim(tx, ctx, cultoId, ficha.id, ficha.titulo, { tom: null, cantor: null, observacao: null });
     return { item, musicaId: ficha.id, criada };
+  });
+}
+
+/** Quem usa o app lidera este culto? (regra em lideresDoCulto) */
+async function lidera(tx: Tx, ctx: ContextoIgreja, cultoId: string): Promise<boolean> {
+  const [eu] = await tx.select({ id: pessoas.id }).from(pessoas)
+    .where(and(eq(pessoas.igrejaId, ctx.igrejaId), eq(pessoas.usuarioId, ctx.usuarioId), eq(pessoas.ativo, true)));
+  if (!eu) return false;
+  const [culto] = await tx.select({ responsavelId: cultos.responsavelId }).from(cultos)
+    .where(and(eq(cultos.igrejaId, ctx.igrejaId), eq(cultos.id, cultoId)));
+  if (!culto) return false;
+  const escala = await tx.select({ pessoaId: escalas.pessoaId, funcao: escalas.funcao, status: escalas.status }).from(escalas)
+    .where(and(eq(escalas.igrejaId, ctx.igrejaId), eq(escalas.cultoId, cultoId)));
+  return lideresDoCulto(escala, culto.responsavelId).includes(eu.id);
+}
+
+/**
+ * Escolher as músicas de um culto: quem tem "montar_culto" ou quem lidera ESTE culto, qualquer
+ * que seja o papel. Escala, responsável, arquivar e encerrar continuam exigindo a permissão.
+ */
+async function exigirMontarRepertorio(tx: Tx, ctx: ContextoIgreja, cultoId: string): Promise<void> {
+  if (!pode(ctx.papel, "montar_culto") && !(await lidera(tx, ctx, cultoId))) throw new SemPermissao("montar_culto");
+}
+
+/** Para as telas: mostrar ou não os botões de escolher músicas deste culto. */
+export async function podeMontarRepertorio(db: Db, ctx: ContextoIgreja, cultoId: string): Promise<boolean> {
+  if (pode(ctx.papel, "montar_culto")) return true;
+  return UUID.test(cultoId) && naIgreja(db, ctx, (tx) => lidera(tx, ctx, cultoId));
+}
+
+/**
+ * Abre vários cultos de uma vez (os domingos do mês), sem responsável: quem lidera cada um sai
+ * da escala. Data que já tem culto é pulada, então repetir o envio não duplica nada.
+ */
+export async function criarCultosDoMes(db: Db, ctx: ContextoIgreja, entradas: { data: string; ocasiao?: string | null }[]): Promise<number> {
+  exigirPermissao(ctx.papel, "montar_culto");
+  const dados = entradas.slice(0, 31).map((e) => esquemaNovoCulto.parse(e));
+  if (dados.length === 0) return 0;
+  return naIgreja(db, ctx, async (tx) => {
+    // Dois toques seguidos no botão entram em fila aqui.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`cultos:${ctx.igrejaId}`}))`);
+    const existentes = await tx.select({ data: cultos.data }).from(cultos)
+      .where(and(eq(cultos.igrejaId, ctx.igrejaId), inArray(cultos.data, dados.map((d) => d.data)), isNull(cultos.arquivadoEm)));
+    const ocupadas = new Set(existentes.map((c) => c.data));
+    const novos = dados.filter((d) => !ocupadas.has(d.data) && ocupadas.add(d.data));
+    if (novos.length === 0) return 0;
+    await tx.insert(cultos).values(novos.map((d) => ({ ...d, nome: d.nome ?? nomePadraoCulto(d.data, d.ocasiao), igrejaId: ctx.igrejaId })));
+    return novos.length;
   });
 }
 
@@ -406,18 +455,18 @@ async function ultimoTom(tx: Tx, ctx: ContextoIgreja, pessoaId: string, musicaId
 }
 
 export async function removerItem(db: Db, ctx: ContextoIgreja, itemId: string): Promise<void> {
-  exigirPermissao(ctx.papel, "montar_culto");
   await naIgreja(db, ctx, async (tx) => {
-    await itemDaIgreja(tx, ctx, itemId);
+    const item = await itemDaIgreja(tx, ctx, itemId);
+    await exigirMontarRepertorio(tx, ctx, item.cultoId);
     await tx.delete(cultoItens).where(and(eq(cultoItens.igrejaId, ctx.igrejaId), eq(cultoItens.id, itemId)));
   });
 }
 
 /** Troca o item de lugar com o vizinho de cima ou de baixo (na mesma lista). */
 export async function moverItem(db: Db, ctx: ContextoIgreja, itemId: string, direcao: "subir" | "descer"): Promise<void> {
-  exigirPermissao(ctx.papel, "montar_culto");
   await naIgreja(db, ctx, async (tx) => {
     const item = await itemDaIgreja(tx, ctx, itemId);
+    await exigirMontarRepertorio(tx, ctx, item.cultoId);
     const irmaos = await tx
       .select()
       .from(cultoItens)

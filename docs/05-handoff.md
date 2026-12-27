@@ -49,6 +49,13 @@
 - Para gente de fora entrar, o app OAuth do Google precisa sair do modo de teste (Google Auth Platform → Público → Publicar app) ou ter os e-mails como usuários de teste.
 - Rodrigo aprovou (2026-12-16) os próximos pontos e deu ok para mudar o banco de produção nas funcionalidades aprovadas: indisponibilidade, situação da música, offline/tempo real, estatísticas/sugestões e músicas antigas sem ficha.
 
+## Lembrete ao líder (2026-12-27)
+
+- Processo e porquês na [ADR-0008](decisoes/ADR-0008-lembrete-ao-lider.md). Migração `0015_lembretes_lider` (só aditiva).
+- Peças: regras em `lib/dominio/lembrete.ts`, envio em `lib/avisos/push.ts`, tarefa em `lib/tarefas/`, entrada do Worker em `worker/index.ts` e horário em `cloudflare.config.ts`.
+- Para publicar, nesta ordem: aplicar a migração 0015, publicar o Worker, rodar `npm run avisos:chaves` uma vez e ligar os lembretes num celular real.
+- Falta testar a entrega num celular real: nos testes, o serviço de entrega foi simulado.
+
 ## Palco sem internet (2026-12-20)
 
 - Sintoma: perdendo a internet no meio do culto, o palco recarregava e voltava à primeira música. Causa: `navigator.onLine` segue `true` com Wi-Fi sem internet; o `router.refresh()` da atualização automática falhava e o vinext fazia navegação completa, servida do cache pelo service worker.

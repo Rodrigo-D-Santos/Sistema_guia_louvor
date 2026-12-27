@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SeloTom } from "@/app/_ui/tom";
 import { buscarNoCatalogo, type FaixaCatalogo } from "@/lib/catalogo/deezer";
-import { obterCulto, resumoDeUso, type ResumoUso } from "@/lib/db/cultos";
+import { obterCulto, podeMontarRepertorio, resumoDeUso, type ResumoUso } from "@/lib/db/cultos";
 import { listarMusicas } from "@/lib/db/musicas";
 import { ausencias, escalaDoCulto, vezesNoMes } from "@/lib/db/escalas";
 import { listarPessoas, tonsDasPessoas } from "@/lib/db/pessoas";
@@ -11,6 +11,7 @@ import { combinaComBusca, lerFiltroUso, mesmaMusica, type FiltroUso } from "@/li
 import { formatarData } from "@/lib/dominio/datas";
 import { FUNCOES_DE_VOZ, type Funcao } from "@/lib/dominio/escala";
 import { TODOS_OS_TONS } from "@/lib/dominio/graus";
+import { lideresDoCulto } from "@/lib/dominio/lembrete";
 import { pode } from "@/lib/dominio/permissoes";
 import { chaveTons, type TonsDaPessoa } from "@/lib/dominio/tons-pessoa";
 import { exigirContexto, obterDb, urlPublica } from "@/lib/servidor";
@@ -61,9 +62,11 @@ export default async function TelaCulto({
   // Encerrado (RF-16): a ordem e os tons viram histórico; ninguém edita mais.
   const encerrado = Boolean(culto.encerradoEm);
   const montar = !arquivado && !encerrado && podeMontar;
+  // Quem lidera este culto escolhe as músicas, mesmo com papel de músico ou cantor.
+  const repertorioMeu = !arquivado && !encerrado && (montar || (await podeMontarRepertorio(obterDb(), ctx, culto.id)));
   const ajustar = !arquivado && !encerrado && pode(ctx.papel, "editar_tom_item");
   const busca = await searchParams;
-  const editando = (montar || ajustar) && busca.editar === "1";
+  const editando = (repertorioMeu || ajustar) && busca.editar === "1";
   const repertorio = await listarMusicas(obterDb(), ctx);
   const tomOriginal = new Map(repertorio.map((m) => [m.id, m.tomOriginal]));
   const situacoes = new Map(repertorio.map((m) => [m.id, m.situacao]));
@@ -74,7 +77,9 @@ export default async function TelaCulto({
   const escala = await escalaDoCulto(obterDb(), ctx, culto.id);
   const montarEscala = editando && !arquivado && !encerrado && pode(ctx.papel, "montar_escala");
   const pessoas = await listarPessoas(obterDb(), ctx);
-  const responsavel = pessoas.find((p) => p.id === culto.responsavelId) ?? null;
+  const lideres = lideresDoCulto(escala, culto.responsavelId);
+  const aFrente = pessoas.filter((p) => lideres.includes(p.id)).map((p) => p.nome).join(" e ") || null;
+  const liderNaEscala = escala.some((e) => e.funcao === "Ministro" && e.status !== "recusado");
   const cargaNoMes = montarEscala ? await vezesNoMes(obterDb(), ctx, culto.data) : new Map<string, number>();
   const naoPodem = montarEscala
     ? new Set((await ausencias(obterDb(), ctx, culto.data, culto.data)).map((a) => a.pessoaId))
@@ -89,7 +94,7 @@ export default async function TelaCulto({
       ? await tonsDasPessoas(obterDb(), ctx, [...new Set(setlist.flatMap((i) => (i.musicaId ? [i.musicaId] : [])))], culto.id)
       : new Map<string, TonsDaPessoa>();
   const editavel: Editavel = {
-    montar: editando && montar,
+    montar: editando && repertorioMeu,
     ajustar: editando && ajustar,
     igreja: ctx.igrejaSlug,
     cultoId: culto.id,
@@ -102,7 +107,7 @@ export default async function TelaCulto({
     nome: culto.nome,
     data: culto.data,
     ocasiao: culto.ocasiao,
-    responsavel: responsavel?.nome ?? null,
+    responsavel: aFrente,
     itens: ordem.map((i) => {
       const st = i.musicaId ? situacoes.get(i.musicaId) : undefined;
       return {
@@ -138,9 +143,9 @@ export default async function TelaCulto({
               {formatarData(culto.data)}
               {culto.ocasiao ? ` · ${culto.ocasiao}` : ""}
             </p>
-            {responsavel && <p className="text-sm text-slate-600">À frente: <strong className="font-medium">{responsavel.nome}</strong></p>}
+            {aFrente && <p className="text-sm text-slate-600">À frente: <strong className="font-medium">{aFrente}</strong></p>}
           </div>
-          {(montar || ajustar) && (
+          {(repertorioMeu || ajustar) && (
             <Link
               href={editando ? base : `${base}?editar=1`}
               className={`flex min-h-10 shrink-0 items-center rounded-lg px-4 text-sm font-medium ${
@@ -213,7 +218,7 @@ export default async function TelaCulto({
       {setlist.length === 0 &&
         cifras.length === 0 &&
         !editando &&
-        (montar || ajustar ? (
+        (repertorioMeu || ajustar ? (
           <Link
             href={`${base}?editar=1`}
             className="rounded-xl border border-dashed border-indigo-300 p-5 text-center font-medium text-indigo-700"
@@ -242,7 +247,8 @@ export default async function TelaCulto({
           indisponiveis={naoPodem}
         />
       )}
-      {editando && montar && (
+      {/* Com líder do time na escala, é ele quem está à frente: o campo só aparece sem um. */}
+      {editando && montar && !liderNaEscala && (
         <form action={mudarResponsavel.bind(null, ctx.igrejaSlug, culto.id)} className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-4">
           <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-slate-600">
             Quem está à frente do louvor
@@ -293,7 +299,7 @@ export default async function TelaCulto({
           </form>
         </details>
       )}
-      {editando && montar && (
+      {editando && repertorioMeu && (
         <BuscaNoCulto
           igreja={ctx.igrejaSlug}
           cultoId={culto.id}
@@ -303,7 +309,7 @@ export default async function TelaCulto({
           repertorio={repertorio}
           uso={await resumoDeUso(obterDb(), ctx)}
           noCulto={new Set(setlist.map((i) => i.musicaId).filter((m): m is string => Boolean(m)))}
-          podeCriar={pode(ctx.papel, "editar_repertorio")}
+          podeCriar
         />
       )}
       {cifras.length > 0 && (

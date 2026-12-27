@@ -1,4 +1,4 @@
-import { bindings, defineConfig, defineWorker } from "cf/config";
+import { bindings, defineConfig, defineWorker, triggers } from "cf/config";
 
 // ID público do cliente OAuth do Google (projeto "LouvorApp" no Google Cloud).
 // Não é segredo: aparece no navegador durante o login. A chave secreta fica
@@ -14,7 +14,9 @@ export default defineConfig(({ mode }) => {
   return {
   worker: defineWorker({
     name: "tomguia",
-    entrypoint: "vinext/server/fetch-handler",
+    entrypoint: "./worker/index.ts",
+    // Rotina diária às 9h de Brasília (12h UTC): lembretes aos líderes, em hora de ler no celular.
+    triggers: [triggers.scheduled({ schedule: "0 12 * * *" })],
     compatibilityDate: "2026-12-14",
     // postgres.js e Better Auth usam APIs do Node (net, crypto).
     compatibilityFlags: ["nodejs_compat"],
@@ -39,6 +41,9 @@ export default defineConfig(({ mode }) => {
         GOOGLE_CLIENT_ID: bindings.text(googleClientId),
         GOOGLE_CLIENT_SECRET: bindings.secret(),
       }),
+      // Em produção o segredo já fica no Worker (npm run avisos:chaves), como a YOUTUBE_API_KEY, e
+      // o deploy funciona sem ele. Aqui só para o .env.local chegar ao servidor de desenvolvimento.
+      ...(mode !== "production" && process.env.AVISOS_CHAVES && { AVISOS_CHAVES: bindings.secret() }),
     },
   }),
   };
