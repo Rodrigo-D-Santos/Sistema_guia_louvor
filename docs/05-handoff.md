@@ -59,12 +59,19 @@ O botão **Sair** encerra a sessão e apaga as páginas guardadas. Quem deixa de
 - Para gente de fora entrar, o app OAuth do Google precisa sair do modo de teste (Google Auth Platform → Público → Publicar app) ou ter os e-mails como usuários de teste.
 - Rodrigo aprovou (2026-12-16) os próximos pontos e deu ok para mudar o banco de produção nas funcionalidades aprovadas: indisponibilidade, situação da música, offline/tempo real, estatísticas/sugestões e músicas antigas sem ficha.
 
+## Lembretes no celular: líder e escala (2026-12-27)
+
+- Processo e porquês na [ADR-0008](decisoes/ADR-0008-lembrete-ao-lider.md). Migração `0015_lembretes_lider` (só aditiva).
+- Peças: regras em `lib/dominio/lembrete.ts`, envio em `lib/avisos/push.ts`, tarefa em `lib/tarefas/`, entrada do Worker em `worker/index.ts` e horário em `cloudflare.config.ts`.
+- Para publicar, nesta ordem: aplicar a migração 0015, publicar o Worker, rodar `npm run avisos:chaves` uma vez e ligar os avisos num celular real.
+- Falta testar a entrega num celular real: nos testes, o serviço de entrega foi simulado.
+
 ## Sugestões para o culto e explorar músicas (2026-12-27)
 
 - `/[igreja]/cultos/[id]/sugestoes`: 8 opções já tocadas com os motivos, "Ver outras opções", tema do culto e 2 para estrear. `/[igreja]/musicas/explorar`: busca por ritmo e tema em Da igreja, Novas e Em alta; com `?culto=<id>` adiciona direto no culto.
 - Ritmo e tema são calculados na leitura (não gravados); a marcação da equipe prevalece. A lista de Músicas usa a mesma classificação nos filtros. Sem migração. Porquês na [ADR-0009](decisoes/ADR-0009-sugestoes-de-repertorio.md).
 - Para pôr um louvor no catálogo, acrescente uma linha em `lib/dominio/curadoria.ts`.
-- O lembrete ao líder (outra branch) deve apontar para `/sugestoes`.
+- O lembrete ao líder abre em `/sugestoes`.
 
 ## Palco sem internet (2026-12-20)
 

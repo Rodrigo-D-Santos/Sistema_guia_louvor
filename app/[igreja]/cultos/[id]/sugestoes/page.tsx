@@ -3,12 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LinhaSugestao, pilula } from "@/app/_ui/linha-sugestao";
 import { SeloTom } from "@/app/_ui/tom";
-import { historicoParaSugestoes, itensPrincipais, obterCulto } from "@/lib/db/cultos";
+import { historicoParaSugestoes, itensPrincipais, obterCulto, podeMontarRepertorio } from "@/lib/db/cultos";
 import { listarMusicas } from "@/lib/db/musicas";
 import { linksDeBusca } from "@/lib/dominio/busca";
 import { lerTema, ROTULO_TEMA, TEMAS, type Tema } from "@/lib/dominio/classificacao";
 import { formatarData } from "@/lib/dominio/datas";
-import { pode } from "@/lib/dominio/permissoes";
 import { sugerir } from "@/lib/dominio/sugestoes";
 import { exigirContexto, obterDb } from "@/lib/servidor";
 import { adicionarDoRepertorio, adicionarNovaAoCulto } from "../../acoes";
@@ -33,8 +32,7 @@ export default async function Sugestoes({
   const sp = await searchParams;
   const tema = lerTema(sp.tema);
   const lote = Math.min(Math.max(0, Math.trunc(Number(sp.lote)) || 0), 100);
-  const podeAdicionar = pode(ctx.papel, "montar_culto") && !culto.encerradoEm;
-  const podeCriar = podeAdicionar && pode(ctx.papel, "editar_repertorio");
+  const podeAdicionar = !culto.encerradoEm && (await podeMontarRepertorio(db, ctx, culto.id));
 
   const [musicas, historico] = await Promise.all([listarMusicas(db, ctx), historicoParaSugestoes(db, ctx)]);
   const { tipo, sugestoes, novas, lotes } = sugerir(musicas, historico, { culto, tema, lote });
@@ -144,7 +142,7 @@ export default async function Sugestoes({
                   temas={n.temas}
                   detalhe={n.motivos.join(" · ")}
                 >
-                  {podeCriar && <BotaoAdicionar acao={adicionarNovaAoCulto.bind(null, ctx.igrejaSlug, culto.id, n.musica.titulo, n.musica.artista)} />}
+                  {podeAdicionar && <BotaoAdicionar acao={adicionarNovaAoCulto.bind(null, ctx.igrejaSlug, culto.id, n.musica.titulo, n.musica.artista)} />}
                 </LinhaSugestao>
               ),
             )}

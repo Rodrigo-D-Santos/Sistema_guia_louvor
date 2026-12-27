@@ -18,8 +18,12 @@ export default defineConfig(({ mode }) => {
     compatibilityDate: "2026-12-14",
     // postgres.js e Better Auth usam APIs do Node (net, crypto).
     compatibilityFlags: ["nodejs_compat"],
-    // Consulta leve a cada 6 horas (UTC) para o Supabase gratuito não pausar por falta de uso.
-    triggers: [triggers.scheduled({ schedule: "17 */6 * * *" })],
+    triggers: [
+      // Consulta leve a cada 6 horas (UTC) para o Supabase gratuito não pausar por falta de uso.
+      triggers.scheduled({ schedule: "17 */6 * * *" }),
+      // Lembretes aos líderes às 9h de Brasília (12h UTC). Mudou aqui, mude em worker/index.ts.
+      triggers.scheduled({ schedule: "0 12 * * *" }),
+    ],
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
@@ -41,6 +45,9 @@ export default defineConfig(({ mode }) => {
         GOOGLE_CLIENT_ID: bindings.text(googleClientId),
         GOOGLE_CLIENT_SECRET: bindings.secret(),
       }),
+      // Em produção o segredo já fica no Worker (npm run avisos:chaves), como a YOUTUBE_API_KEY, e
+      // o deploy funciona sem ele. Aqui só para o .env.local chegar ao servidor de desenvolvimento.
+      ...(mode !== "production" && process.env.AVISOS_CHAVES && { AVISOS_CHAVES: bindings.secret() }),
     },
   }),
   };

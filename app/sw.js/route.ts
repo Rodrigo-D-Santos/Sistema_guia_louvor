@@ -87,6 +87,33 @@ self.addEventListener("fetch", (evento) => {
   if (ehEstatico(url)) return evento.respondWith(estatico(pedido));
 });
 
+// Avisos no celular (lib/avisos/push.ts). Todo push precisa virar notificação visível.
+self.addEventListener("push", (evento) => {
+  let a = {};
+  try { a = evento.data.json(); } catch {}
+  evento.waitUntil(self.registration.showNotification(a.titulo || "LouvorApp", {
+    body: a.corpo || "",
+    tag: a.marca || undefined,
+    icon: "/icone-192.png",
+    badge: "/selo-96.png",
+    lang: "pt-BR",
+    data: { caminho: a.caminho || "/" },
+  }));
+});
+
+self.addEventListener("notificationclick", (evento) => {
+  evento.notification.close();
+  const alvo = new URL(evento.notification.data?.caminho || "/", self.location.origin);
+  if (alvo.origin !== self.location.origin) return;
+  evento.waitUntil((async () => {
+    const janelas = await self.clients.matchAll({ type: "window" });
+    for (const j of janelas) {
+      try { await j.focus(); await j.navigate(alvo.href); return; } catch {}
+    }
+    await self.clients.openWindow(alvo.href);
+  })());
+});
+
 self.addEventListener("message", (evento) => {
   const { tipo, urls } = evento.data ?? {};
   if (tipo === "limpar") {

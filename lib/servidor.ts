@@ -7,6 +7,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { criarAuth } from "./auth";
+import { lerChaves } from "./avisos/push";
 import { criarDb } from "./db/conexao";
 import { contextoPorSlug, type ContextoIgreja } from "./db/contexto";
 
@@ -18,6 +19,7 @@ type Variaveis = {
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   YOUTUBE_API_KEY?: string;
+  AVISOS_CHAVES?: string;
 };
 
 const vars = env as unknown as Variaveis;
@@ -76,3 +78,6 @@ export const exigirContexto = cache(async (slug: string): Promise<ContextoIgreja
 
 /** Chave da YouTube Data API (segredo do Worker); sem ela, o app usa só o link de busca. */
 export const chaveYoutube = () => vars.YOUTUBE_API_KEY || undefined;
+
+/** Chaves dos avisos no celular (segredo do Worker, `npm run avisos:chaves`); null = avisos desligados. */
+export const chavesAvisos = () => lerChaves(vars.AVISOS_CHAVES, urlPublica());

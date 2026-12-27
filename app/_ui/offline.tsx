@@ -25,9 +25,12 @@ export function AppOffline() {
   );
 }
 
-/** Apaga as páginas guardadas no aparelho (ao sair da conta). */
+/** Ao sair da conta: apaga as páginas guardadas e desliga os avisos deste aparelho. */
 export async function limparGuardados() {
-  const sw = await navigator.serviceWorker?.ready.catch(() => null);
+  // getRegistration (e não ready): sem service worker, ready nunca responde e o Sair travaria.
+  const sw = await navigator.serviceWorker?.getRegistration().catch(() => null);
+  // O endereço cancelado passa a dar "não existe mais" e o servidor o apaga no próximo envio.
+  await sw?.pushManager?.getSubscription().then((i) => i?.unsubscribe()).catch(() => {});
   sw?.active?.postMessage({ tipo: "limpar" });
 }
 

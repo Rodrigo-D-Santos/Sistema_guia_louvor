@@ -2,15 +2,18 @@ import Link from "next/link";
 import { convitesPendentes } from "@/lib/db/convites";
 import { ausencias, minhaPessoa, proximasEscalas } from "@/lib/db/escalas";
 import { listarPessoas } from "@/lib/db/pessoas";
+import { LigarAvisos } from "@/app/_ui/avisos";
 import { hojeEmBrasilia, partesData } from "@/lib/dominio/datas";
 import { ROTULO_PAPEL } from "@/lib/dominio/convite";
 import { indisponiveisEm, mesDaEscala, quemServe, rotuloFuncao } from "@/lib/dominio/escala";
+import { domingosSemCulto } from "@/lib/dominio/lembrete";
 import { pode } from "@/lib/dominio/permissoes";
-import { exigirContexto, obterDb } from "@/lib/servidor";
+import { chavesAvisos, exigirContexto, obterDb, urlPublica } from "@/lib/servidor";
 import { apagarAusencia, cadastrarNaEquipe, desfazerConvite, gerarConvite, marcarAusencia } from "./acoes";
 import { FormAusencia } from "./ausencia";
 import { ChipsFuncoes, FuncoesDaPessoa, Resposta, ResumoEscala, Situacao } from "./componentes";
 import { Convidar } from "./convidar";
+import { DomingosDoMes, SituacaoRepertorio } from "./repertorio";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +47,8 @@ export default async function TelaEscalas({
   const periodo = (a: { inicio: string; fim: string }) => (a.inicio === a.fim ? diaMes(a.inicio) : `${diaMes(a.inicio)} a ${diaMes(a.fim)}`);
   const minhas = proximas.flatMap((c) => c.escala.filter((i) => i.minha).map((i) => ({ culto: c, item: i })));
   const servem = quemServe(doMes);
+  const domingos = pode(ctx.papel, "montar_culto") ? domingosSemCulto(mes.mes, hoje, doMes.map((c) => c.data)) : [];
+  const chaves = chavesAvisos();
   const cultos = `/${ctx.igrejaSlug}/cultos`;
   const base = `/${ctx.igrejaSlug}/escalas`;
 
@@ -86,6 +91,7 @@ export default async function TelaEscalas({
               })}
             </ul>
           )}
+          {chaves && <LigarAvisos chavePublica={chaves.publica} />}
         </section>
       )}
 
@@ -122,6 +128,9 @@ export default async function TelaEscalas({
                   )}
                 </div>
                 <ResumoEscala escala={c.escala} />
+                {!passou && !c.encerrado && (
+                  <SituacaoRepertorio culto={c} hoje={hoje} igreja={ctx.igrejaSlug} endereco={urlPublica()} equipe={equipe} montar={montar} />
+                )}
                 {montar && !passou && (() => {
                   const fora = indisponiveisEm(ausentesNoMes, c.data);
                   const nomes = [...new Set(ausentesNoMes.filter((a) => fora.has(a.pessoaId)).map((a) => a.nome))];
@@ -131,6 +140,7 @@ export default async function TelaEscalas({
             </article>
           );
         })}
+        {domingos.length > 0 && <DomingosDoMes igreja={ctx.igrejaSlug} domingos={domingos} mes={mes.rotulo} aberto={doMes.length === 0} />}
         {servem.length > 0 && (
           <details className="rounded-xl border border-slate-200 bg-white p-3">
             <summary className="cursor-pointer font-medium">Quem serve em {mes.rotulo} ({servem.length})</summary>

@@ -20,7 +20,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <meta name="theme-color" content="#4c1d95" />
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="icon" href="/icone.svg" type="image/svg+xml" />
-        <link rel="apple-touch-icon" href="/icone.svg" />
+        <link rel="apple-touch-icon" href="/icone-180.png" />
       </head>
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
         <AppOffline />

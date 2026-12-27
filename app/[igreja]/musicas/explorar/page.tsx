@@ -5,7 +5,7 @@ import { SeloTom } from "@/app/_ui/tom";
 import { adicionarDoRepertorio, adicionarFaixaAoCulto, adicionarNovaAoCulto } from "@/app/[igreja]/cultos/acoes";
 import { BotaoAdicionar } from "@/app/[igreja]/cultos/formularios";
 import { listarEmAlta, type FaixaCatalogo } from "@/lib/catalogo/deezer";
-import { obterCulto, resumoDeUso } from "@/lib/db/cultos";
+import { obterCulto, resumoDeUso, podeMontarRepertorio } from "@/lib/db/cultos";
 import { listarMusicas } from "@/lib/db/musicas";
 import { combinaComBusca, linksDeBusca, melhorFicha } from "@/lib/dominio/busca";
 import {
@@ -43,8 +43,9 @@ export default async function Explorar({
   const tema = lerTema(sp.tema);
   const busca = (sp.q ?? "").trim().slice(0, 100);
   const culto = sp.culto ? await obterCulto(db, ctx, sp.culto) : null;
-  const paraCulto = culto && !culto.arquivadoEm && !culto.encerradoEm && pode(ctx.papel, "montar_culto") ? culto : null;
-  const podeCriar = pode(ctx.papel, "editar_repertorio");
+  const paraCulto = culto && !culto.arquivadoEm && !culto.encerradoEm && (await podeMontarRepertorio(obterDb(), ctx, culto.id)) ? culto : null;
+  // Quem monta o repertório deste culto também pode trazer música nova para ele.
+  const podeCriar = Boolean(paraCulto) || pode(ctx.papel, "editar_repertorio");
   const noCulto = new Set(paraCulto?.itens.flatMap((i) => (i.musicaId ? [i.musicaId] : [])) ?? []);
 
   const [fichas, uso] = await Promise.all([listarMusicas(db, ctx), resumoDeUso(db, ctx)]);
