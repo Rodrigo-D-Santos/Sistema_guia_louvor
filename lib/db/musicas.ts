@@ -210,7 +210,8 @@ export type DadosCatalogo = {
   titulo: string;
   artista: string;
   bpm: number | null;
-  linkAudio: string;
+  /** Nulo quando a música veio só do catálogo de louvores e a Deezer não a encontrou. */
+  linkAudio: string | null;
   capaUrl: string | null;
   /** Letra puxada automaticamente e sua fonte (ex.: "LRCLIB"). */
   letra?: { texto: string; fonte: string } | null;

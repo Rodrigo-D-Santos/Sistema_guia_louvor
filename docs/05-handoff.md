@@ -49,6 +49,13 @@
 - Para gente de fora entrar, o app OAuth do Google precisa sair do modo de teste (Google Auth Platform → Público → Publicar app) ou ter os e-mails como usuários de teste.
 - Rodrigo aprovou (2026-12-16) os próximos pontos e deu ok para mudar o banco de produção nas funcionalidades aprovadas: indisponibilidade, situação da música, offline/tempo real, estatísticas/sugestões e músicas antigas sem ficha.
 
+## Sugestões para o culto e explorar músicas (2026-12-27)
+
+- `/[igreja]/cultos/[id]/sugestoes`: 8 opções já tocadas com os motivos, "Ver outras opções", tema do culto e 2 para estrear. `/[igreja]/musicas/explorar`: busca por ritmo e tema em Da igreja, Novas e Em alta; com `?culto=<id>` adiciona direto no culto.
+- Ritmo e tema são calculados na leitura (não gravados); a marcação da equipe prevalece. A lista de Músicas usa a mesma classificação nos filtros. Sem migração. Porquês na [ADR-0009](decisoes/ADR-0009-sugestoes-de-repertorio.md).
+- Para pôr um louvor no catálogo, acrescente uma linha em `lib/dominio/curadoria.ts`.
+- O lembrete ao líder (outra branch) deve apontar para `/sugestoes`.
+
 ## Palco sem internet (2026-12-20)
 
 - Sintoma: perdendo a internet no meio do culto, o palco recarregava e voltava à primeira música. Causa: `navigator.onLine` segue `true` com Wi-Fi sem internet; o `router.refresh()` da atualização automática falhava e o vinext fazia navegação completa, servida do cache pelo service worker.

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { mapearFaixa } from "../lib/catalogo/deezer";
+import { describe, expect, it, vi } from "vitest";
+import { listarEmAlta, mapearFaixa } from "../lib/catalogo/deezer";
 
 const faixa = {
   id: 137726415,
@@ -36,5 +36,24 @@ describe("catálogo Deezer", () => {
     expect(mapearFaixa({ ...faixa, artist: {} })).toBeNull();
     expect(mapearFaixa({ ...faixa, bpm: 0 })?.bpm).toBeNull();
     expect(mapearFaixa(null)).toBeNull();
+  });
+});
+
+describe("em alta", () => {
+  it("lê a playlist, descarta faixa incompleta e guarda por uma hora", async () => {
+    const boa = { id: 1, title_short: "Céu", link: "https://www.deezer.com/track/1", artist: { name: "Cantora" }, album: {} };
+    const falso = vi.fn(async () => Response.json({ data: [boa, { id: 2 }] }));
+    vi.stubGlobal("fetch", falso);
+    try {
+      expect((await listarEmAlta(0)).map((f) => f.titulo)).toEqual(["Céu"]);
+      await listarEmAlta(1000);
+      expect(falso).toHaveBeenCalledTimes(1);
+      await listarEmAlta(3_700_000);
+      expect(falso).toHaveBeenCalledTimes(2);
+      falso.mockImplementation(async () => Response.json({ error: { code: 800 } }));
+      await expect(listarEmAlta(9_000_000)).rejects.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

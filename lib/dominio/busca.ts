@@ -10,6 +10,8 @@ export function normalizarNome(texto: string | null | undefined): string {
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/\(.*?\)|\[.*?\]/g, " ")
+    // "Sublime - Ao Vivo" é a mesma música que "Sublime": a Deezer às vezes põe a versão no título.
+    .replace(/(\s[-–]\s*(ao vivo|acustico|espontaneo|live|playback))+\s*$/g, " ")
     .replace(/[^a-z0-9 ]/g, " ")
     .replace(/\s+/g, " ")
     .trim();

@@ -75,3 +75,19 @@ export async function obterFaixa(id: string): Promise<FaixaCatalogo | null> {
   if (!/^\d{1,20}$/.test(id)) return null;
   return mapearFaixa(await pedir(`/track/${id}`));
 }
+
+// "Em alta": playlist pública "Gospel Mais Tocadas" mantida pela Filtr Music Brasil na Deezer.
+// Quem edita a lista são eles; aqui só lemos os metadados, como na busca.
+const PLAYLIST_EM_ALTA = "4835783228";
+const UMA_HORA = 60 * 60 * 1000;
+let emAlta: { quando: number; faixas: FaixaCatalogo[] } | null = null;
+
+/** Louvores em alta no Brasil. Guarda por uma hora na memória do Worker para não repetir a chamada. */
+export async function listarEmAlta(agora = Date.now()): Promise<FaixaCatalogo[]> {
+  if (emAlta && agora - emAlta.quando < UMA_HORA) return emAlta.faixas;
+  const corpo = (await pedir(`/playlist/${PLAYLIST_EM_ALTA}/tracks?limit=100`)) as { data?: unknown[] };
+  const faixas = (corpo.data ?? []).map(mapearFaixa).filter((f): f is FaixaCatalogo => f !== null);
+  if (faixas.length === 0) throw new Error("Lista em alta vazia.");
+  emAlta = { quando: agora, faixas };
+  return faixas;
+}

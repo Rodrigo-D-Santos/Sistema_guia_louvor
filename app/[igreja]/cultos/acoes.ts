@@ -4,9 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ZodError } from "zod";
 import { adicionarDoCatalogo, adicionarItem, ajustarItem, apagarCulto, criarCulto, CultoEncerrado, definirArquivoCulto, definirResponsavel, duplicarCulto, encerrarCulto, moverItem, NaoEncontrado, reabrirCulto, removerItem } from "@/lib/db/cultos";
-import { obterFaixa } from "@/lib/catalogo/deezer";
+import { buscarNoCatalogo, obterFaixa } from "@/lib/catalogo/deezer";
 import { criarPessoa, definirTomHabitual } from "@/lib/db/pessoas";
 import { enriquecerFaixa } from "@/lib/catalogo/enriquecer";
+import { mesmaMusica } from "@/lib/dominio/busca";
+import { CURADORIA } from "@/lib/dominio/curadoria";
 import { SemPermissao } from "@/lib/dominio/permissoes";
 import { chaveYoutube, exigirContexto, obterDb } from "@/lib/servidor";
 
@@ -211,4 +213,32 @@ export async function aceitarHabitual(igreja: string, cultoId: string, pessoaId:
   const ctx = await exigirContexto(igreja);
   await definirTomHabitual(obterDb(), ctx, pessoaId, musicaId, tom);
   revalidatePath(`/${igreja}/cultos/${cultoId}`);
+}
+
+// ---------------------------------------------------------------- sugestões
+
+/**
+ * Música sugerida que a igreja ainda não tem. Só aceita título e artista que estão no catálogo de
+ * louvores; capa, áudio, letra e vídeo são buscados no servidor. Se a Deezer não responder ou não
+ * tiver a faixa, a ficha entra só com título e artista, e a equipe completa depois.
+ */
+export async function adicionarNovaAoCulto(igreja: string, cultoId: string, titulo: string, artista: string): Promise<EstadoAdicao> {
+  const ctx = await exigirContexto(igreja);
+  const curada = CURADORIA.find((c) => c.titulo === titulo && c.artista === artista);
+  if (!curada) return { erro: "Música fora do catálogo de sugestões." };
+  const faixa = await buscarNoCatalogo(`${curada.titulo} ${curada.artista}`, 15)
+    .then((l) => l.find((f) => mesmaMusica(curada, f)))
+    .catch(() => undefined);
+  try {
+    await adicionarDoCatalogo(obterDb(), ctx, cultoId, faixa
+      ? { ...(await enriquecerFaixa(faixa, chaveYoutube())), titulo: curada.titulo }
+      : { titulo: curada.titulo, artista: curada.artista, bpm: null, linkAudio: null, capaUrl: null });
+  } catch (e) {
+    const erro = mensagem(e);
+    if (erro) return { erro };
+    throw e;
+  }
+  revalidatePath(`/${igreja}/cultos/${cultoId}`);
+  revalidatePath(`/${igreja}/musicas`);
+  return { ok: "Adicionada" };
 }
