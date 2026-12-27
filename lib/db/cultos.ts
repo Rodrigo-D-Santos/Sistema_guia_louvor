@@ -21,6 +21,7 @@ import { validarNovaMusica } from "../dominio/musica";
 import { lideresDoCulto } from "../dominio/lembrete";
 import { exigirPermissao, pode, SemPermissao } from "../dominio/permissoes";
 import { tomOpcional } from "../dominio/culto";
+import type { CultoHistorico } from "../dominio/sugestoes";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -150,6 +151,18 @@ export async function resumoDeUso(db: Db, ctx: ContextoIgreja): Promise<Map<stri
       .groupBy(cultoItens.musicaId),
   );
   return new Map(linhas.map((l) => [l.musicaId!, { vezes: Number(l.vezes), ultima: l.ultima }]));
+}
+
+/** Cultos não arquivados com as músicas de cada um (sem repetir), para as sugestões. */
+export async function historicoParaSugestoes(db: Db, ctx: ContextoIgreja): Promise<CultoHistorico[]> {
+  exigirPermissao(ctx.papel, "ver_equipe");
+  return (await listarCultos(db, ctx)).map((c) => ({
+    id: c.id,
+    data: c.data,
+    nome: c.nome,
+    ocasiao: c.ocasiao,
+    musicas: [...new Set(c.itens.flatMap((i) => (i.musicaId ? [i.musicaId] : [])))],
+  }));
 }
 
 /** Quantos cultos usaram cada música entre duas datas (para o painel por período). */

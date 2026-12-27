@@ -219,12 +219,22 @@ export default async function TelaCulto({
         cifras.length === 0 &&
         !editando &&
         (repertorioMeu || ajustar ? (
+          <div className="flex flex-col gap-2">
+          {repertorioMeu && (
+            <Link
+              href={`${base}/sugestoes`}
+              className="flex min-h-14 items-center justify-center rounded-2xl bg-indigo-600 px-4 text-center font-semibold text-white"
+            >
+              Ver sugestões de músicas
+            </Link>
+          )}
           <Link
             href={`${base}?editar=1`}
             className="rounded-xl border border-dashed border-indigo-300 p-5 text-center font-medium text-indigo-700"
           >
             + Montar o repertório
           </Link>
+          </div>
         ) : (
           <p className="rounded-xl border border-dashed border-slate-300 p-5 text-sm text-slate-600">
             O repertório deste culto ainda não foi montado.
@@ -298,6 +308,15 @@ export default async function TelaCulto({
             <button className={botao}>Cadastrar</button>
           </form>
         </details>
+      )}
+      {editando && repertorioMeu && (
+        <Link
+          href={`${base}/sugestoes`}
+          className="flex min-h-12 items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 text-sm font-medium text-amber-900"
+        >
+          Ver sugestões para este culto
+          <span aria-hidden>→</span>
+        </Link>
       )}
       {editando && repertorioMeu && (
         <BuscaNoCulto

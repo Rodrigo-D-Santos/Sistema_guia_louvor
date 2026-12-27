@@ -47,7 +47,7 @@ export function lideresDoCulto(escala: NaEscala[], responsavelId: string | null)
 }
 
 /** Endereço em que o líder escolhe as músicas do culto. */
-export const caminhoEscolherMusicas = (igreja: string, cultoId: string) => `/${igreja}/cultos/${cultoId}?editar=1`;
+export const caminhoEscolherMusicas = (igreja: string, cultoId: string) => `/${igreja}/cultos/${cultoId}/sugestoes`;
 
 const quando = (dias: number) => (dias === 0 ? "hoje" : dias === 1 ? "amanhã" : `daqui a ${dias} dias`);
 const diaMes = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;

@@ -8,6 +8,7 @@ import { SeloTom } from "@/app/_ui/tom";
 import { SeloSituacao } from "@/app/_ui/situacao";
 import { ROTULO_SITUACAO, SITUACOES, type Situacao } from "@/lib/dominio/musica";
 import { FormularioMusica } from "./formulario";
+import { comClassificacao } from "@/lib/dominio/classificacao";
 import { temasDoRepertorio } from "@/lib/dominio/ciclo-culto";
 import { lerFiltroUso, type FiltroUso } from "@/lib/dominio/busca";
 
@@ -29,7 +30,9 @@ export default async function Musicas({
   const busca = filtros.q?.trim() ?? "";
   const situacao = SITUACOES.find((st) => st === filtros.situacao) as Situacao | undefined;
   const ctx = await exigirContexto(igreja);
-  const [todas, uso] = await Promise.all([listarMusicas(obterDb(), ctx), resumoDeUso(obterDb(), ctx)]);
+  const [fichas, uso] = await Promise.all([listarMusicas(obterDb(), ctx), resumoDeUso(obterDb(), ctx)]);
+  // Ritmo e temas vêm preenchidos sozinhos; o que a equipe marcou na ficha prevalece.
+  const todas = fichas.map(comClassificacao);
   const temas = temasDoRepertorio(todas);
   const tema = temas.some((t) => t.tema === filtros.tema) ? filtros.tema : undefined;
   const clima = filtros.clima === "animada" || filtros.clima === "lenta" ? filtros.clima : undefined;
@@ -67,6 +70,13 @@ export default async function Musicas({
         <h1 className="text-2xl font-semibold tracking-tight">Músicas</h1>
         <p className="text-sm text-slate-500">{todas.length} no repertório</p>
       </div>
+      <Link
+        href={`/${ctx.igrejaSlug}/musicas/explorar`}
+        className="flex min-h-12 items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50 px-4 text-sm font-medium text-indigo-900"
+      >
+        Explorar por ritmo e tema: da igreja, novas e em alta
+        <span aria-hidden>→</span>
+      </Link>
       <Link
         href={`/${ctx.igrejaSlug}/musicas/painel`}
         className="flex min-h-12 items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 text-sm font-medium text-amber-900"

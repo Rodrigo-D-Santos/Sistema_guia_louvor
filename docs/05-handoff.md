@@ -56,6 +56,13 @@
 - Para publicar, nesta ordem: aplicar a migração 0015, publicar o Worker, rodar `npm run avisos:chaves` uma vez e ligar os lembretes num celular real.
 - Falta testar a entrega num celular real: nos testes, o serviço de entrega foi simulado.
 
+## Sugestões para o culto e explorar músicas (2026-12-27)
+
+- `/[igreja]/cultos/[id]/sugestoes`: 8 opções já tocadas com os motivos, "Ver outras opções", tema do culto e 2 para estrear. `/[igreja]/musicas/explorar`: busca por ritmo e tema em Da igreja, Novas e Em alta; com `?culto=<id>` adiciona direto no culto.
+- Ritmo e tema são calculados na leitura (não gravados); a marcação da equipe prevalece. A lista de Músicas usa a mesma classificação nos filtros. Sem migração. Porquês na [ADR-0009](decisoes/ADR-0009-sugestoes-de-repertorio.md).
+- Para pôr um louvor no catálogo, acrescente uma linha em `lib/dominio/curadoria.ts`.
+- O lembrete ao líder abre em `/sugestoes`.
+
 ## Palco sem internet (2026-12-20)
 
 - Sintoma: perdendo a internet no meio do culto, o palco recarregava e voltava à primeira música. Causa: `navigator.onLine` segue `true` com Wi-Fi sem internet; o `router.refresh()` da atualização automática falhava e o vinext fazia navegação completa, servida do cache pelo service worker.

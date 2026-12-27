@@ -107,7 +107,7 @@ describe.skipIf(!seguro)("lembretes ao líder (Postgres real)", () => {
 
     const primeira = await rodar("2026-12-27"); // 14 dias
     expect(primeira.saiu).toHaveLength(1);
-    expect(primeira.saiu[0]).toMatchObject({ para: "carla", aviso: { caminho: `/igreja-a/cultos/${culto.id}?editar=1` } });
+    expect(primeira.saiu[0]).toMatchObject({ para: "carla", aviso: { caminho: `/igreja-a/cultos/${culto.id}/sugestoes` } });
     expect((await rodar("2026-12-27")).saiu).toEqual([]);
     expect((await rodar("2026-12-28")).saiu).toEqual([]);
     expect((await proximasEscalas(app, lider, "2027-01-10", 1))[0].lembradoEm).toBeInstanceOf(Date);
