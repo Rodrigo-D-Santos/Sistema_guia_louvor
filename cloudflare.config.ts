@@ -1,4 +1,4 @@
-import { bindings, defineConfig, defineWorker } from "cf/config";
+import { bindings, defineConfig, defineWorker, triggers } from "cf/config";
 
 // ID público do cliente OAuth do Google (projeto "LouvorApp" no Google Cloud).
 // Não é segredo: aparece no navegador durante o login. A chave secreta fica
@@ -14,10 +14,12 @@ export default defineConfig(({ mode }) => {
   return {
   worker: defineWorker({
     name: "tomguia",
-    entrypoint: "vinext/server/fetch-handler",
+    entrypoint: "./worker/index.ts",
     compatibilityDate: "2026-12-14",
     // postgres.js e Better Auth usam APIs do Node (net, crypto).
     compatibilityFlags: ["nodejs_compat"],
+    // Consulta leve a cada 6 horas (UTC) para o Supabase gratuito não pausar por falta de uso.
+    triggers: [triggers.scheduled({ schedule: "17 */6 * * *" })],
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
