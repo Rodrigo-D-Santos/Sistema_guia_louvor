@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { enviarAviso, esquemaAparelho, lerChaves } from "../lib/avisos/push";
-import { diasAte, domingosSemCulto, etapaDoLembrete, lideresDoCulto, textoLembrete } from "../lib/dominio/lembrete";
+import { diasAte, domingosSemCulto, ETAPAS_ESCALA, etapaDoLembrete, lideresDoCulto, textoEscala, textoLembrete } from "../lib/dominio/lembrete";
 
 const b64 = (b: ArrayBuffer | Uint8Array) => Buffer.from(b as Uint8Array).toString("base64url");
 
@@ -15,6 +15,25 @@ describe("quando lembrar", () => {
   it("texto diz o culto, a data e quanto falta", () => {
     expect(textoLembrete({ nome: "Santa Ceia", data: "2027-01-03", musicas: 1, hoje: "2026-12-27" }).corpo)
       .toBe("Santa Ceia, domingo 03/01 (daqui a 7 dias). Só 1 música escolhida até agora.");
+  });
+});
+
+describe("aviso de escala", () => {
+  const base = { nome: "Santa Ceia", data: "2027-01-03", musicas: 0, funcoes: ["Violão", "Ministro"], aConfirmar: true };
+  it("uma semana antes e na véspera", () => {
+    expect([8, 7, 2, 1, 0].map((d) => etapaDoLembrete(d, ETAPAS_ESCALA))).toEqual([null, 7, 7, 1, 1]);
+  });
+  it("diz o dia, as funções e pede confirmação", () => {
+    expect(textoEscala({ ...base, hoje: "2026-12-27" })).toEqual({
+      titulo: "Você está na escala de domingo, 03/01",
+      corpo: "Santa Ceia: Líder do time e Violão. As músicas ainda não foram escolhidas. Toque para confirmar se pode.",
+    });
+  });
+  it("com músicas, convida a conferir", () => {
+    expect(textoEscala({ ...base, funcoes: ["Baixo"], musicas: 4, aConfirmar: false, hoje: "2027-01-02" })).toEqual({
+      titulo: "Amanhã você está na escala",
+      corpo: "Santa Ceia (domingo, 03/01): Baixo. Já tem 4 músicas: confira.",
+    });
   });
 });
 

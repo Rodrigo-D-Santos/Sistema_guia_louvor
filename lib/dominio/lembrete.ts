@@ -1,11 +1,14 @@
-// Lembrete para quem lidera o culto escolher as músicas. Regras puras: quem é o líder,
-// quando lembrar e o que dizer. O envio fica em lib/tarefas/lembretes.ts.
+// Lembretes no celular: o líder escolhe as músicas e quem está na escala sabe o dia em que serve.
+// Regras puras: quem é o líder, quando lembrar e o que dizer. O envio fica em lib/tarefas/lembretes.ts.
 
 import { diaDaSemana } from "./datas";
-import type { StatusEscala } from "./escala";
+import { FUNCOES, rotuloFuncao, type Funcao, type StatusEscala } from "./escala";
 
 /** Quantos dias antes do culto o líder é lembrado (uma vez em cada etapa). */
 export const ETAPAS = [21, 14, 7, 3, 1] as const;
+
+/** Quantos dias antes do culto cada pessoa escalada é avisada. */
+export const ETAPAS_ESCALA = [7, 1] as const;
 
 /** Com esta quantidade na ordem do culto, o repertório conta como escolhido e os lembretes param. */
 export const MUSICAS_MINIMAS = 3;
@@ -26,9 +29,9 @@ export function somarDias(data: string, dias: number): string {
  * Etapa em que o culto está, ou null se ainda é cedo ou já passou. Escala montada em cima da
  * hora cai direto na etapa atual: a 5 dias do culto vale a de 7, sem repetir as de 21 e 14.
  */
-export function etapaDoLembrete(dias: number): number | null {
+export function etapaDoLembrete(dias: number, etapas: readonly number[] = ETAPAS): number | null {
   if (dias < 0) return null;
-  return [...ETAPAS].reverse().find((e) => dias <= e) ?? null;
+  return [...etapas].reverse().find((e) => dias <= e) ?? null;
 }
 
 type NaEscala = { pessoaId: string; funcao: string; status: StatusEscala };
@@ -49,6 +52,9 @@ export function lideresDoCulto(escala: NaEscala[], responsavelId: string | null)
 /** Endereço em que o líder escolhe as músicas do culto. */
 export const caminhoEscolherMusicas = (igreja: string, cultoId: string) => `/${igreja}/cultos/${cultoId}/sugestoes`;
 
+/** Endereço do culto: músicas, escala e os botões "Confirmo" e "Não posso". */
+export const caminhoCulto = (igreja: string, cultoId: string) => `/${igreja}/cultos/${cultoId}`;
+
 const quando = (dias: number) => (dias === 0 ? "hoje" : dias === 1 ? "amanhã" : `daqui a ${dias} dias`);
 const diaMes = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const faltam = (musicas: number) =>
@@ -63,6 +69,23 @@ export function textoLembrete(d: DadosLembrete): { titulo: string; corpo: string
   return {
     titulo: "Escolha as músicas do culto",
     corpo: `${d.nome}, ${diaDaSemana(d.data)} ${diaMes(d.data)} (${quando(diasAte(d.hoje, d.data))}). ${faltam(d.musicas)}`,
+  };
+}
+
+const juntar = (nomes: string[]) => (nomes.length < 2 ? nomes.join("") : `${nomes.slice(0, -1).join(", ")} e ${nomes.at(-1)}`);
+
+export type DadosEscala = DadosLembrete & { funcoes: string[]; aConfirmar: boolean };
+
+/** Aviso a quem está na escala: o dia, o que faz e, se já houver, as músicas para conferir. */
+export function textoEscala(d: DadosEscala): { titulo: string; corpo: string } {
+  const dias = diasAte(d.hoje, d.data);
+  const dia = `${diaDaSemana(d.data)}, ${diaMes(d.data)}`;
+  const funcoes = [...d.funcoes].sort((a, b) => FUNCOES.indexOf(a as Funcao) - FUNCOES.indexOf(b as Funcao)).map(rotuloFuncao);
+  const musicas =
+    d.musicas === 0 ? "As músicas ainda não foram escolhidas." : d.musicas === 1 ? "Já tem 1 música: confira." : `Já tem ${d.musicas} músicas: confira.`;
+  return {
+    titulo: dias === 0 ? "Hoje você está na escala" : dias === 1 ? "Amanhã você está na escala" : `Você está na escala de ${dia}`,
+    corpo: `${d.nome}${dias <= 1 ? ` (${dia})` : ""}: ${juntar(funcoes)}. ${musicas}${d.aConfirmar ? " Toque para confirmar se pode." : ""}`,
   };
 }
 

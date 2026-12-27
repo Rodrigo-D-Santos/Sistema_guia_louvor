@@ -13,8 +13,10 @@ CREATE TABLE "lembretes" (
 	"igreja_id" uuid DEFAULT (current_setting('app.igreja_id', true))::uuid NOT NULL,
 	"culto_id" uuid NOT NULL,
 	"pessoa_id" uuid NOT NULL,
+	"tipo" text NOT NULL,
 	"etapa" integer NOT NULL,
-	"enviado_em" timestamp with time zone DEFAULT now() NOT NULL
+	"enviado_em" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "lembretes_tipo_ck" CHECK ("lembretes"."tipo" in ('musicas', 'escala'))
 );
 --> statement-breakpoint
 ALTER TABLE "aparelhos" ADD CONSTRAINT "aparelhos_usuario_id_user_id_fk" FOREIGN KEY ("usuario_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -22,7 +24,8 @@ ALTER TABLE "lembretes" ADD CONSTRAINT "lembretes_igreja_id_igrejas_id_fk" FOREI
 ALTER TABLE "lembretes" ADD CONSTRAINT "lembretes_culto_fk" FOREIGN KEY ("igreja_id","culto_id") REFERENCES "public"."cultos"("igreja_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "lembretes" ADD CONSTRAINT "lembretes_pessoa_fk" FOREIGN KEY ("igreja_id","pessoa_id") REFERENCES "public"."pessoas"("igreja_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "aparelhos_usuario_idx" ON "aparelhos" USING btree ("usuario_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "lembretes_culto_pessoa_etapa_uq" ON "lembretes" USING btree ("culto_id","pessoa_id","etapa");--> statement-breakpoint
+CREATE UNIQUE INDEX "lembretes_culto_pessoa_tipo_etapa_uq" ON "lembretes" USING btree ("culto_id","pessoa_id","tipo","etapa");
+--> statement-breakpoint
 -- Lembretes: isolamento por igreja (mesmo modelo de 0010_escalas.sql, ADR-0004).
 GRANT SELECT, INSERT, UPDATE, DELETE ON "lembretes" TO tomguia_app;
 --> statement-breakpoint
@@ -101,6 +104,31 @@ CREATE OR REPLACE FUNCTION lembretes_candidatos(p_desde date, p_ate date, p_mini
      ORDER BY c.data, p.id
   $$;
 --> statement-breakpoint
-REVOKE ALL ON FUNCTION registrar_aparelho(text, text, text), lembretes_candidatos(date, date, int) FROM PUBLIC;
+-- Quem está escalado num culto próximo (e não recusou), com aparelho ligado. Uma linha por pessoa e
+-- culto, mesmo com mais de uma função.
+CREATE OR REPLACE FUNCTION escalados_candidatos(p_desde date, p_ate date)
+  RETURNS TABLE (
+    igreja_id uuid, igreja_slug text, igreja_nome text, usuario_id text, papel papel,
+    pessoa_id uuid, culto_id uuid, culto_nome text, culto_data date, musicas int,
+    funcoes text[], a_confirmar boolean
+  )
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+  AS $$
+    SELECT c.igreja_id, g.slug, g.nome, p.usuario_id, m.papel, p.id, c.id, c.nome, c.data,
+           (SELECT greatest(count(*) FILTER (WHERE i.fonte = 'setlist'), count(*) FILTER (WHERE i.fonte = 'cifra'))::int
+              FROM culto_itens i WHERE i.igreja_id = c.igreja_id AND i.culto_id = c.id),
+           array_agg(e.funcao), bool_or(e.status = 'pendente')
+      FROM cultos c
+      JOIN escalas e ON e.igreja_id = c.igreja_id AND e.culto_id = c.id AND e.status <> 'recusado'
+      JOIN igrejas g ON g.id = c.igreja_id
+      JOIN pessoas p ON p.igreja_id = c.igreja_id AND p.id = e.pessoa_id AND p.ativo
+      JOIN membros m ON m.igreja_id = c.igreja_id AND m.usuario_id = p.usuario_id
+     WHERE c.data BETWEEN p_desde AND p_ate AND c.arquivado_em IS NULL AND c.encerrado_em IS NULL
+       AND EXISTS (SELECT 1 FROM aparelhos a WHERE a.usuario_id = p.usuario_id)
+     GROUP BY c.igreja_id, g.slug, g.nome, p.usuario_id, m.papel, p.id, c.id, c.nome, c.data
+     ORDER BY c.data, p.id
+  $$;
 --> statement-breakpoint
-GRANT EXECUTE ON FUNCTION registrar_aparelho(text, text, text), lembretes_candidatos(date, date, int) TO tomguia_app;
+REVOKE ALL ON FUNCTION registrar_aparelho(text, text, text), lembretes_candidatos(date, date, int), escalados_candidatos(date, date) FROM PUBLIC;
+--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION registrar_aparelho(text, text, text), lembretes_candidatos(date, date, int), escalados_candidatos(date, date) TO tomguia_app;

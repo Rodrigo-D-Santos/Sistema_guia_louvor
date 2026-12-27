@@ -1,5 +1,5 @@
 {
-  "id": "365a610f-e8be-4f0a-be77-95dd824264f1",
+  "id": "c0ede77f-0d4d-4086-9ce9-90a33645e966",
   "prevId": "9ac4a7de-f34c-4f7b-a75f-1cc9e4af2646",
   "version": "7",
   "dialect": "postgresql",
@@ -1190,6 +1190,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "etapa": {
           "name": "etapa",
           "type": "integer",
@@ -1205,8 +1211,8 @@
         }
       },
       "indexes": {
-        "lembretes_culto_pessoa_etapa_uq": {
-          "name": "lembretes_culto_pessoa_etapa_uq",
+        "lembretes_culto_pessoa_tipo_etapa_uq": {
+          "name": "lembretes_culto_pessoa_tipo_etapa_uq",
           "columns": [
             {
               "expression": "culto_id",
@@ -1216,6 +1222,12 @@
             },
             {
               "expression": "pessoa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tipo",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1281,7 +1293,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "lembretes_tipo_ck": {
+          "name": "lembretes_tipo_ck",
+          "value": "\"lembretes\".\"tipo\" in ('musicas', 'escala')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.membros": {

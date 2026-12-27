@@ -65,7 +65,7 @@ Veja os impactos em [questões abertas](08-questoes-abertas.md).
 
 ## Próxima ação
 
-**2026-12-27: lembrete ao líder** ([ADR-0008](decisoes/ADR-0008-lembrete-ao-lider.md), migração 0015, ainda não publicado). Abrir os domingos do mês, líder definido pela escala, aviso no celular até haver 3 músicas e repertório liberado para quem lidera.
+**2026-12-27: lembrete ao líder** ([ADR-0008](decisoes/ADR-0008-lembrete-ao-lider.md), migração 0015, ainda não publicado). Abrir os domingos do mês, líder definido pela escala, aviso no celular até haver 3 músicas, aviso a todos os escalados (7 dias e véspera) e repertório liberado para quem lidera.
 
 **2026-12-27: sugestões para o culto e explorar músicas por ritmo e tema** ([ADR-0009](decisoes/ADR-0009-sugestoes-de-repertorio.md), sem migração). Implementado e testado localmente; publicação pendente. Detalhes no [handoff](05-handoff.md).
 

@@ -2,7 +2,9 @@
 
 import { ZodError } from "zod";
 import { enviarAviso } from "@/lib/avisos/push";
-import { esquecerAparelho, registrarAparelho } from "@/lib/db/lembretes";
+import { esquecerAparelho, proximaEscalaDoUsuario, registrarAparelho } from "@/lib/db/lembretes";
+import { hojeEmBrasilia } from "@/lib/dominio/datas";
+import { caminhoCulto, textoEscala } from "@/lib/dominio/lembrete";
 import { chavesAvisos, exigirUsuario, obterDb } from "@/lib/servidor";
 
 export type EstadoAvisos = { ok?: boolean; erro?: string };
@@ -19,11 +21,14 @@ export async function ligarAvisos(aparelho: { endpoint: string; p256dh: string; 
     if (e instanceof ZodError) return { erro: e.issues[0]?.message };
     throw e;
   }
-  const r = await enviarAviso(
-    salvo,
-    { titulo: "Avisos ligados", corpo: "Você será lembrado aqui de escolher as músicas quando liderar um culto.", caminho: "/", marca: "avisos-ligados" },
-    chaves,
-  );
+  // O primeiro aviso já é útil: diz o próximo dia em que a pessoa serve, se houver.
+  const hoje = hojeEmBrasilia();
+  const proxima = await proximaEscalaDoUsuario(obterDb(), usuario.id, hoje);
+  const texto = proxima
+    ? textoEscala({ ...proxima, hoje })
+    : { titulo: "Avisos ligados", corpo: "Quando você entrar numa escala, o app avisa aqui alguns dias antes." };
+  const caminho = proxima ? caminhoCulto(proxima.ctx.igrejaSlug, proxima.cultoId) : "/";
+  const r = await enviarAviso(salvo, { ...texto, caminho, marca: "avisos-ligados" }, chaves);
   if (r === "expirado") await esquecerAparelho(obterDb(), usuario.id, salvo.endpoint);
   return r === "entregue" ? { ok: true } : { erro: "O aviso de teste não saiu. Tente ligar de novo em instantes." };
 }

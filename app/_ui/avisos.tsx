@@ -77,7 +77,7 @@ export function LigarAvisos({ chavePublica }: { chavePublica: string }) {
   if (estado === "conferindo") return null;
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3 text-sm">
-      <span className="font-medium">Lembretes neste celular</span>
+      <span className="font-medium">Avisos neste celular</span>
       {estado === "instalar" && (
         <p className="text-slate-600">
           No iPhone, abra este site no Safari, toque em Compartilhar, escolha <b>Adicionar à Tela de Início</b> e abra o LouvorApp pelo ícone. O botão de ligar aparece aqui.
@@ -87,9 +87,9 @@ export function LigarAvisos({ chavePublica }: { chavePublica: string }) {
       {estado === "bloqueado" && <p className="text-slate-600">Os avisos do LouvorApp estão bloqueados. Libere as notificações deste site nas configurações do navegador e volte aqui.</p>}
       {estado === "desligado" && (
         <>
-          <p className="text-slate-600">Quando você liderar um culto, o app lembra de escolher as músicas a partir de 3 semanas antes.</p>
+          <p className="text-slate-600">O app avisa uma semana antes e na véspera quando você estiver na escala. Quem lidera também é lembrado de escolher as músicas.</p>
           <button type="button" onClick={ligar} disabled={ocupado} className={`${botao} self-start bg-indigo-600 text-white`}>
-            {ocupado ? "Ligando…" : "Ligar lembretes"}
+            {ocupado ? "Ligando…" : "Ligar avisos"}
           </button>
         </>
       )}

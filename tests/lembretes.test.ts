@@ -8,7 +8,7 @@ import { criarDb, type Db } from "../lib/db/conexao";
 import { contextoPorSlug, naIgreja, type ContextoIgreja } from "../lib/db/contexto";
 import { adicionarDoCatalogo, adicionarItem, criarCulto, criarCultosDoMes, definirResponsavel, moverItem, obterCulto, podeMontarRepertorio, removerItem } from "../lib/db/cultos";
 import { escalar, escalaDoCulto, minhaPessoa, proximasEscalas, responderEscala } from "../lib/db/escalas";
-import { aparelhosDoUsuario, esquecerAparelho, registrarAparelho } from "../lib/db/lembretes";
+import { aparelhosDoUsuario, esquecerAparelho, proximaEscalaDoUsuario, registrarAparelho } from "../lib/db/lembretes";
 import { aparelhos, igrejas, lembretes, membros, musicas, user } from "../lib/db/schema";
 import { SemPermissao } from "../lib/dominio/permissoes";
 import { enviarLembretes } from "../lib/tarefas/lembretes";
@@ -123,7 +123,8 @@ describe.skipIf(!seguro)("lembretes ao líder (Postgres real)", () => {
     const { criada } = await adicionarDoCatalogo(app, cantora, culto.id, { titulo: "Nova", artista: "Banda", bpm: null, linkAudio: null, capaUrl: null } as never);
     expect(criada).toBe(true);
     expect((await proximasEscalas(app, lider, "2027-01-10", 1))[0].musicas).toBe(3);
-    expect((await rodar("2027-01-09")).saiu).toEqual([]);
+    // Com as músicas escolhidas, o lembrete do líder para e vale o aviso de escala.
+    expect((await rodar("2027-01-09")).saiu.map((x) => x.aviso.titulo)).toEqual(["Amanhã você está na escala"]);
     const itens = (await obterCulto(app, cantora, culto.id))!.itens;
     await moverItem(app, cantora, itens[1].id, "subir");
     await removerItem(app, cantora, itens[0].id);
@@ -162,5 +163,28 @@ describe.skipIf(!seguro)("lembretes ao líder (Postgres real)", () => {
     const vistos = await naIgreja(app, outra, (tx) => tx.select().from(lembretes));
     expect(vistos).toHaveLength(1);
     await expect(naIgreja(app, outra, (tx) => tx.insert(lembretes).values({ ...vistos[0], id: undefined, igrejaId: lider.igrejaId, etapa: 3 }))).rejects.toThrow();
+  });
+
+  it("avisa quem está na escala uma vez por etapa, junta as funções e respeita a recusa", async () => {
+    await registrarAparelho(app, "carla", aparelho("carla"));
+    await criarCultosDoMes(app, lider, [{ data: "2027-04-04", ocasiao: "Santa Ceia" }]);
+    const [culto] = await proximasEscalas(app, lider, "2027-04-01", 1);
+    const carla = (await minhaPessoa(app, cantora))!;
+    await escalar(app, lider, culto.id, carla.id, "Violão");
+    await escalar(app, lider, culto.id, carla.id, "Vocal");
+    expect(await proximaEscalaDoUsuario(app, "carla", "2027-03-20")).toMatchObject({ cultoId: culto.id, aConfirmar: true });
+    expect(await proximaEscalaDoUsuario(app, "bruno", "2027-03-20")).toBeNull();
+
+    expect((await rodar("2027-03-27")).saiu).toEqual([]); // 8 dias
+    const { saiu } = await rodar("2027-03-28");
+    expect(saiu).toHaveLength(1);
+    expect(saiu[0]).toMatchObject({ para: "carla", aviso: { caminho: `/igreja-a/cultos/${culto.id}` } });
+    expect(saiu[0].aviso.corpo).toContain("Vocal e Violão");
+    expect((await rodar("2027-03-29")).saiu).toEqual([]);
+    // O aviso de escala não conta como lembrete do líder na tela.
+    expect((await proximasEscalas(app, lider, "2027-04-01", 1))[0].lembradoEm).toBeNull();
+
+    for (const e of await escalaDoCulto(app, cantora, culto.id)) await responderEscala(app, cantora, e.id, "recusado");
+    expect((await rodar("2027-04-03")).saiu).toEqual([]);
   });
 });

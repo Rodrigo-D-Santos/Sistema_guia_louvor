@@ -115,7 +115,7 @@ export async function proximasEscalas(
       .innerJoin(pessoas, and(eq(pessoas.igrejaId, escalas.igrejaId), eq(pessoas.id, escalas.pessoaId)))
       .where(and(eq(escalas.igrejaId, ctx.igrejaId), inArray(escalas.cultoId, lista.map((c) => c.id))));
     const enviados = await tx.select({ cultoId: lembretes.cultoId, em: max(lembretes.enviadoEm) }).from(lembretes)
-      .where(and(eq(lembretes.igrejaId, ctx.igrejaId), inArray(lembretes.cultoId, lista.map((c) => c.id))))
+      .where(and(eq(lembretes.igrejaId, ctx.igrejaId), eq(lembretes.tipo, "musicas"), inArray(lembretes.cultoId, lista.map((c) => c.id))))
       .groupBy(lembretes.cultoId);
     const lembrado = new Map(enviados.map((l) => [l.cultoId, l.em]));
     return lista.map((c) => ({

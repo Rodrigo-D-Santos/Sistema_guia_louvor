@@ -448,7 +448,7 @@ export const aparelhos = pgTable(
   (t) => [index("aparelhos_usuario_idx").on(t.usuarioId)],
 );
 
-// Lembretes de escolher as músicas já enviados: um por líder e etapa (dias antes do culto).
+// Lembretes já enviados: um por pessoa, tipo e etapa (dias antes do culto).
 export const lembretes = pgTable(
   "lembretes",
   {
@@ -459,13 +459,16 @@ export const lembretes = pgTable(
       .references(() => igrejas.id, { onDelete: "cascade" }),
     cultoId: uuid("culto_id").notNull(),
     pessoaId: uuid("pessoa_id").notNull(),
+    // "musicas": o líder precisa escolher as músicas; "escala": a pessoa serve neste culto.
+    tipo: text("tipo").$type<"musicas" | "escala">().notNull(),
     etapa: integer("etapa").notNull(),
     enviadoEm: timestamp("enviado_em", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     foreignKey({ name: "lembretes_culto_fk", columns: [t.igrejaId, t.cultoId], foreignColumns: [cultos.igrejaId, cultos.id] }).onDelete("cascade"),
     foreignKey({ name: "lembretes_pessoa_fk", columns: [t.igrejaId, t.pessoaId], foreignColumns: [pessoas.igrejaId, pessoas.id] }).onDelete("cascade"),
-    uniqueIndex("lembretes_culto_pessoa_etapa_uq").on(t.cultoId, t.pessoaId, t.etapa),
+    uniqueIndex("lembretes_culto_pessoa_tipo_etapa_uq").on(t.cultoId, t.pessoaId, t.tipo, t.etapa),
+    check("lembretes_tipo_ck", sql`${t.tipo} in ('musicas', 'escala')`),
   ],
 );
 
