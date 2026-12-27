@@ -11,6 +11,7 @@ import {
   tirarDaEscala,
   tirarFuncaoDaEscala,
 } from "@/lib/db/escalas";
+import { criarCultosDoMes } from "@/lib/db/cultos";
 import { cancelarConvite, criarConvite } from "@/lib/db/convites";
 import { criarPessoa } from "@/lib/db/pessoas";
 import { STATUS_ESCALA, type StatusEscala } from "@/lib/dominio/escala";
@@ -117,4 +118,13 @@ export async function apagarAusencia(igreja: string, id: string): Promise<void> 
   const ctx = await exigirContexto(igreja);
   await removerIndisponibilidade(obterDb(), ctx, id);
   revalidar(ctx.igrejaSlug);
+}
+
+/** Abre os domingos marcados no formulário, com a ocasião de cada um. */
+export async function abrirDomingos(igreja: string, dados: FormData): Promise<void> {
+  const ctx = await exigirContexto(igreja);
+  const datas = dados.getAll("data").map(String);
+  await criarCultosDoMes(obterDb(), ctx, datas.map((data) => ({ data, ocasiao: String(dados.get(`ocasiao:${data}`) ?? "") })));
+  revalidar(ctx.igrejaSlug);
+  revalidatePath(`/${ctx.igrejaSlug}/cultos`);
 }

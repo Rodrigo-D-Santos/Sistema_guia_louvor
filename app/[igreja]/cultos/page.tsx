@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { itensPrincipais, listarCultos, type CultoComItens } from "@/lib/db/cultos";
+import { minhaPessoa, proximasEscalas } from "@/lib/db/escalas";
+import { caminhoEscolherMusicas, diasAte, ETAPAS, lideresDoCulto, MUSICAS_MINIMAS, somarDias } from "@/lib/dominio/lembrete";
 import { formatarData, hojeEmBrasilia, partesData, proximoDomingo } from "@/lib/dominio/datas";
 import { pode } from "@/lib/dominio/permissoes";
 import { exigirContexto, obterDb } from "@/lib/servidor";
@@ -21,6 +23,13 @@ export default async function Cultos({ params, searchParams }: {
   const proximos = lista.filter((c) => c.data >= hoje).reverse();
   const anteriores = lista.filter((c) => c.data < hoje);
   const base = `/${ctx.igrejaSlug}/cultos`;
+  // Cultos que esta pessoa lidera e ainda estão sem repertório (o mesmo critério do lembrete).
+  const eu = verArquivo ? null : await minhaPessoa(obterDb(), ctx);
+  const faltaEscolher = eu
+    ? (await proximasEscalas(obterDb(), ctx, hoje, 30, somarDias(hoje, ETAPAS[0]))).filter(
+        (c) => !c.encerrado && c.musicas < MUSICAS_MINIMAS && lideresDoCulto(c.escala, c.responsavelId).includes(eu.id),
+      )
+    : [];
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-6">
@@ -30,6 +39,28 @@ export default async function Cultos({ params, searchParams }: {
           {verArquivo ? "Voltar aos cultos" : "Arquivados"}
         </Link>}
       </div>
+
+      {faltaEscolher.length > 0 && (
+        <section className="flex flex-col gap-2 rounded-2xl border border-amber-300 bg-amber-50 p-4">
+          <h2 className="font-medium text-amber-950">Você lidera e faltam as músicas</h2>
+          {faltaEscolher.map((c) => {
+            const dias = diasAte(hoje, c.data);
+            return (
+              <div key={c.id} className="flex flex-wrap items-center gap-2 text-sm text-amber-950">
+                <span className="min-w-0 flex-1 basis-48">
+                  <span className="block font-medium">{c.nome}</span>
+                  <span className="block">
+                    {formatarData(c.data)} · {dias === 0 ? "hoje" : dias === 1 ? "amanhã" : `em ${dias} dias`} · {c.musicas} de {MUSICAS_MINIMAS} músicas
+                  </span>
+                </span>
+                <Link href={caminhoEscolherMusicas(ctx.igrejaSlug, c.id)} className="flex min-h-11 items-center rounded-lg bg-indigo-600 px-4 font-medium text-white">
+                  Escolher músicas
+                </Link>
+              </div>
+            );
+          })}
+        </section>
+      )}
 
       {verArquivo ? (
         lista.length === 0 ? <p>Nenhum culto arquivado.</p> : (

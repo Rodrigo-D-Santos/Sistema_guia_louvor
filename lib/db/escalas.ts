@@ -1,12 +1,12 @@
 // Escala do louvor: funções de cada pessoa e quem serve em cada culto.
 // Toda função exige ContextoIgreja e filtra por igreja_id (além da RLS do banco).
 
-import { and, asc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, max, sql } from "drizzle-orm";
 import type { Db } from "./conexao";
 import { naIgreja, type ContextoIgreja } from "./contexto";
 import { NaoEncontrado } from "./cultos";
 import { incluirMembros, pessoaDaIgreja } from "./pessoas";
-import { cultos, escalas, indisponibilidades, pessoas, type Pessoa } from "./schema";
+import { cultos, escalas, indisponibilidades, lembretes, pessoas, type Pessoa } from "./schema";
 import { funcao, listaDeFuncoes, periodoIndisponivel, type StatusEscala } from "../dominio/escala";
 import { exigirPermissao, pode, SemPermissao } from "../dominio/permissoes";
 
@@ -22,7 +22,15 @@ export type ItemEscala = {
   indisponivel: boolean;
 };
 
-export type CultoComEscala = { id: string; data: string; nome: string; ocasiao: string | null; escala: ItemEscala[] };
+export type CultoComEscala = { id: string; data: string; nome: string; ocasiao: string | null;
+  responsavelId: string | null;
+  encerrado: boolean;
+  /** Músicas já escolhidas (a ordem do culto; sem ela, as cifras do documento). */
+  musicas: number;
+  /** Último lembrete enviado ao líder para escolher as músicas. */
+  lembradoEm: Date | null;
+  escala: ItemEscala[];
+};
 
 /** A pessoa da equipe ligada à conta de quem está usando (null para leitor sem cadastro). */
 export async function minhaPessoa(db: Db, ctx: ContextoIgreja): Promise<Pessoa | null> {
@@ -84,7 +92,16 @@ export async function proximasEscalas(
 ): Promise<CultoComEscala[]> {
   exigirPermissao(ctx.papel, "ver_equipe");
   return naIgreja(db, ctx, async (tx) => {
-    const lista = await tx.select({ id: cultos.id, data: cultos.data, nome: cultos.nome, ocasiao: cultos.ocasiao }).from(cultos)
+    const lista = await tx.select({
+      id: cultos.id,
+      data: cultos.data,
+      nome: cultos.nome,
+      ocasiao: cultos.ocasiao,
+      responsavelId: cultos.responsavelId,
+      encerrado: sql<boolean>`${cultos.encerradoEm} is not null`,
+      musicas: sql<number>`(select greatest(count(*) filter (where i.fonte = 'setlist'), count(*) filter (where i.fonte = 'cifra'))::int
+        from culto_itens i where i.igreja_id = cultos.igreja_id and i.culto_id = cultos.id)`,
+    }).from(cultos)
       .where(and(
         eq(cultos.igrejaId, ctx.igrejaId),
         gte(cultos.data, desde),
@@ -97,7 +114,16 @@ export async function proximasEscalas(
     const itens = await tx.select(colunasItem(ctx.usuarioId)).from(escalas)
       .innerJoin(pessoas, and(eq(pessoas.igrejaId, escalas.igrejaId), eq(pessoas.id, escalas.pessoaId)))
       .where(and(eq(escalas.igrejaId, ctx.igrejaId), inArray(escalas.cultoId, lista.map((c) => c.id))));
-    return lista.map((c) => ({ ...c, escala: itens.filter((i) => i.cultoId === c.id) }));
+    const enviados = await tx.select({ cultoId: lembretes.cultoId, em: max(lembretes.enviadoEm) }).from(lembretes)
+      .where(and(eq(lembretes.igrejaId, ctx.igrejaId), eq(lembretes.tipo, "musicas"), inArray(lembretes.cultoId, lista.map((c) => c.id))))
+      .groupBy(lembretes.cultoId);
+    const lembrado = new Map(enviados.map((l) => [l.cultoId, l.em]));
+    return lista.map((c) => ({
+      ...c,
+      musicas: Number(c.musicas),
+      lembradoEm: lembrado.get(c.id) ?? null,
+      escala: itens.filter((i) => i.cultoId === c.id),
+    }));
   });
 }
 
