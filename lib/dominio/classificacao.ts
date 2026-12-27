@@ -123,3 +123,9 @@ export function foraDoRepertorio(repertorio: { titulo: string }[]): MusicaCurada
   const titulos = new Set(repertorio.flatMap((m) => [m.titulo, ...m.titulo.split(PARTES)]).map(normalizarNome));
   return CURADORIA.filter((c) => c.sugerir && !titulos.has(normalizarNome(c.titulo)));
 }
+
+/** Ano aproximado do louvor, quando ele está no catálogo. */
+export function anoConhecido(m: { titulo: string; artista: string | null }): number | null {
+  const anos = CURADORIA.flatMap((c) => (c.ano && mesmaMusica(m, c) ? [c.ano] : []));
+  return anos.length > 0 ? Math.min(...anos) : null;
+}
