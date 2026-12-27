@@ -5,16 +5,18 @@
 // música. Nenhuma letra. Se a equipe marcar clima ou tema na ficha, vale o que a equipe marcou.
 //
 // Formato: Título | Artista | a (animada) ou l (lenta) | temas separados por vírgula.
+// Artista com * na frente: a Deezer não tem essa gravação com esse artista (conferido em 2026-12-27).
+// A linha serve para classificar a ficha da igreja, mas a música não é oferecida como nova.
 // Para acrescentar uma música, basta uma linha nova; tests/classificacao.test.ts confere o formato.
 
 import type { Ritmo, Tema } from "./classificacao";
 
-export type MusicaCurada = { titulo: string; artista: string; ritmo: Ritmo; temas: Tema[] };
+export type MusicaCurada = { titulo: string; artista: string; ritmo: Ritmo; temas: Tema[]; sugerir: boolean };
 
 const LISTA = `
 1000 Graus | Renascer Praise | a | avivamento, espírito santo
 500 Graus | Thalles Roberto | a | avivamento, espírito santo
-A Alegria Está no Coração | Morada | a | celebração
+A Alegria Está no Coração | *Morada | a | celebração
 A Bênção | Gabriel Guedes | l | família, fé
 A Boa Parte | Fhop Music | l | intimidade, adoração
 A Casa É Sua | Casa Worship | l | espírito santo, consagração
@@ -39,26 +41,26 @@ Até Que o Senhor Venha | Ministério Zoe | l | volta de jesus, intimidade
 Atos 2 | Gabriela Rocha | l | espírito santo, avivamento
 Atrai o Meu Coração | Filhos do Homem | l | intimidade
 Auê (A Fé Ganhou) | Marco Telles | a | celebração, fé
-Autoridade e Poder | David Quinlan | a | libertação, celebração
-Aviva-nos | Fernandinho | l | avivamento
+Autoridade e Poder | Marcos Góes | a | libertação, celebração
+Aviva-nos | Israel Salazar | l | avivamento
 Bênçãos Que Não Têm Fim | Isadora Pompeo | l | gratidão, primícias
 Bom Perfume | Gabi Sampaio | l | consagração, adoração
 Bondade de Deus | Isaías Saad | l | gratidão, amor de deus, primícias
 Caminho no Deserto | Soraya Moraes | l | fé, adoração
-Canção ao Cordeiro | Gabriel Guedes | l | adoração, salvação
+Canção ao Cordeiro | Israel Salazar | l | adoração, salvação
 Canção de Simeão | Drops INA | l | natal, salvação
 Canção do Apocalipse | Diante do Trono | l | adoração, volta de jesus
 Casa do Pai | Aline Barros | l | salvação, amor de deus
-Celebrai com Júbilo | Asaph Borba | a | celebração
+Celebrai com Júbilo | Comunidade de Nilópolis | a | celebração
 Céu | Gabriela Rocha | l | adoração, intimidade
 Clamo Jesus | Paulo César Baruk | l | consolo, intimidade
 Colossenses e Suas Linhas de Amor | Marco Telles | l | salvação, amor de deus, adoração
 Com Muito Louvor | Cassiane | l | libertação, celebração
-Consagração | Aline Barros | l | consagração, adoração
-Coração Ensinável | Carlinhos Nápoli | l | consagração
+Consagração | *Aline Barros | l | consagração, adoração
+Coração Ensinável | *Carlinhos Nápoli | l | consagração
 Coração Igual ao Teu | Diante do Trono | l | consagração, intimidade
 Coração Valente | Anderson Freire | l | fé, consolo
-Corpo e Família | Comunidade de Nilópolis | l | família, ceia
+Corpo e Família | Daniel Souza | l | família, ceia
 Creio Que Tu És a Cura | Gabriela Rocha | l | cura, fé
 Cristo | Alessandro Vilas Boas | l | adoração, salvação
 Cura | Maria Marçal | l | cura
@@ -69,15 +71,15 @@ Deus de Promessas | Davi Sacer | l | fé
 Deus do Impossível | Davi Sacer | l | fé, cura
 Deus É Deus | Delino Marçal | l | fé, consolo
 Diante da Cruz | Aline Barros | l | ceia, salvação
-Digno de Tudo | Fernanda Ferro | l | adoração
+Digno de Tudo | Julliany Souza | l | adoração
 Digno É o Senhor | Felipe Rodrigues | l | adoração, salvação
-Doce Presença | Fhop Music | l | espírito santo, intimidade
+Doce Presença | *Fhop Music | l | espírito santo, intimidade
 Dono da Minha Afeição | Fhop Music | l | intimidade, consagração
 É Ele | Drops INA | l | adoração, salvação
 É Tudo Sobre Você | Morada | l | adoração, intimidade
 Ele É Exaltado | Adhemar de Campos | l | adoração, celebração
 Ele Não Desiste de Você | Marquinhos Gomes | l | amor de deus, consolo
-Em Espírito, em Verdade | Koinonya | l | adoração
+Em Espírito, em Verdade | *Koinonya | l | adoração
 Em Teus Braços | Laura Souguellis | l | intimidade, consolo
 Em Uma Só Voz | Drops INA | a | celebração
 Emaús | Morada | l | intimidade, páscoa
@@ -93,25 +95,25 @@ Eu Navegarei | Gabriela Rocha | l | espírito santo, intimidade
 Eu Quem Merecia | Bruna Karla | l | salvação, ceia
 Eu Quero Mais | Fred Arrais | a | intimidade, avivamento
 Eu Só Quero Tua Presença | Theo Rubia | l | intimidade
-Eu Sou Livre | Aline Barros | a | libertação, salvação, celebração
-Eu Te Busco | David Quinlan | l | intimidade
+Eu Sou Livre | *Aline Barros | a | libertação, salvação, celebração
+Eu Te Busco | *David Quinlan | l | intimidade
 Eu Te Entrego o Meu Dia | Israel Salazar | l | consagração, família
-Eu Te Louvarei | Ronaldo Bezerra | a | celebração
+Eu Te Louvarei | *Ronaldo Bezerra | a | celebração
 Eu Te Vejo em Tudo | Casa Worship | l | amor de deus, gratidão
 Eu Tenho Você | Marcelo Markes | l | consolo, intimidade
-Eu Vejo a Glória | Templo Soul | a | avivamento, celebração
+Eu Vejo a Glória | *Templo Soul | a | avivamento, celebração
 Eu Vou Construir | Juliano Son | l | consagração, fé
-Exaltamos Yahweh | Drops INA | a | celebração, adoração
+Exaltamos Yahweh | Fhop Music | a | celebração, adoração
 Existe um Rio | Ana Nóbrega | a | espírito santo, cura
-Família Debaixo da Graça | Diante do Trono | l | família
-Faz Arder | Fhop Music | l | avivamento, consagração
+Família Debaixo da Graça | *Diante do Trono | l | família
+Faz Arder | Julliany Souza | l | avivamento, consagração
 Faz Chover | Fernandinho | l | avivamento
 Faz um Milagre em Mim | Regis Danese | l | família, salvação, fé
 Fé | Fhop Music | l | fé
 Foi Deus | Davi Sacer | l | gratidão, fé
 Galileu | Fernandinho | a | salvação, adoração
 Geração Que Dança | David Quinlan | a | celebração, avivamento
-Glória a Deus nas Alturas | Harpa Cristã | l | natal, celebração
+Glória a Deus nas Alturas | *Harpa Cristã | l | natal, celebração
 Graça | Paulo César Baruk | l | salvação, gratidão
 Grande É o Senhor | Adhemar de Campos | l | adoração, libertação
 Grandes Coisas | Fernandinho | a | gratidão, celebração, primícias
@@ -120,21 +122,20 @@ Gratidão | Fhop Music | l | gratidão, adoração, primícias
 Grato Sou | Drops INA | a | gratidão, celebração, primícias
 Há Poder | Fhop Music | l | salvação, libertação
 Há um Lugar | Heloisa Rosa | l | intimidade, cura
-Hebreus 1 | Alessandro Vilas Boas | l | adoração
 Hino da Vitória | Cassiane | l | libertação, fé
 Imperfeito | Seven Plus | l | amor de deus
-Incrível Graça | Comunhão Cristã Abba | a | salvação, gratidão
+Incrível Graça | *Comunhão Cristã Abba | a | salvação, gratidão
 Indesculpável | Fhop Music | l | salvação, amor de deus
 Isaías 9 | Rodolfo Abrantes | l | natal, adoração
 Jeová Jireh | Aline Barros | l | primícias, fé
 Jesus em Tua Presença | Morada | l | intimidade, adoração
 Jesus É o Caminho | Heloisa Rosa | l | salvação, missões
 Jesus, Meu Primeiro Amor | Fernanda Brum | l | intimidade, consagração
-Jesus Tu És Belo | Drops INA | l | adoração
+Jesus Tu És Belo | *Drops INA | l | adoração
 João 20 + Pra Sempre | Vitor Santana | l | páscoa, salvação
-Leão de Judá | Fernandinho | a | libertação, celebração
+Leão de Judá | *Fernandinho | a | libertação, celebração
 Levanto um Aleluia | Diante do Trono | l | fé, libertação
-Lindo És | Livres para Adorar | l | adoração, intimidade
+Lindo És | *Livres para Adorar | l | adoração, intimidade
 Lindo Momento | Julliany Souza | l | espírito santo, adoração
 Lugar Secreto | Gabriela Rocha | l | intimidade
 Majestade | Fhop Music | l | adoração
@@ -146,69 +147,66 @@ Me Derramar | Vineyard | l | adoração, consagração
 Mesmo Sem Entender | Thalles Roberto | l | fé, consolo
 Meu Respirar | Vineyard | l | intimidade, espírito santo
 Minhas Guerras | Gabriel Guedes | l | libertação, fé
-Minhas Mãos Estão Cheias | Asaph Borba | a | primícias, gratidão, celebração
+Minhas Mãos Estão Cheias | *Asaph Borba | a | primícias, gratidão, celebração
 Na Comunhão | Fernandinho | a | família, celebração, ceia
 Nada Além do Sangue | Fernandinho | l | ceia, salvação
-Não Há Deus Maior | Comunidade Internacional da Zona Sul | a | celebração, adoração
+Não Há Deus Maior | Comunidade de Nilópolis | a | celebração, adoração
 Não Mais Escravos | Fernandinho | l | libertação, amor de deus
 Não Me Deixe Esquecer | Valesca Mayssa | l | gratidão
 Ninguém Explica Deus | Preto no Branco | l | adoração
 Noite de Paz | Harpa Cristã | l | natal
 O Escudo | Voz da Verdade | l | consolo, libertação
-O Nosso General É Cristo | Comunidade Internacional da Zona Sul | a | libertação, celebração
+O Nosso General É Cristo | *Comunidade Internacional da Zona Sul | a | libertação, celebração
 Obediência | Fhop Music | l | consagração
 Oceanos | Ana Nóbrega | l | fé, intimidade
 Oh, Quão Lindo Esse Nome É | Ana Nóbrega | l | adoração, páscoa
 Oh! Se Fendesses | Morada | l | avivamento
-Os Que Confiam no Senhor | Diante do Trono | l | fé
+Os Que Confiam no Senhor | *Diante do Trono | l | fé
 Os Sonhos de Deus | Nani Azevedo | l | fé, consolo
 Ousado Amor | Isaías Saad | l | amor de deus, salvação
 Pai Nosso | Pedras Vivas | l | intimidade
 Para Que Entre o Rei | Morada | l | adoração, volta de jesus
 Pardal | Drops INA | l | consolo, amor de deus
-Perto Quero Estar | Toque no Altar | l | intimidade, adoração
-Poder do Teu Amor | Aline Barros | l | amor de deus, consagração
+Perto Quero Estar | *Toque no Altar | l | intimidade, adoração
+O Poder do Teu Amor | Aline Barros | l | amor de deus, consagração
 Pode Morar Aqui | Theo Rubia | l | espírito santo, consagração
-Por Que Ele Vive | Harpa Cristã | l | páscoa, fé
+Por Que Ele Vive | *Harpa Cristã | l | páscoa, fé
 Pra Onde Iremos? | Gabriela Rocha | l | intimidade, consagração
 Pra Sempre | Fernandinho | l | páscoa, salvação
 Preciso de Ti | Diante do Trono | l | intimidade, consagração
 Primeira Essência | Anderson Freire | l | intimidade, consagração
-Primeiro Amor | Aline Barros | l | intimidade, consagração
+Primeiro Amor | *Aline Barros | l | intimidade, consagração
 Quão Grande É o Meu Deus | Soraya Moraes | l | adoração
 Que Ele Cresça | Deigma Marques | l | consagração
-Que Jesus Seja o Nome | Fhop Music | l | adoração, missões
+Que Jesus Seja o Nome | Get Worship | l | adoração, missões
 Que Se Abram os Céus | Nívea Soares | l | avivamento, espírito santo
 Quebrantado | Vineyard | l | ceia, salvação, consagração
 Quem É Esse? | Julliany Souza | l | adoração
-Quem Dizes Que Sou | Hillsong em Português | l | amor de deus, libertação, salvação
-Quem Já Pisou no Santo dos Santos | Ministério Koinonya | l | intimidade, adoração
+Quem Dizes Que Sou | *Hillsong em Português | l | amor de deus, libertação, salvação
+Quem Já Pisou no Santo dos Santos | *Ministério Koinonya | l | intimidade, adoração
 Raridade | Anderson Freire | l | amor de deus, consolo
 Reina em Mim | Vineyard | l | consagração, adoração
 Rei do Meu Coração | Paulo César Baruk | l | consagração, fé
 Rendido Estou | Aline Barros | l | consagração, adoração
 Ressuscita-me | Aline Barros | l | fé, cura
-Restitui | Toque no Altar | l | libertação, fé
-Rompendo em Fé | Comunidade Internacional da Zona Sul | a | fé, libertação
+Restitui | Trazendo a Arca | l | libertação, fé
+Rompendo em Fé | Comunidade Evangélica Internacional da Zona Sul | a | fé, libertação
 Ruja o Leão | Marcus Salles | a | libertação, avivamento
-Que Ruja o Leão | Marcus Salles | a | libertação, avivamento
-Salmo 23 | Paulo César Baruk | l | consolo
-Santo Espírito | Laura Souguellis | l | espírito santo
+Que Ruja o Leão | *Marcus Salles | a | libertação, avivamento
+Santo Espírito | Dunamis Music | l | espírito santo
 Santo Pra Sempre | Gabriel Guedes | l | adoração, volta de jesus
-Saudade de Casa | Paulo Neto | l | volta de jesus
-Se Deus Fizer, Ele É Deus | Delino Marçal | l | fé, consolo
+Se Deus Fizer, Ele É Deus | *Delino Marçal | l | fé, consolo
 Se Eu Me Humilhar | Discopraise | l | avivamento, consagração
 Se Eu Não Te Ouvir | Sarah Farias | l | intimidade
-Se Tiverdes Fé | Koinonya | a | fé, celebração
-Senhor, Eu Te Quero | Vineyard | l | intimidade, adoração
+Se Tiverdes Fé | *Koinonya | a | fé, celebração
+Senhor, Te Quero | Vineyard | l | intimidade, adoração
 Seu Sangue | Fernandinho | a | ceia, salvação, libertação
 Só o Começo | Vocal Livre | a | celebração, fé
-Só Quero Ver Você | Laura Souguellis | l | intimidade
+Só Quero Ver Você | *Laura Souguellis | l | intimidade
 Só Tu És Santo | Morada | l | adoração
 Sobre as Águas | Davi Sacer | l | fé
-Soberano | Trazendo a Arca | l | adoração
 Sonda-me, Usa-me | Aline Barros | l | consagração, missões
-Sou Grato por Seu Amor | Drops INA | l | gratidão, amor de deus
+Sou Grato por Seu Amor | Get Worship | l | gratidão, amor de deus
 Sou um Milagre | Voz da Verdade | l | cura, fé, gratidão
 Sublime | Fhop Music | l | intimidade, adoração
 Te Agradeço | Kleber Lucas | a | gratidão, celebração, primícias
@@ -225,9 +223,9 @@ Tudo É Perda | Felipe Rodrigues | l | consagração, adoração
 Tudo É Pra Tua Glória | Fhop Music | l | consagração, primícias
 Um Coração Que Te Agrada | Isadora Pompeo | l | consagração
 Um Novo Dia | Get Worship | l | gratidão, fé
-Vai Valer a Pena | Livres para Adorar | l | consolo, volta de jesus
-Vem com Josué Lutar em Jericó | Morada | a | libertação, fé, celebração
-Vem com Josué | Morada | a | libertação, fé, celebração
+Vai Valer a Pena | Juliano Son | l | consolo, volta de jesus
+Vem com Josué Lutar em Jericó | Eli Soares | a | libertação, fé, celebração
+Vem com Josué | *Morada | a | libertação, fé, celebração
 Vem, Esta É a Hora | Vineyard | a | adoração, celebração
 Vida aos Sepulcros | Gabriela Rocha | l | páscoa, salvação, libertação
 Vim para Adorar-te | Adoração & Adoradores | l | adoração, natal
@@ -238,14 +236,29 @@ Como na Primeira Vez | Julliany Souza | l | intimidade, consagração
 Hebreus 1 | Os Bravos | l | adoração
 Incensário | Laura Souguellis | l | intimidade, adoração
 Lugar da Habitação | Os Bravos | l | intimidade, adoração
-Nosso General É Cristo | Comunidade Evangélica Internacional da Zona Sul | a | libertação, celebração
+Nosso General É Cristo | *Comunidade Evangélica Internacional da Zona Sul | a | libertação, celebração
 Poderoso Deus | Antônio Cirilo | l | adoração
 Pra Onde Eu Irei? | Morada | l | intimidade, consagração
-Salmos 63 | JesusCopy Music | l | intimidade
+Salmos 63 | *JesusCopy Music | l | intimidade
 Tua Glória | Os Bravos | l | adoração
 Um Milhão de Anos | Theo Rubia | l | adoração, intimidade
 Único | Fhop Music | l | adoração
-Voltemos ao Início | Laura Souguellis | l | intimidade, consagração
+Voltemos ao Início | *Laura Souguellis | l | intimidade, consagração
+Alívio | Jessé Aguiar | l | consolo
+Dependente de Deus | Isadora Pompeo | l | consagração, fé
+Deus de Obras Completas | Kemilly Santos | l | fé
+Deus Proverá | Gabriela Gomes | l | fé, primícias
+Escolho Deus | Thalles Roberto | l | consagração
+Eu Sou Teu Pai | Valesca Mayssa | l | amor de deus, consolo
+Fica Calmo Coração | Isadora Pompeo | l | consolo
+Flua em Mim | Esther | l | espírito santo
+Furioso Oceano | Jhonas Serra | l | amor de deus
+Ovelhinha | Isadora Pompeo | l | consolo, intimidade
+Perdoa-me | Isadora Pompeo | l | consagração, salvação
+Tetelestai | Isadora Pompeo | l | salvação, páscoa
+Teu Santo Nome | Gabriela Rocha | l | adoração
+Vou Me Humilhar | Isadora Pompeo | l | consagração
+Yeshua | Songs Five Music | l | adoração
 Yeshua | Heloisa Rosa | l | adoração, intimidade
 `;
 
@@ -255,7 +268,8 @@ export const CURADORIA: readonly MusicaCurada[] = LISTA.trim()
     const [titulo, artista, ritmo, temas] = linha.split("|").map((p) => p.trim());
     return {
       titulo,
-      artista,
+      artista: artista.replace(/^\*/, ""),
+      sugerir: !artista.startsWith("*"),
       ritmo: ritmo === "a" ? "animada" : "lenta",
       temas: temas.split(",").map((t) => t.trim()) as Tema[],
     };

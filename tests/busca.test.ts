@@ -58,3 +58,10 @@ describe("novo culto", () => {
     expect(nomePadraoCulto("2026-12-24", " Culto de Natal ")).toBe("Culto de Natal");
   });
 });
+
+describe("versão no título", () => {
+  it("ignora '- Ao Vivo' no fim, sem cortar títulos com hífen", () => {
+    expect(mesmaMusica({ titulo: "Sublime", artista: "FHOP" }, { titulo: "Sublime - Ao Vivo", artista: "fhop music" })).toBe(true);
+    expect(mesmaMusica({ titulo: "Aviva-nos", artista: null }, { titulo: "Aviva", artista: "X" })).toBe(false);
+  });
+});

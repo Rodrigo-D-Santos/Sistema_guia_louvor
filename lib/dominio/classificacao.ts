@@ -121,5 +121,5 @@ export function comClassificacao<T extends Classificavel>(m: T): T & { clima: st
 /** Louvores do catálogo que a igreja ainda não tem (compara só o título: outra versão já conta). */
 export function foraDoRepertorio(repertorio: { titulo: string }[]): MusicaCurada[] {
   const titulos = new Set(repertorio.flatMap((m) => [m.titulo, ...m.titulo.split(PARTES)]).map(normalizarNome));
-  return CURADORIA.filter((c) => !titulos.has(normalizarNome(c.titulo)));
+  return CURADORIA.filter((c) => c.sugerir && !titulos.has(normalizarNome(c.titulo)));
 }

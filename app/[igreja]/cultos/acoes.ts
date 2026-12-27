@@ -231,7 +231,7 @@ export async function adicionarNovaAoCulto(igreja: string, cultoId: string, titu
     .catch(() => undefined);
   try {
     await adicionarDoCatalogo(obterDb(), ctx, cultoId, faixa
-      ? await enriquecerFaixa(faixa, chaveYoutube())
+      ? { ...(await enriquecerFaixa(faixa, chaveYoutube())), titulo: curada.titulo }
       : { titulo: curada.titulo, artista: curada.artista, bpm: null, linkAudio: null, capaUrl: null });
   } catch (e) {
     const erro = mensagem(e);
