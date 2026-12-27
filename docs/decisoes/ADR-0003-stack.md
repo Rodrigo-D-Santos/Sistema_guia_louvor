@@ -46,7 +46,7 @@ O navegador **nunca** fala direto com o banco: toda leitura e escrita passa pelo
 - Mais código próprio que com o Supabase completo: telas e fluxos de login, checagem de papéis e o filtro por igreja. É o custo de não depender da plataforma.
 - O filtro central por igreja precisa ser **impossível de esquecer**: a camada de dados só expõe funções que recebem o contexto da igreja. Testes de isolamento entre duas igrejas são obrigatórios.
 - RLS como reforço exige que o servidor informe ao Postgres a igreja da requisição (`set_config` dentro da transação) e que a aplicação use um papel de banco sem permissão de ignorar RLS. Detalhar na Entrega 0.
-- Projeto Supabase gratuito pode pausar após 7 dias sem atividade; o cron da Cloudflare faz uma consulta diária.
+- Projeto Supabase gratuito pode pausar após 7 dias sem atividade; o cron da Cloudflare faz uma consulta leve a cada 6 horas (`worker/index.ts`, desde 2026-12-26).
 - Medir o tamanho do Worker (3 MB no grátis, 10 MB no pago) já no esqueleto.
 
 ## Próximo passo

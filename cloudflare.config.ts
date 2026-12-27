@@ -15,11 +15,15 @@ export default defineConfig(({ mode }) => {
   worker: defineWorker({
     name: "tomguia",
     entrypoint: "./worker/index.ts",
-    // Rotina diária às 9h de Brasília (12h UTC): lembretes aos líderes, em hora de ler no celular.
-    triggers: [triggers.scheduled({ schedule: "0 12 * * *" })],
     compatibilityDate: "2026-12-14",
     // postgres.js e Better Auth usam APIs do Node (net, crypto).
     compatibilityFlags: ["nodejs_compat"],
+    triggers: [
+      // Consulta leve a cada 6 horas (UTC) para o Supabase gratuito não pausar por falta de uso.
+      triggers.scheduled({ schedule: "17 */6 * * *" }),
+      // Lembretes aos líderes às 9h de Brasília (12h UTC). Mudou aqui, mude em worker/index.ts.
+      triggers.scheduled({ schedule: "0 12 * * *" }),
+    ],
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",

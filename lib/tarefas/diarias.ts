@@ -1,5 +1,4 @@
-// Rotina diária do Worker (Cron Trigger em cloudflare.config.ts). Consultar o banco todo dia
-// também conta como uso no Supabase, cujo plano grátis pausa projetos parados.
+// Rotina diária do Worker (gatilho das 12h UTC em cloudflare.config.ts).
 
 import { enviarAviso, lerChaves } from "../avisos/push";
 import { criarDb } from "../db/conexao";
@@ -13,14 +12,13 @@ export type AmbienteTarefas = {
 };
 
 export async function executarTarefasDiarias(env: AmbienteTarefas, agora: Date): Promise<void> {
+  const chaves = lerChaves(env.AVISOS_CHAVES, env.BETTER_AUTH_URL);
+  if (!chaves) {
+    console.log("tarefas diárias: avisos desligados (falta AVISOS_CHAVES)");
+    return;
+  }
   const db = criarDb(env.HYPERDRIVE.connectionString);
   try {
-    const chaves = lerChaves(env.AVISOS_CHAVES, env.BETTER_AUTH_URL);
-    if (!chaves) {
-      await db.execute("select 1");
-      console.log("tarefas diárias: banco consultado; avisos desligados (falta AVISOS_CHAVES)");
-      return;
-    }
     const r = await enviarLembretes(db, hojeEmBrasilia(agora), (a, aviso) => enviarAviso(a, aviso, chaves));
     console.log(`tarefas diárias: ${r.enviados} lembrete(s) enviado(s), ${r.falhas} falha(s)`);
   } finally {

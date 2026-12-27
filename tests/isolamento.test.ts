@@ -7,6 +7,7 @@
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { manterBancoAtivo } from "../lib/db/atividade";
 import { criarDb, type Db } from "../lib/db/conexao";
 import { contextoPorSlug, igrejasDoUsuario, naIgreja, type ContextoIgreja } from "../lib/db/contexto";
 import { criarMusica, listarMusicas, obterMusica } from "../lib/db/musicas";
@@ -70,6 +71,11 @@ describe.skipIf(!seguro)("isolamento entre igrejas (Postgres real)", () => {
   afterAll(async () => {
     await (admin as unknown as { $client: { end(): Promise<void> } })?.$client.end();
     await (app as unknown as { $client: { end(): Promise<void> } })?.$client.end();
+  });
+
+  it("a consulta agendada roda com o usuário do app e não enxerga igreja nenhuma", async () => {
+    expect(await manterBancoAtivo(app)).toBe(0);
+    expect(await manterBancoAtivo(admin)).toBe(2);
   });
 
   it("monta o contexto só para quem é membro", async () => {
