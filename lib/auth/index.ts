@@ -16,6 +16,8 @@ import { codigoDoCookie } from "../dominio/convite";
 import { account, session, user, verification } from "../db/schema";
 import { enviarEmail } from "./email";
 
+const UM_DIA = 60 * 60 * 24;
+
 export type ConfigAuth = {
   secret: string;
   baseURL: string;
@@ -46,6 +48,10 @@ export function criarAuth(db: Db, config: ConfigAuth) {
       schema: { user, session, account, verification },
     }),
     emailAndPassword: { enabled: false },
+    // Entra uma vez e fica conectado: a sessão vale um ano e recomeça a contar quando o app é
+    // aberto (app/_ui/manter-sessao.tsx, no máximo uma vez por dia). Para encerrar, use Sair.
+    // Quem deixa de ser membro perde o acesso na hora: contextoPorSlug confere a cada página.
+    session: { expiresIn: UM_DIA * 365, updateAge: UM_DIA },
     onAPIError: { errorURL: new URL("/entrar", config.baseURL).toString() },
     user: {
       validateUserInfo: async ({ user, source }, contexto) => {
