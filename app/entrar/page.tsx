@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { metodosDeEntrada } from "@/lib/servidor";
+import { redirect } from "next/navigation";
+import { metodosDeEntrada, obterSessao } from "@/lib/servidor";
 import { BotaoGoogle, FormularioEntrar } from "./formulario";
 
 export const metadata: Metadata = { title: "Entrar" };
@@ -8,6 +9,8 @@ export const dynamic = "force-dynamic";
 type Props = { searchParams: Promise<{ error?: string }> };
 
 export default async function Entrar({ searchParams }: Props) {
+  // Quem já está conectado não precisa entrar de novo.
+  if (await obterSessao()) redirect("/");
   const { google, linkMagico } = metodosDeEntrada();
   const { error } = await searchParams;
 

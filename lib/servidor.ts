@@ -51,8 +51,12 @@ export const obterAuth = cache(() =>
   }),
 );
 
+/**
+ * Só lê a sessão. Ao montar uma página não dá para gravar cookie: renovar aqui estenderia a
+ * sessão no banco e deixaria o cookie do aparelho vencer. Quem renova é app/_ui/manter-sessao.tsx.
+ */
 export const obterSessao = cache(async () => {
-  return obterAuth().api.getSession({ headers: await headers() });
+  return obterAuth().api.getSession({ headers: await headers(), query: { disableRefresh: true } });
 });
 
 /** Exige usuário logado; senão manda para /entrar. */

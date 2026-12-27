@@ -1,6 +1,9 @@
 // Service worker do LouvorApp (RF-33): guarda no aparelho as páginas abertas e os cultos
 // salvos para leitura, para o culto funcionar com internet ruim. Sempre tenta a rede
 // primeiro; sem rede, mostra a última versão guardada. Ao sair da conta, tudo é apagado.
+//
+// Início, entrada e convite nunca são guardados: dependem de a pessoa estar conectada. Guardada,
+// a tela "Entrar" voltava a aparecer para quem já tinha entrado sempre que a rede demorava.
 
 const VERSAO = "v1";
 
@@ -15,9 +18,15 @@ self.addEventListener("activate", (evento) => {
   evento.waitUntil((async () => {
     const nomes = await caches.keys();
     await Promise.all(nomes.filter((n) => n.startsWith("louvor-") && n !== PAGINAS && n !== ESTATICOS).map((n) => caches.delete(n)));
+    // Aparelhos que já tinham guardado essas telas; os cultos guardados ficam.
+    const cache = await caches.open(PAGINAS);
+    const pedidos = await cache.keys();
+    await Promise.all(pedidos.filter((p) => dependeDoLogin(new URL(p.url))).map((p) => cache.delete(p)));
     await self.clients.claim();
   })());
 });
+
+const dependeDoLogin = (url) => /^\\/(?:$|entrar(?:\\/|$)|convite(?:\\/|$))/.test(url.pathname);
 
 const ehEstatico = (url) =>
   url.origin === self.location.origin
@@ -36,15 +45,27 @@ const SEM_REDE = \`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta
 <p>Com internet, abra o culto e toque em <b>Guardar para usar sem internet</b>.</p>
 <p><a href="javascript:history.back()">Voltar</a></p></body></html>\`;
 
+// O que mostrar sem rede (ou com ela lenta). O app instalado abre em "/", que leva à lista de cultos.
+async function guardadaPara(cache, url) {
+  if (url.pathname !== "/") return cache.match(url.href, { ignoreVary: true });
+  const cultos = (await cache.keys()).map((p) => new URL(p.url)).find((u) => /^\\/[^/]+\\/cultos$/.test(u.pathname) && !u.search);
+  return cultos && Response.redirect(cultos.href, 302);
+}
+
 async function pagina(pedido) {
   const cache = await caches.open(PAGINAS);
-  try {
-    const resposta = await comTempo(fetch(pedido), ESPERA_REDE_MS);
-    if (resposta.ok && !resposta.redirected && resposta.type === "basic") await cache.put(pedido.url, resposta.clone());
+  const url = new URL(pedido.url);
+  const rede = fetch(pedido).then(async (resposta) => {
+    if (resposta.ok && !resposta.redirected && resposta.type === "basic" && !dependeDoLogin(url)) await cache.put(pedido.url, resposta.clone());
     return resposta;
+  });
+  try {
+    return await comTempo(rede, ESPERA_REDE_MS);
   } catch {
-    const guardada = await cache.match(pedido.url, { ignoreVary: true });
-    return guardada ?? new Response(SEM_REDE, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
+    const guardada = await guardadaPara(cache, url);
+    if (guardada) return guardada;
+    // Nada guardado: rede lenta ainda pode responder; só sem rede mostra o aviso.
+    return rede.catch(() => new Response(SEM_REDE, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }));
   }
 }
 

@@ -8,6 +8,16 @@
 - O login Google foi aprovado e implementado para contas existentes com e-mail verificado. O Better Auth guarda os usuários e as sessões no Postgres. A tela oferece link mágico de console apenas no desenvolvimento local. Veja a [ADR de autenticação](decisoes/ADR-0006-google-oauth.md).
 - O [Worker de produção](https://tomguia.rodrigo10ieq.workers.dev) está publicado. O login Google foi configurado no piloto em 2026-12-15. O [roteiro da primeira publicação](16-publicacao-passos.md) detalha o cadastro do cliente OAuth, os segredos, o binding e as verificações.
 
+## Continuar conectado (2026-12-27)
+
+Pedido do Rodrigo: entrar uma vez e não precisar entrar de novo. Eram três causas, todas reproduzidas localmente:
+
+- O service worker guardava a tela inicial de quem ainda não tinha entrado. Quando a rede passava de 4 s, o app instalado (que abre em `/`) mostrava "Entrar" a quem já estava conectado. Agora `/`, `/entrar` e `/convite` nunca são guardados, e `/` sem rede leva à lista de cultos guardada.
+- `/entrar` mostrava o botão do Google mesmo com a sessão ativa. Agora volta para o início.
+- A sessão valia 7 dias e a renovação acontecia ao montar a página, onde não dá para gravar cookie: o banco estendia o prazo e o cookie do aparelho vencia assim mesmo. Agora vale um ano, `obterSessao` só lê, e `app/_ui/manter-sessao.tsx` renova pela rota `/api/auth/get-session` quando o app é aberto (no máximo uma vez por dia).
+
+O botão **Sair** encerra a sessão e apaga as páginas guardadas. Quem deixa de ser membro da igreja perde o acesso na hora, mesmo com a sessão válida. Testes em `tests/manter-login.test.ts`. Sem migração.
+
 ## Importação dos dados (2026-12-15)
 
 - Os arquivos revisados (`inventario_musicas.json/.csv`, `historico_cultos.csv`) ficam em `data/privado/`, **ignorado pelo Git**: o repositório é público e os dados têm nomes de pessoas, links dos documentos e trechos de letra. A fonte original está na biblioteca do projeto (pasta `musicas/`).
