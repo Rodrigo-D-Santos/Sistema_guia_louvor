@@ -58,7 +58,7 @@ export default async function Explorar({
           .filter((m) => passa({ ritmo: lerRitmo(m.clima ?? undefined) ?? null, temas: m.temas }, m))
           .sort((a, b) => (uso.get(b.id)?.vezes ?? 0) - (uso.get(a.id)?.vezes ?? 0) || a.titulo.localeCompare(b.titulo, "pt-BR"))
       : [];
-  const novas = fonte === "novas" ? foraDoRepertorio(fichas).filter((c) => passa(c, c)) : [];
+  const novas = fonte === "novas" ? foraDoRepertorio(fichas).filter((c) => passa(c, c)).sort((a, b) => (b.ano ?? 0) - (a.ano ?? 0)) : [];
   let alta: (FaixaCatalogo & { classe: Classificacao })[] = [];
   let erroAlta = false;
   if (fonte === "alta") {

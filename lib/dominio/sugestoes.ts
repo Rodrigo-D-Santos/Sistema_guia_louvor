@@ -1,8 +1,8 @@
 // Sugestões de músicas para um culto. Tudo explicável: cada sugestão leva os motivos que aparecem
 // na tela. A nota soma uso no último ano, descanso desde a última vez, tipo do culto e tema.
 
-import { normalizarNome } from "./busca";
-import { classificar, foraDoRepertorio, ROTULO_TEMA, type Ritmo, type Tema } from "./classificacao";
+import { mesmaMusica, normalizarNome } from "./busca";
+import { anoConhecido, classificar, foraDoRepertorio, ROTULO_TEMA, type Ritmo, type Tema } from "./classificacao";
 import type { MusicaCurada } from "./curadoria";
 import { mesesAntes } from "./estatisticas";
 import type { Situacao } from "./musica";
@@ -95,12 +95,14 @@ export type Pedido = {
   culto: { id: string; data: string; nome: string; ocasiao: string | null };
   /** Tema escolhido pelo líder para este culto; pesa mais que o tipo do culto. */
   tema?: Tema;
+  /** Louvores em alta agora (lista externa); vazio quando a lista não respondeu. */
+  emAlta?: { titulo: string; artista: string | null }[];
   /** 0 = primeiras opções; 1, 2... = "ver outras". */
   lote?: number;
 };
 
 export function sugerir(musicas: MusicaSugerivel[], historico: CultoHistorico[], pedido: Pedido) {
-  const { culto, tema, lote = 0 } = pedido;
+  const { culto, tema, lote = 0, emAlta = [] } = pedido;
   const outros = historico.filter((h) => h.id !== culto.id);
   const tipo = tipoDoCulto(culto, outros);
   const noCulto = new Set(historico.find((h) => h.id === culto.id)?.musicas ?? []);
@@ -158,16 +160,30 @@ export function sugerir(musicas: MusicaSugerivel[], historico: CultoHistorico[],
   const atual = lotes.length > 0 ? lote % lotes.length : 0;
 
   // Novas: uma que já está no repertório e nunca foi tocada, e uma que a igreja ainda não tem.
+  // Entre elas, as atuais vêm antes: um louvor antigo só aparece se for o que combina com o tema
+  // pedido, ou em "Ver outras opções" e em Explorar.
+  const anoDoCulto = Number(culto.data.slice(0, 4));
+  const atualidade = (ano: number | null) => (ano === null ? 0 : anoDoCulto - ano <= 8 ? 4 : anoDoCulto - ano <= 12 ? 2 : 0);
   const notaNova = (temas: string[], id: string) =>
-    (tema && temas.includes(tema) ? 6 : temasDoTipo.some((t) => temas.includes(t)) ? 3 : 0) + sorteio(`${culto.id}:nova:${id}`);
+    (tema && temas.includes(tema) ? 8 : temasDoTipo.some((t) => temas.includes(t)) ? 3 : 0) + sorteio(`${culto.id}:nova:${id}`);
   const daCasa = ineditas
-    .map((x) => ({ x, n: notaNova(x.temas, x.m.id) + (x.m.situacao === "tirada" || x.m.situacao === "revisada" ? 0.5 : 0) + (x.temas.length > 0 ? 0.5 : 0) }))
+    .map((x) => ({
+      x,
+      n: notaNova(x.temas, x.m.id) + atualidade(anoConhecido(x.m)) +
+        (x.m.situacao === "tirada" || x.m.situacao === "revisada" ? 0.5 : 0) + (x.temas.length > 0 ? 0.5 : 0),
+    }))
     .sort((a, b) => b.n - a.n)
     .map(({ x }): Nova => ({ origem: "repertorio", musica: x.m, ritmo: x.ritmo, temas: x.temas, motivos: ["no repertório, nunca tocada", ...combina(x.temas)] }));
   const deFora = foraDoRepertorio(musicas)
-    .map((c) => ({ c, n: notaNova(c.temas, `${c.titulo}:${c.artista}`) }))
+    .map((c) => {
+      const alta = emAlta.some((f) => mesmaMusica(c, f));
+      return { c, alta, n: notaNova(c.temas, `${c.titulo}:${c.artista}`) + atualidade(c.ano) + (alta ? 1.5 : 0) };
+    })
     .sort((a, b) => b.n - a.n)
-    .map(({ c }): Nova => ({ origem: "catalogo", musica: c, ritmo: c.ritmo, temas: c.temas, motivos: ["a igreja ainda não tem", ...combina(c.temas)] }));
+    .map(({ c, alta }): Nova => ({
+      origem: "catalogo", musica: c, ritmo: c.ritmo, temas: c.temas,
+      motivos: ["a igreja ainda não tem", ...(alta ? ["em alta agora"] : []), ...combina(c.temas)],
+    }));
   // Igreja sem histórico ainda: as novas seguram a tela sozinhas.
   const cada = tocadas.length === 0 ? 3 : 1;
   const fatia = (l: Nova[]) => (l.length === 0 ? [] : Array.from({ length: Math.min(cada, l.length) }, (_, i) => l[(lote * cada + i) % l.length]));

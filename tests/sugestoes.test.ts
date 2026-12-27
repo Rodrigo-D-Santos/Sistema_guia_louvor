@@ -71,4 +71,17 @@ describe("sugestões para o culto", () => {
     expect(r.sugestoes).toEqual([]);
     expect(r.novas).toHaveLength(3);
   });
+  it("as novas de fora são atuais, e as em alta ganham preferência", () => {
+    for (let i = 0; i < 30; i++) {
+      const [nova] = sugerir([mus("a")], [c("1", "2026-09-06", ["a"])], { culto: alvo({ id: `culto-${i}` }) }).novas;
+      expect(nova.origem === "catalogo" && nova.musica.ano! >= 2018, JSON.stringify(nova)).toBe(true);
+    }
+    const r = sugerir([], [], { culto: alvo(), emAlta: [{ titulo: "Deserto (Ao Vivo)", artista: "Maria Marçal" }] });
+    expect(r.novas[0].musica.titulo).toBe("Deserto");
+    expect(r.novas[0].motivos).toContain("em alta agora");
+  });
+  it("um louvor antigo ainda aparece quando é o que combina com o tema", () => {
+    const r = sugerir([], [], { culto: alvo(), tema: "natal" });
+    expect(r.novas.every((n) => n.temas.includes("natal"))).toBe(true);
+  });
 });

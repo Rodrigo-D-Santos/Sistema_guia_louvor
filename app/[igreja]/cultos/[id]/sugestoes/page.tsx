@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LinhaSugestao, pilula } from "@/app/_ui/linha-sugestao";
 import { SeloTom } from "@/app/_ui/tom";
+import { listarEmAlta } from "@/lib/catalogo/deezer";
 import { historicoParaSugestoes, itensPrincipais, obterCulto, podeMontarRepertorio } from "@/lib/db/cultos";
 import { listarMusicas } from "@/lib/db/musicas";
 import { linksDeBusca } from "@/lib/dominio/busca";
@@ -34,8 +35,12 @@ export default async function Sugestoes({
   const lote = Math.min(Math.max(0, Math.trunc(Number(sp.lote)) || 0), 100);
   const podeAdicionar = !culto.encerradoEm && (await podeMontarRepertorio(db, ctx, culto.id));
 
-  const [musicas, historico] = await Promise.all([listarMusicas(db, ctx), historicoParaSugestoes(db, ctx)]);
-  const { tipo, sugestoes, novas, lotes } = sugerir(musicas, historico, { culto, tema, lote });
+  const [musicas, historico, emAlta] = await Promise.all([
+    listarMusicas(db, ctx),
+    historicoParaSugestoes(db, ctx),
+    listarEmAlta().catch(() => []), // sem a lista, as sugestões continuam
+  ]);
+  const { tipo, sugestoes, novas, lotes } = sugerir(musicas, historico, { culto, tema, lote, emAlta });
 
   const base = `/${ctx.igrejaSlug}/cultos/${culto.id}`;
   const url = (t: Tema | undefined, l = 0) => {
